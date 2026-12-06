@@ -34,6 +34,7 @@ python -X utf8 hitl-review/serve.py [jobs_root] [port]      # or double-click HI
 hitl-review/
   serve.py              shim -> server/app.py (keeps old shortcuts working)
   selfcheck.py          end-to-end check on temp copies (see "Checking a change")
+  skills/pid-digitization/  the digitization skill, vendored whole: SKILL.md, references/, scripts/, dexpi/
   server/
     app.py              HTTP server: static web/, JSON API, /files/ images, SSE hub, presence, background tasks
     jobs.py             job discovery + read side: job_data() payload, summary(), diff(), qa(), pdfs()
@@ -126,19 +127,17 @@ Each line is `{seq, at (UTC), by (user), name (display), type, target, data}`. T
 - **Migration.** A `state.json` without a log (from the old single-user app) is imported once as `by: "import"` events.
 - **Undo.** Undo sends the inverse event computed from the state before the action.
 
-## AI runs (`server/ai/`, in progress: see `PLAN-ai-digitization.md`)
+## AI runs (`server/ai/`)
 
-The server can run the plugin's digitization workflow itself. Built so far: the engine, the run API and the screens (plan phases 1 to 3). Not built yet: update-from-review, server-folder scan, and the OpenAI / Gemini / OpenAI-compatible-URL adapters.
+The server runs the digitization itself: an API agent loop drives the bundled skill through the job folder. Not built yet: update-from-review, server-folder scan, and the OpenAI / Gemini / OpenAI-compatible-URL adapters.
+
+- **Skill bundle.** `skills/pid-digitization/` is a whole copy of `~/Code/pid-digitization` (`SKILL.md`, `references/`, `scripts/`, `dexpi/`, `assets/`, `templates/`). `skill_dir` in `config.json` points elsewhere (server-relative) to override it. The system prompt is `prompts.RUNTIME` plus that `SKILL.md`; the agent reads `references/` and runs `scripts/` straight from the bundle through `skill:/`.
 
 - `providers.py`: `chat(cfg, system, messages, tools)` over urllib. Messages use the Anthropic block shape for every provider. Two real adapters: Anthropic (API version `2026-10-21`, adaptive thinking, `output_config.effort` from the thinking mode, top-level `cache_control`) and OpenRouter (chat-completions shape: tool results become `tool` messages, an image from a tool follows as a user image, `reasoning.effort` from the thinking mode, each assistant turn replayed unchanged through an `openai_message` block so `reasoning_details` stay with their tool calls; only the system prompt is marked for caching). Changing provider clears the stored key. `mock` is a scripted provider, enabled only when `HITL_AI_MOCK=<script.json>` is set (self-check).
-- `tools.py`: `list_dir`, `read_text`, `write_text`, `view_image` (crop + scale with PyMuPDF), `run_python`, `copy_template`, `set_phase`, `delegate`. Every path is resolved inside the job folder; `plugin:/` is the plugin folder, read-only; `input/` and `review/` cannot be written. **`run_python` is not a sandbox**: a script runs with the server's rights.
-- `agent.py`: the loop. The lead can `delegate` to sub-agents (own conversation, shared job folder, shared turn / token counters). History is append-only (do not trim it: current Claude models tie thinking blocks to an unedited conversation). Stops: `cancelled`, `limit` (turns, tokens, context), `refused`.
-- `prompts.py`: system prompt = runtime notes + `pid-digitization/agents/<role>.md` + the skills' `SKILL.md`. Plugin folder: `plugin_dir` in `config.json` (default `../pid-digitization`).
+- `tools.py`: `list_dir`, `read_text`, `write_text`, `view_image` (crop + scale with PyMuPDF), `run_python`, `copy_template`, `set_phase`. Every path is resolved inside the job folder; `skill:/` is the skill folder, read-only; `input/` and `review/` cannot be written. `run_python` also runs the skill's own `.py` files with the job folder as cwd; it is not a sandbox, a script runs with the server's rights.
+- `agent.py`: the loop. One agent, history append-only (do not trim it: current Claude models tie thinking blocks to an unedited conversation). Stops: `cancelled`, `limit` (turns, tokens, context), `refused`.
+- `prompts.py`: system prompt = runtime notes + the skill's `SKILL.md` (front matter stripped).
 - `runs.py`: one run per job in a background thread; `<job>/ai/runs/<id>/run.json` + `log.jsonl`. The job is `busy: "ai"` while it runs (event posts get 423). A run still marked running after a restart is listed as `interrupted`.
-- `claudecode.py`: the **Claude Code harness** (provider `claude_code`). Instead of the in-app loop, the run starts the `claude` CLI on the server PC in the job folder (`-p … --output-format stream-json`), with the plugin loaded by `--plugin-dir`, so Claude Code's own tools, sub-agents (Task) and skills run the plugin as written. The lead's role text and runtime notes go in `--append-system-prompt`. The stream is mapped onto the run log (`say`, `tool`, `result`, `usage` deduped per API message id, cache reads counted; phase = active sub-agent). Limits: turns and tokens are enforced by killing the process; an optional dollar budget goes to `--max-budget-usd`; cost lands in `usage.usd`. Cancel, a limit, or server exit kills the whole process group (`taskkill /T` on Windows); a run left `running` by a restart has its recorded `pid` stopped if it is still a claude process (POSIX only).
-  - **Auth.** The key is optional. With a key: `--bare` and `ANTHROPIC_API_KEY` in the child env only (no CLAUDE.md, hooks, plugins, memory or keychain). Without: the Claude Code login on the server PC pays for every lead's runs; `--setting-sources ""` keeps the server user's settings, hooks and enabled plugins out. Always `--strict-mcp-config` (no MCP) and `--no-session-persistence`. An inherited `ANTHROPIC_API_KEY` is never passed on.
-  - **Permissions** (`--settings`, mode `dontAsk`): Read, Glob, Grep, Write, Edit, Bash, Task/Agent, Skill, TodoWrite allowed; Write/Edit denied on `review/`, `input/` and the plugin folder; WebFetch/WebSearch denied. **Bash is not sandboxed** (the plugin's scripts need it): same trust level as `run_python`.
-  - **Test** for this provider runs `claude --version` only (no model call). `HITL_CLAUDE_BIN` points at another binary; the self-check uses `fake_claude.py`, which replays a stream-json run.
 - **API key.** Per user, in server memory only (`AI` in `app.py`, keyed by session token; dropped at sign-out). Never in `users.json`, run records, logs or API replies; log text is scrubbed of it. A run keeps its own copy until it ends.
 
 | Route | Who | Does |

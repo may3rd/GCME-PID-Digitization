@@ -1,0 +1,153 @@
+"""Job prep in one command: render sheets, cut tiles, pull the PDF text layer.
+
+  python3 prep.py <input.pdf|image> <job_dir> [--dpi 600] [--tile 1500] [--overlap 300]
+  python3 prep.py --selfcheck
+
+Writes <job>/input/<file> (copy, original untouched), pages/sNN.png (the render the readers work in),
+pages/sNN_text.json (text lines of the sheet, bbox in render px) and pages/tiles.json
+(per tile to read: file, sheet, origin_px, size_px, text = the text lines whose centre is in the tile; blank tiles left out).
+Updates job.json keys: sheets, dpi, tiling, text_layer.
+
+Tiles are named the way HITL-Review reads them (hitl-review/server/jobs.py), sheet id = page number NN:
+  pages/tiles/NN_r<R>c<C>_<x0>_<y0>.png        600 dpi, always written (the review app's drawing)
+  pages/tiles<dpi>/NN_r<R>c<C>_<x0>_<y0>.png   reading tiles when --dpi is not 600; x0/y0 in 600 dpi px
+  pages/NN_150dpi_preview.png
+At --dpi 600 the reading tiles are pages/tiles/ themselves. Images (not PDF) are taken as 600 dpi.
+Known limit: ink is anything darker than 224 (small text at 300 dpi only reaches ~140-190 grey), so on a grey-background scan
+a shifted text layer could still score as aligned. Vector PDFs, the case the fast path is for, are not affected.
+
+Text layer = exact strings from the PDF (pdftotext), so tags and line numbers need no reading by eye.
+It is trusted only when it lines up with the render: text_layer[sheet].aligned is the share of text
+boxes that have ink under them. Below 0.9 (or 0 lines: scanned / SHX-outline PDF) readers must ignore
+the text and read from the tiles. Exit 1 if nothing was rendered."""
+import argparse, json, os, re, shutil, subprocess, sys, xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from PIL import Image
+
+Image.MAX_IMAGE_PIXELS = None
+
+
+def grid(length, tile, overlap):
+    """Tile start offsets covering [0, length) with at least `overlap` px shared between neighbours."""
+    if length <= tile: return [0]
+    n = -(-(length - overlap) // (tile - overlap))  # ceil
+    return [round(i * (length - tile) / (n - 1)) for i in range(n)]
+
+
+def text_lines(pdf, page, dpi):
+    """Text lines of one page as [{'t': str, 'bbox_px': [x0,y0,x1,y1]}]; [] if no text layer."""
+    r = subprocess.run(['pdftotext', '-bbox-layout', '-f', str(page), '-l', str(page), pdf, '-'], capture_output=True)
+    if r.returncode: return []
+    out, k = [], dpi / 72
+    for ln in ET.fromstring(re.sub(rb'<!DOCTYPE[^>]*>', b'', r.stdout)).iter('{http://www.w3.org/1999/xhtml}line'):
+        t = ' '.join(w.text or '' for w in ln).strip()
+        if t: out.append(dict(t=t, bbox_px=[round(float(ln.get(a)) * k) for a in ('xMin', 'yMin', 'xMax', 'yMax')]))
+    return out
+
+
+def do_sheet(n, png, lines, job, tile, overlap, dpi=600):
+    im = Image.open(png)
+    dark = im.convert('L').point(lambda p: 255 if p < 224 else 0)  # ink = anything not paper: small text anti-aliases to ~140-190 grey at 300 dpi
+    hit = sum(1 for l in lines if dark.crop(l['bbox_px']).getbbox())
+    k, tiles = 600 // dpi, []  # tile names carry the origin in 600 dpi px
+    folder = 'tiles' if k == 1 else f'tiles{dpi}'
+    os.makedirs(os.path.join(job, 'pages', folder), exist_ok=True)
+    im.resize((max(1, im.width * 150 // dpi), max(1, im.height * 150 // dpi))).save(os.path.join(job, f'pages/{n:02d}_150dpi_preview.png'))
+    for r, y in enumerate(grid(im.height, tile, overlap)):
+        for c, x in enumerate(grid(im.width, tile, overlap)):
+            box = (x, y, min(x + tile, im.width), min(y + tile, im.height))
+            blank = not dark.crop(box).getbbox()
+            if blank and box[2] < im.width and box[3] < im.height: continue  # nothing to read; edge tiles stay so the review app knows the sheet size
+            f = f'pages/{folder}/{n:02d}_r{r}c{c}_{x * k}_{y * k}.png'
+            im.crop(box).save(os.path.join(job, f))
+            if blank: continue
+            inside = [l for l in lines if box[0] <= (l['bbox_px'][0] + l['bbox_px'][2]) / 2 < box[2]
+                      and box[1] <= (l['bbox_px'][1] + l['bbox_px'][3]) / 2 < box[3]]
+            tiles.append(dict(file=f, sheet=n, origin_px=[x, y], size_px=[box[2] - x, box[3] - y], text=inside))
+    json.dump(lines, open(os.path.join(job, f'pages/s{n:02d}_text.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    return tiles, dict(lines=len(lines), aligned=round(hit / len(lines), 3) if lines else 0, px=list(im.size))
+
+
+def prep(src, job, dpi=600, tile=1500, overlap=300):
+    for d in ('input', 'pages/tiles', 'symbols', 'lines', 'model', 'dexpi', 'check', 'deliver'):
+        os.makedirs(os.path.join(job, d), exist_ok=True)
+    dst = os.path.join(job, 'input', os.path.basename(src))
+    if os.path.abspath(src) != os.path.abspath(dst): shutil.copy2(src, dst)
+    pdf = src.lower().endswith('.pdf')
+    if not pdf: dpi = 600
+    if 600 % dpi: raise SystemExit(f'--dpi {dpi} does not divide 600 (use 600, 300, 200 or 150): coordinates could not be placed on the 600 dpi sheet')
+    if pdf:
+        npages = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', dst], capture_output=True, text=True, check=True).stdout).group(1))
+    else:
+        npages = 1; Image.open(dst).save(os.path.join(job, 'pages/s01.png'))
+
+    def one(n):
+        png = os.path.join(job, f'pages/s{n:02d}.png')
+        render = lambda r, out: subprocess.run(['pdftoppm', '-r', str(r), '-png', '-singlefile', '-f', str(n), '-l', str(n), dst, out], check=True)
+        if pdf: render(dpi, png[:-4])
+        if dpi != 600:  # the review app always needs the 600 dpi sheet: plain 2500 px tiles, no overlap
+            big = os.path.join(job, f'pages/{n:02d}_600tmp'); render(600, big)
+            im = Image.open(big + '.png')
+            for r, y in enumerate(range(0, im.height, 2500)):
+                for c, x in enumerate(range(0, im.width, 2500)):
+                    im.crop((x, y, min(x + 2500, im.width), min(y + 2500, im.height))).save(os.path.join(job, f'pages/tiles/{n:02d}_r{r}c{c}_{x}_{y}.png'))
+            im.close(); os.remove(big + '.png')
+        return do_sheet(n, png, text_lines(dst, n, dpi) if pdf else [], job, tile, overlap, dpi)
+
+    with ThreadPoolExecutor(os.cpu_count()) as ex: res = list(ex.map(one, range(1, npages + 1)))
+    tiles = [t for ts, _ in res for t in ts]
+    json.dump(tiles, open(os.path.join(job, 'pages/tiles.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    jp = os.path.join(job, 'job.json')
+    j = json.load(open(jp, encoding='utf-8')) if os.path.exists(jp) else dict(job=os.path.basename(os.path.abspath(job)))
+    j.update(sheets=npages, dpi=dpi, dpi_basis='render' if pdf else 'image as supplied, taken as 600', tiling=dict(tile_px=tile, overlap_px=overlap, tiles=len(tiles)),
+             text_layer={f's{n:02d}': info for n, (_, info) in enumerate(res, 1)})
+    json.dump(j, open(jp, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    return j
+
+
+def selfcheck():
+    import tempfile
+    assert grid(1000, 1500, 300) == [0]
+    g = grid(9925, 1500, 300); assert g[0] == 0 and g[-1] == 9925 - 1500 and all(b - a <= 1200 for a, b in zip(g, g[1:])), g
+    # one-page PDF: A4, the string 6"-P-25001-A1A at (100,700)pt and a line; rest of the page blank
+    body = b'BT /F1 12 Tf 100 700 Td (6"-P-25001-A1A) Tj ET 100 690 m 300 690 l S'
+    objs = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+            b'<< /Length %d >>\nstream\n' % len(body) + body + b'\nendstream', b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+    pdf, offs = b'%PDF-1.4\n', []
+    for i, o in enumerate(objs, 1):
+        offs.append(len(pdf)); pdf += b'%d 0 obj\n' % i + o + b'\nendobj\n'
+    x = len(pdf)
+    pdf += b'xref\n0 6\n0000000000 65535 f \n' + b''.join(b'%010d 00000 n \n' % o for o in offs) + b'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % x
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, 't.pdf'); open(src, 'wb').write(pdf)
+        j = prep(src, os.path.join(d, 'job'), dpi=150, tile=400, overlap=100)
+        tl = j['text_layer']['s01']
+        assert j['sheets'] == 1 and tl['lines'] == 1 and tl['aligned'] == 1.0, j
+        tiles = json.load(open(os.path.join(d, 'job/pages/tiles.json')))
+        assert 0 < len(tiles) < 5 * 7, len(tiles)  # blank tiles dropped
+        assert {l['t'] for t in tiles for l in t['text']} == {'6"-P-25001-A1A'}, tiles  # exact string (repeats in overlapping tiles)
+        assert all(os.path.exists(os.path.join(d, 'job', t['file'])) for t in tiles) and tiles[0]['file'].startswith('pages/tiles150/01_r0c0_0_0')
+        hitl = os.path.join(os.path.dirname(os.path.abspath(__file__)), *['..'] * 4, 'hitl-review', 'server')
+        if os.path.exists(os.path.join(hitl, 'jobs.py')):  # the review app next to the plugin must find the sheet
+            sys.path.insert(0, hitl); import jobs
+            t6 = jobs._tiles(os.path.join(d, 'job'), 'tiles', 1)['01']
+            w, h = max(t['x'] + t['w'] for t in t6), max(t['y'] + t['h'] for t in t6)
+            assert abs(w - tl['px'][0] * 4) < 4 and abs(h - tl['px'][1] * 4) < 4, (w, h, tl['px'])  # 600 dpi sheet = 4 x the 150 dpi read (page size rounds per render)
+            assert os.path.exists(os.path.join(d, 'job/pages/01_150dpi_preview.png'))
+            j6 = prep(src, os.path.join(d, 'job6'), dpi=600, tile=1500, overlap=300)  # at 600 the reading tiles are the review tiles
+            t6 = jobs._tiles(os.path.join(d, 'job6'), 'tiles', 1)['01']
+            assert (max(t['x'] + t['w'] for t in t6), max(t['y'] + t['h'] for t in t6)) == tuple(j6['text_layer']['s01']['px'])
+            print('  tiles read by hitl-review/server/jobs.py OK')
+    print('prep selfcheck OK')
+
+
+if __name__ == '__main__':
+    if '--selfcheck' in sys.argv: selfcheck(); sys.exit(0)
+    ap = argparse.ArgumentParser()
+    ap.add_argument('src'); ap.add_argument('job')
+    ap.add_argument('--dpi', type=int, default=600); ap.add_argument('--tile', type=int, default=1500); ap.add_argument('--overlap', type=int, default=300)
+    A = ap.parse_args()
+    j = prep(A.src, A.job, A.dpi, A.tile, A.overlap)
+    print(json.dumps({k: j[k] for k in ('sheets', 'dpi', 'tiling', 'text_layer')}))
+    sys.exit(0 if j['tiling']['tiles'] else 1)

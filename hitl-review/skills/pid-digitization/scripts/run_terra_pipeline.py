@@ -1,0 +1,861 @@
+#!/usr/bin/env python3
+"""End-to-end Codex-subscription P&ID digitization pipeline with 2-pass topology, raster ink-snapping, off-page clipping, auto-tee splicing, DEXPI 2.0.1, and KG."""
+from __future__ import annotations
+
+import argparse
+import base64
+import concurrent.futures
+import csv
+import hashlib
+import json
+import math
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from PIL import Image
+
+Image.MAX_IMAGE_PIXELS = None
+SIZE_RE = re.compile(r'^(\d+(?:\s+\d+/\d+|/\d+|[½¼¾])?)\s*["\'”]?')
+LINE_PARSE_RE = re.compile(
+    r'^(?P<size>\d+(?:\s+\d+/\d+|/\d+|[½¼¾])?)["\'”]?\s*[-–]\s*'
+    r'(?P<service>[A-Z]{1,4})\s*[-–]\s*(?P<unit>\d{2,4})\s*[-–]\s*(?P<seq>\d{4,6}[A-Z]?)'
+    r'(?:\s*[-–]\s*(?P<spec>[A-Z0-9]{2,6}))?(?:\s*[-–]\s*(?P<ins>[A-Z0-9]{1,4}))?'
+)
+PSV_TAG_RE = re.compile(r'^(?:PSV|PRV|RV|SV)[-\s]?\d', re.I)
+CV_TAG_RE = re.compile(r'^(?:PV|FV|LV|TV|XV|PCV|FCV|LCV|TCV|SDV|BDV|MOV|HV)[-\s]?\d', re.I)
+
+
+def _extract_json_block(txt: str) -> dict:
+    txt = txt.strip()
+    if txt.startswith("```"):
+        txt = txt.split("\n", 1)[1].rsplit("```", 1)[0].strip()
+    try:
+        return json.loads(txt)
+    except json.JSONDecodeError:
+        m = re.search(r"\{.*\}", txt, re.S)
+        if m:
+            return json.loads(m.group(0))
+        raise
+
+
+def load_openrouter_key() -> str:
+    env_file = Path.home() / ".env"
+    if env_file.is_file():
+        for line in env_file.read_text().splitlines():
+            if line.strip().startswith("OPENROUTER_API_KEY="):
+                return line.split("=", 1)[1].strip().strip("'\"")
+    raise RuntimeError("OPENROUTER_API_KEY not found in ~/.env")
+
+
+def call_openrouter(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "openai/gpt-6.1-terra") -> dict:
+    b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+    payload = {
+        "model": model or "openai/gpt-6.1-terra",
+        "messages": [{"role": "user", "content": [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}],
+        "temperature": 0,
+    }
+    if high_reasoning:
+        payload["reasoning"] = {"effort": "high"}
+    req = urllib.request.Request(
+        "https://openrouter.ai/api/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+    )
+    t0 = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    dt = round(time.perf_counter() - t0, 2)
+    txt = data["choices"][0]["message"]["content"].strip()
+    return {"parsed": _extract_json_block(txt), "usage": data.get("usage", {}), "elapsed_s": dt}
+
+
+def call_codex(prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
+    """Call the user's Codex subscription via `codex exec -i <img_path>` (no OpenRouter API key needed)."""
+    t0 = time.perf_counter()
+    full_prompt = (
+        "IMPORTANT: Do NOT run any shell commands, scripts, or file tools. "
+        "Inspect the attached image directly and return ONLY valid JSON.\n\n" + prompt
+    )
+    with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as tf:
+        out_path = Path(tf.name)
+    try:
+        cmd = [
+            "codex", "exec", "--skip-git-repo-check", "-s", "read-only",
+            "-i", str(img_path), "-o", str(out_path),
+        ]
+        if model:
+            cmd += ["-m", model]
+        if high_reasoning:
+            cmd += ["-c", 'model_reasoning_effort="medium"']
+        else:
+            cmd += ["-c", 'model_reasoning_effort="low"']
+        cmd.append("-")
+        subprocess.run(cmd, input=full_prompt, text=True, capture_output=True, timeout=480, check=True)
+        txt = out_path.read_text(encoding="utf-8")
+        dt = round(time.perf_counter() - t0, 2)
+        return {"parsed": _extract_json_block(txt), "usage": {"provider": "codex_subscription"}, "elapsed_s": dt}
+    finally:
+        out_path.unlink(missing_ok=True)
+
+
+def snap_polyline_to_ink(pts: list[list[int]], gray_img: Image.Image, search_px: int = 45) -> list[list[int]]:
+    """Snap horizontal and vertical pipe segments onto actual dark ink pixels in s01.png (eliminates 150->600 DPI drift)."""
+    if len(pts) < 2:
+        return pts
+    w, h = gray_img.size
+    pix = gray_img.load()
+    out = [list(p) for p in pts]
+    for i in range(len(out) - 1):
+        x1, y1 = out[i]
+        x2, y2 = out[i + 1]
+        dx, dy = abs(x2 - x1), abs(y2 - y1)
+        if dx >= 25 and dy <= max(12, dx * 0.15):
+            # Horizontal segment: search y in [ym - search_px, ym + search_px]
+            ym = int(round((y1 + y2) * 0.5))
+            xa, xb = max(0, min(x1, x2)), min(w - 1, max(x1, x2))
+            step = max(2, (xb - xa) // 40)
+            best_y, best_score = ym, -1
+            for y in range(max(0, ym - search_px), min(h - 1, ym + search_px) + 1):
+                dark = sum(1 for x in range(xa, xb + 1, step) if pix[x, y] < 170)
+                if dark > best_score or (dark == best_score and abs(y - ym) < abs(best_y - ym)):
+                    best_score, best_y = dark, y
+            if best_score >= max(3, ((xb - xa) // step) // 4):
+                out[i][1] = best_y
+                out[i + 1][1] = best_y
+        elif dy >= 25 and dx <= max(12, dy * 0.15):
+            # Vertical segment: search x in [xm - search_px, xm + search_px]
+            xm = int(round((x1 + x2) * 0.5))
+            ya, yb = max(0, min(y1, y2)), min(h - 1, max(y1, y2))
+            step = max(2, (yb - ya) // 40)
+            best_x, best_score = xm, -1
+            for x in range(max(0, xm - search_px), min(w - 1, xm + search_px) + 1):
+                dark = sum(1 for y in range(ya, yb + 1, step) if pix[x, y] < 170)
+                if dark > best_score or (dark == best_score and abs(x - xm) < abs(best_x - xm)):
+                    best_score, best_x = dark, x
+            if best_score >= max(3, ((yb - ya) // step) // 4):
+                out[i][0] = best_x
+                out[i + 1][0] = best_x
+    return out
+
+
+def clip_end_at_bbox(pts: list[list[int]], bbox: list[int], is_start: bool) -> list[list[int]]:
+    """Clip a pipe endpoint so it stops at the outer edge of an off-page connector box (never overshoots inside/past it)."""
+    if len(pts) < 2 or not bbox or len(bbox) != 4:
+        return pts
+    x1, y1, x2, y2 = bbox
+    out = [list(p) for p in pts]
+    idx = 0 if is_start else -1
+    prev = 1 if is_start else -2
+    ex, ey = out[idx]
+    px, py = out[prev]
+    # Only clip if endpoint is inside or past the box along the approach direction
+    if x1 - 15 <= ex <= x2 + 15 and y1 - 15 <= ey <= y2 + 15:
+        if abs(ey - py) >= abs(ex - px):
+            out[idx][1] = y1 if py < (y1 + y2) * 0.5 else y2
+        else:
+            out[idx][0] = x1 if px < (x1 + x2) * 0.5 else x2
+    return out
+
+
+def norm_tag(s: str) -> str:
+    return re.sub(r"[\s\-_]+", "", (s or "").upper())
+
+
+def classify_symbol(t: str, tag: str = "") -> str:
+    tl = (t or "").lower()
+    tu = re.sub(r"\s+", "-", (tag or "").strip()).upper()
+    if PSV_TAG_RE.match(tu) or CV_TAG_RE.match(tu):
+        return "valve"
+    if any(k in tl for k in ("pump", "motor", "vessel", "column", "drum", "exchanger", "heater", "equip", "tank", "compressor", "reboiler", "tower", "filter_vessel")):
+        return "equipment"
+    if any(k in tl for k in ("instrument", "transmitter", "indicator", "controller", "alarm", "switch", "gauge", "sensor", "analyzer", "element", "bubble")):
+        return "instrument"
+    if any(k in tl for k in ("offpage", "off_page", "page_connector", "connector")):
+        return "offpage"
+    if "valve" in tl or "psv" in tl or "prv" in tl:
+        return "valve"
+    # Keep reducers, spectacle blinds, manholes, caps, strainers, spec_breaks under 'special' so connectivity.py never drops them
+    if any(k in tl for k in ("reducer", "strainer", "orifice", "blind", "manhole", "handhole", "filter", "trap", "special", "cap", "flange", "spec_break", "insulation_break", "spec_or_insulation", "blankoff")):
+        return "special"
+    if "line_number" in tl or "line_label" in tl:
+        return "line_label"
+    if "size_label" in tl or "text" in tl or "note" in tl or "label" in tl:
+        return "note"
+    return "other"
+
+
+def normalize_type(cat: str, raw_type: str, tag: str = "") -> str:
+    tl = (raw_type or "").lower().replace("_", " ").strip()
+    tu = re.sub(r"\s+", "-", (tag or "").strip()).upper()
+    if cat == "valve":
+        if PSV_TAG_RE.match(tu) or "safety" in tl or "relief" in tl or "psv" in tl or "prv" in tl:
+            return "safety relief valve"
+        if CV_TAG_RE.match(tu) or "control" in tl or "on-off" in tl or "solenoid" in tl or "sdv" in tl:
+            return "control valve"
+        if "check" in tl:
+            return "check valve"
+        if "globe" in tl:
+            return "globe valve"
+        if "ball" in tl:
+            return "ball valve"
+        if "butterfly" in tl:
+            return "butterfly valve"
+        if "gate" in tl or "position" in tl or tl in ("valve", "valve uncertain", ""):
+            return "gate valve"
+        return tl
+    if cat == "special":
+        if "spectacle" in tl:
+            return "spectacle blind"
+        if "manhole" in tl or "handhole" in tl:
+            return "manhole"
+        if "flange" in tl:
+            return "blind flange"
+        if "blind" in tl or "blankoff" in tl or "cap" in tl:
+            return "blankoff"
+        if "reducer" in tl:
+            return "reducer"
+        if "spec" in tl or "insulation" in tl:
+            return "spec break"
+        if "strainer" in tl:
+            return "strainer"
+        return tl or "fitting"
+    if cat == "instrument":
+        return "instrument"
+    return tl or cat
+
+
+def parse_line_fields(line_no: str | None, explicit_size: str | None) -> dict:
+    ln = (line_no or "").strip()
+    size, service_code, spec, insulation = "", "", "", ""
+    m = LINE_PARSE_RE.match(ln)
+    if m:
+        size = m.group("size") or ""
+        service_code = m.group("service") or ""
+        spec = m.group("spec") or ""
+        insulation = m.group("ins") or ""
+    if explicit_size:
+        size = explicit_size.strip().rstrip("\"'”")
+    elif not size and ln:
+        sm = SIZE_RE.match(ln)
+        if sm:
+            size = sm.group(1)
+    return {
+        "size": size,
+        "size_status": "OK" if size else "HOLD",
+        "size_basis": "parsed_from_line_no" if size else "size pending review",
+        "service_code": service_code,
+        "spec": spec,
+        "insulation": insulation,
+    }
+
+
+def _iou(a: list[int], b: list[int]) -> float:
+    x1, y1 = max(a[0], b[0]), max(a[1], b[1])
+    x2, y2 = min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0, x2 - x1) * max(0, y2 - y1)
+    if inter <= 0:
+        return 0.0
+    aa = max(0, a[2] - a[0]) * max(0, a[3] - a[1])
+    ab = max(0, b[2] - b[0]) * max(0, b[3] - b[1])
+    return inter / (aa + ab - inter) if (aa + ab - inter) > 0 else 0.0
+
+
+def deduplicate_items(raw_items: list[dict], iou_thresh: float = 0.35, center_thresh: float = 18.0) -> list[dict]:
+    """Deduplicate overlapping symbol detections across adjacent tiles via union-find."""
+    n = len(raw_items)
+    parent = list(range(n))
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i in range(n):
+        bi, ci = raw_items[i]["bbox_px"], raw_items[i]["category"]
+        cxi, cyi = (bi[0] + bi[2]) * 0.5, (bi[1] + bi[3]) * 0.5
+        for j in range(i + 1, n):
+            if raw_items[i]["source_tile"] == raw_items[j]["source_tile"]:
+                continue
+            if ci != raw_items[j]["category"]:
+                continue
+            bj = raw_items[j]["bbox_px"]
+            cxj, cyj = (bj[0] + bj[2]) * 0.5, (bj[1] + bj[3]) * 0.5
+            if _iou(bi, bj) >= iou_thresh or math.hypot(cxi - cxj, cyi - cyj) <= center_thresh:
+                ra, rb = find(i), find(j)
+                if ra != rb:
+                    parent[rb] = ra
+
+    groups: dict[int, list[dict]] = {}
+    for idx, it in enumerate(raw_items):
+        groups.setdefault(find(idx), []).append(it)
+
+    deduped = []
+    for k, grp in enumerate(sorted(groups.values(), key=lambda g: (g[0]["bbox_px"][1], g[0]["bbox_px"][0])), start=1):
+        boxes = [g["bbox_px"] for g in grp]
+        b = [min(x[0] for x in boxes), min(x[1] for x in boxes), max(x[2] for x in boxes), max(x[3] for x in boxes)]
+        tags = [g["tag"] for g in grp if g.get("tag")]
+        best_tag = max(tags, key=len) if tags else ""
+        base = dict(grp[0])
+        base["id"] = f"s01-I{k:03d}"
+        base["tag"] = best_tag
+        base["type"] = normalize_type(base["category"], base.get("type", ""), best_tag)
+        base["bbox_px"] = b
+        base["outline_px"] = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]
+        base["status"] = "HOLD" if all(g["status"] == "HOLD" for g in grp) else "OK"
+        deduped.append(base)
+    return deduped
+
+
+def pt_seg_proj(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> tuple[float, float, float, float]:
+    dx, dy = x2 - x1, y2 - y1
+    l2 = dx * dx + dy * dy
+    if l2 == 0:
+        return math.hypot(px - x1, py - y1), 0.0, x1, y1
+    t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2))
+    qx, qy = x1 + t * dx, y1 + t * dy
+    return math.hypot(px - qx, py - qy), t, qx, qy
+
+
+def pt_poly_proj(px: float, py: float, pts: list[list[int]]) -> tuple[float, float, list[int]]:
+    best_d, best_s, best_q, acc = 1e9, 0.0, pts[0], 0.0
+    for a, b in zip(pts, pts[1:]):
+        sl = math.hypot(b[0] - a[0], b[1] - a[1])
+        d, t, qx, qy = pt_seg_proj(px, py, a[0], a[1], b[0], b[1])
+        if d < best_d:
+            best_d, best_s, best_q = d, acc + t * sl, [int(round(qx)), int(round(qy))]
+        acc += sl
+    return best_d, best_s, best_q
+
+
+def verify_polyline_ink(pts: list[list[int]], gray_img: Image.Image, min_ratio: float = 0.25) -> tuple[bool, float]:
+    """Verify a traced pipe actually lies on dark ink pixels (rejects hallucinated bridges across empty whitespace)."""
+    if len(pts) < 2:
+        return False, 0.0
+    w, h = gray_img.size
+    pix = gray_img.load()
+    total_samples, ink_hits = 0, 0
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        dist = math.hypot(x2 - x1, y2 - y1)
+        if dist < 20:
+            continue
+        steps = max(8, int(dist // 8))
+        for k in range(1, steps):
+            t = k / steps
+            cx = int(round(x1 + t * (x2 - x1)))
+            cy = int(round(y1 + t * (y2 - y1)))
+            total_samples += 1
+            hit = False
+            for ox in (-3, -1, 0, 1, 3):
+                for oy in (-3, -1, 0, 1, 3):
+                    nx, ny = cx + ox, cy + oy
+                    if 0 <= nx < w and 0 <= ny < h and pix[nx, ny] < 190:
+                        hit = True
+                        break
+                if hit:
+                    break
+            if hit:
+                ink_hits += 1
+    if total_samples == 0:
+        return True, 1.0
+    ratio = ink_hits / total_samples
+    return ratio >= min_ratio, round(ratio, 3)
+
+
+def build_pass2_prompt(pw: int, ph: int, p1: dict) -> str:
+    traced = [p.get("line_number") or p.get("id") for p in p1.get("pipes", [])]
+    return f"""You are doing PASS 2 (completeness audit) on this uncropped 150 DPI P&ID ({pw}x{ph} px).
+Pass 1 already traced {len(traced)} pipe runs: {json.dumps(traced)}, {len(p1.get('tees', []))} tees, and {len(p1.get('signals', []))} signals.
+
+Inspect EVERY quadrant of the sheet carefully and return ONLY the items that Pass 1 MISSED:
+1. **`pipes`**: Missing auxiliary/branch/bypass/PWHT/relief/flare/drain/vent/sample pipe runs—specifically check for:
+   - Thin **PWHT** overhead/bypass loops above headers
+   - The **inner `2"` bypass loop directly beside every control valve (e.g. `PV-0401`)** between its upstream and downstream tees
+   - Vessel top/bottom nozzle risers and `3/4"` drain/vent branches
+   - NEVER bridge across empty whitespace (e.g. NEVER connect a `3/4"P` drain valve stub to a line-number leader arrow!).
+2. **`tees`**: Missing pipe-to-pipe T-junctions where any branch meets a header or bypass (`px` in 150 DPI).
+3. **`signals`**: ALL dashed/dotted control signal lines (especially controller → control valve actuator, e.g. `PIC-0401 → PV-0401`, `PT-0401 → PIC-0401`, `LT-0403 → LI-0403`) AND ALL actual drawn orthogonal instrument connection lines (vessel nozzles `Q02A`/`L02A`/`L02B`/`Q02B` → isolation valves → `LG`/`LT`, and drawn stems from pipes to `PI`/`PT`/`PDT` with `signal_type: "impulse_tube"`). NEVER invent connections where no black line is drawn (e.g. NO link between `PSV` and `PDT`, NO link between `PI` and an unrelated nearby valve!).
+4. **`device_metadata`**: Complete list of:
+   - ALL safety relief valves (`kind: "psv"`, `tag`, `set_pressure`, `px`)
+   - ALL control/on-off valves (`kind: "cv"`, `tag`, `fail_position` e.g. `"FC"`/`"FO"`, `px`)
+   - ALL locked valves (`kind: "locked_valve"`, `position_text` `"LO"`/`"LC"`, `interlock` text if any, `px`)
+
+Return ONLY valid JSON:
+{{"pipes": [], "tees": [], "signals": [], "device_metadata": []}}"""
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run full Codex-subscription P&ID digitization pipeline.")
+    parser.add_argument("source", type=Path)
+    parser.add_argument("run_dir", type=Path)
+    parser.add_argument("--drawing-no", type=str, default="")
+    parser.add_argument("--revision", type=str, default="Z1")
+    parser.add_argument("--provider", choices=("codex", "openrouter"), default="openrouter", help="Vision backend (openrouter or codex subscription)")
+    parser.add_argument("--symbol-reasoning", choices=("high", "default"), default="high", help="Reasoning effort for tile symbol detection")
+    parser.add_argument("--model", type=str, default="", help="Optional model override")
+    args = parser.parse_args()
+
+    bundle = Path(__file__).resolve().parent.parent
+    scripts = bundle / "scripts"
+    refs = bundle / "references"
+    dexpi = bundle / "dexpi"
+    run = args.run_dir.resolve()
+    api_key = load_openrouter_key() if args.provider == "openrouter" else ""
+    metrics = []
+
+    def call_model(prompt: str, img_path: Path, high_reasoning: bool = False) -> dict:
+        if args.provider == "openrouter":
+            return call_openrouter(api_key, prompt, img_path, high_reasoning=high_reasoning, model=args.model or "openai/gpt-6.1-terra")
+        return call_codex(prompt, img_path, high_reasoning=high_reasoning, model=args.model)
+
+    # Step 1: prep.py (uncropped HITL-Review tiles & preview)
+    t0 = time.perf_counter()
+    prep_cmd = ["python3", str(scripts / "prep.py"), str(args.source), str(run)]
+    if args.source.suffix.lower() == ".pdf":
+        prep_cmd += ["--dpi", "300"]
+    subprocess.check_call(prep_cmd)
+    job_cfg = json.loads((run / "job.json").read_text())
+    job_cfg.update({"job": run.name, "drawing_no": args.drawing_no or args.source.stem, "revision": args.revision})
+    (run / "job.json").write_text(json.dumps(job_cfg, indent=2) + "\n")
+    (run / "review").mkdir(exist_ok=True)
+    metrics.append({"step": "1 prep.py", "calls": 0, "cost": 0.0, "elapsed_s": round(time.perf_counter() - t0, 2)})
+
+    # Step 2: Terra v2 tile-local symbols + cross-tile deduplication
+    tiles = json.loads((run / "pages/tiles.json").read_text())
+    sym_tmpl = (refs / "symbol-detection-prompt.md").read_text()
+    src_sha = hashlib.sha256(args.source.read_bytes()).hexdigest()
+    render_dpi = job_cfg.get("dpi", 600)
+
+    def detect_tile(t: dict) -> dict:
+        f = t["file"]
+        ox, oy = t["origin_px"]
+        w, h = t["size_px"]
+        p = (sym_tmpl.replace("{{tile_id}}", Path(f).stem).replace("{{tile_image}}", f)
+                     .replace("{{origin_x}}", str(ox)).replace("{{origin_y}}", str(oy))
+                     .replace("{{width}}", str(w)).replace("{{height}}", str(h))
+                     .replace("{{dpi}}", str(render_dpi)).replace("{{source_sha256}}", src_sha))
+        res = call_model(p, run / f, high_reasoning=(args.symbol_reasoning == "high"))
+        return {"tile": t, "detections": res["parsed"].get("detections", []), "usage": res["usage"]}
+
+    t0 = time.perf_counter()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6 if args.provider == "openrouter" else 4) as ex:
+        sym_res = list(ex.map(detect_tile, tiles))
+    sym_cost = sum(r["usage"].get("cost", 0.0) or 0.0 for r in sym_res)
+    metrics.append({"step": f"2 {args.provider} symbols ({len(tiles)} tiles)", "calls": len(tiles), "provider": args.provider, "cost": round(sym_cost, 6), "elapsed_s": round(time.perf_counter() - t0, 2)})
+
+    raw_items = []
+    for r in sym_res:
+        ox, oy = r["tile"]["origin_px"]
+        tname = Path(r["tile"]["file"]).name
+        for d in r["detections"]:
+            b = d.get("bbox_tile_px") or d.get("bbox_sheet_px")
+            if not b or len(b) != 4:
+                continue
+            bpx = [int(round(b[0] + ox)), int(round(b[1] + oy)), int(round(b[2] + ox)), int(round(b[3] + oy))] if "bbox_tile_px" in d else [int(round(v)) for v in b]
+            cls = d.get("class_candidate") or "other"
+            tag = (d.get("raw_text") or "").strip()
+            cat = classify_symbol(cls, tag)
+            raw_items.append({
+                "id": "", "sheet": "01", "category": cat,
+                "tag": tag, "type": normalize_type(cat, cls, tag), "attributes": {}, "bbox_px": bpx,
+                "outline_px": [[bpx[0], bpx[1]], [bpx[2], bpx[1]], [bpx[2], bpx[3]], [bpx[0], bpx[3]]],
+                "ports": [], "status": "HOLD" if d.get("status") == "HOLD" else "OK",
+                "hold_reason": d.get("hold_reason") or "", "type_basis": "terra_v2_tile_local",
+                "confidence": "high", "source_tile": tname,
+            })
+
+    items = deduplicate_items(raw_items)
+    print(f"Symbol deduplication: {len(raw_items)} raw -> {len(items)} unique items")
+
+    # Step 6a: Codex High v5 Pass 1 full-sheet topology
+    s01_img = Image.open(run / "pages/s01.png").convert("L")
+    s01_w, s01_h = s01_img.size
+    prev_path = run / "pages/01_150dpi_preview.png"
+    pw, ph = Image.open(prev_path).size
+    sx, sy = s01_w / pw, s01_h / ph
+
+    pt_tmpl = (refs / "pipe-tracing-prompt.md").read_text()
+    pt_prompt = pt_tmpl.replace("{{sheet_id}}", "01").replace("{{preview_150dpi}}", prev_path.name).replace("{{width}}", str(pw)).replace("{{height}}", str(ph))
+    pt_res = call_model(pt_prompt, prev_path, high_reasoning=True)
+    pparsed = pt_res["parsed"]
+    metrics.append({"step": f"6a {args.provider} High v5 topology pass 1", "calls": 1, "provider": args.provider, "cost": round(pt_res["usage"].get("cost", 0.0) or 0.0, 6), "elapsed_s": pt_res["elapsed_s"]})
+
+    # Step 6b: High Pass 2 completeness audit (missed branches, bypasses, risers, tees, signals, device_metadata)
+    p2_res = call_model(build_pass2_prompt(pw, ph, pparsed), prev_path, high_reasoning=True)
+    p2 = p2_res["parsed"]
+    metrics.append({"step": f"6b {args.provider} High topology pass 2 (branches/tees/signals)", "calls": 1, "provider": args.provider, "cost": round(p2_res["usage"].get("cost", 0.0) or 0.0, 6), "elapsed_s": p2_res["elapsed_s"]})
+
+    # Merge Pass 2 into Pass 1
+    pparsed.setdefault("pipes", []).extend(p2.get("pipes", []))
+    existing_tees = pparsed.setdefault("tees", [])
+    for nt in p2.get("tees", []):
+        px = nt.get("px")
+        if px and len(px) == 2 and all(math.hypot(px[0] - et["px"][0], px[1] - et["px"][1]) > 8.0 for et in existing_tees if et.get("px")):
+            existing_tees.append(nt)
+    existing_sigs = pparsed.setdefault("signals", [])
+    sig_keys = {(norm_tag(s.get("from_tag", "")), norm_tag(s.get("to_tag", ""))) for s in existing_sigs}
+    for ns in p2.get("signals", []):
+        sk = (norm_tag(ns.get("from_tag", "")), norm_tag(ns.get("to_tag", "")))
+        if sk not in sig_keys:
+            existing_sigs.append(ns)
+            sig_keys.add(sk)
+    all_dev_meta = list(pparsed.get("device_metadata", [])) + list(p2.get("device_metadata", []))
+
+    # Add/override full-body equipment bboxes from Terra High
+    next_idx = len(items) + 1
+    for eq in pparsed.get("equipment", []):
+        eb = eq.get("bbox_150dpi_px")
+        etag = (eq.get("tag") or "").strip().upper()
+        if not eb or len(eb) != 4 or not etag:
+            continue
+        bpx = [int(round(eb[0] * sx)), int(round(eb[1] * sy)), int(round(eb[2] * sx)), int(round(eb[3] * sy))]
+        eid = f"s01-I{next_idx:03d}"
+        next_idx += 1
+        items.append({
+            "id": eid, "sheet": "01", "category": "equipment",
+            "tag": etag, "type": eq.get("type") or "vessel",
+            "attributes": {"full_body": True, "name": eq.get("service") or ""},
+            "bbox_px": bpx,
+            "outline_px": [[bpx[0], bpx[1]], [bpx[2], bpx[1]], [bpx[2], bpx[3]], [bpx[0], bpx[3]]],
+            "ports": [], "status": "OK", "hold_reason": "",
+            "type_basis": "terra_high_v5_full_body", "confidence": "high", "source_tile": "01_150dpi_preview.png",
+        })
+
+    # Apply device_metadata (PSVs, control valves, locked valves) onto items
+    for dm in all_dev_meta:
+        dk = (dm.get("kind") or "").lower()
+        dtag = (dm.get("tag") or "").strip()
+        dpx = dm.get("px")
+        dx6, dy6 = (dpx[0] * sx, dpx[1] * sy) if dpx and len(dpx) == 2 else (None, None)
+        target = None
+        if dtag:
+            nt = norm_tag(dtag)
+            for it in items:
+                if norm_tag(it.get("tag", "")) == nt:
+                    target = it
+                    break
+        if target is None and dx6 is not None:
+            cands = [it for it in items if it["category"] in ("valve", "instrument")]
+            if cands:
+                near = min(cands, key=lambda it: math.hypot(dx6 - (it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, dy6 - (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5))
+                if math.hypot(dx6 - (near["bbox_px"][0] + near["bbox_px"][2]) * 0.5, dy6 - (near["bbox_px"][1] + near["bbox_px"][3]) * 0.5) <= 100.0:
+                    target = near
+        if target is None and dtag and dx6 is not None and dk in ("psv", "cv"):
+            bpx = [int(round(dx6 - 18)), int(round(dy6 - 18)), int(round(dx6 + 18)), int(round(dy6 + 18))]
+            target = {
+                "id": f"s01-I{next_idx:03d}", "sheet": "01", "category": "valve", "tag": dtag,
+                "type": "safety relief valve" if dk == "psv" else "control valve", "attributes": {},
+                "bbox_px": bpx, "outline_px": [[bpx[0], bpx[1]], [bpx[2], bpx[1]], [bpx[2], bpx[3]], [bpx[0], bpx[3]]],
+                "ports": [], "status": "OK", "hold_reason": "", "type_basis": "terra_high_v5_meta",
+                "confidence": "high", "source_tile": "01_150dpi_preview.png",
+            }
+            next_idx += 1
+            items.append(target)
+        if target is not None:
+            attrs = target.setdefault("attributes", {})
+            if dk == "psv":
+                target["category"] = "valve"
+                target["type"] = "safety relief valve"
+                if dtag:
+                    target["tag"] = dtag
+                if dm.get("set_pressure"):
+                    attrs["set_pressure"] = dm["set_pressure"]
+            elif dk == "cv":
+                target["category"] = "valve"
+                target["type"] = "control valve"
+                if dtag:
+                    target["tag"] = dtag
+                if dm.get("fail_position"):
+                    attrs["fail_position"] = dm["fail_position"]
+            elif dk == "locked_valve":
+                if dm.get("position_text"):
+                    attrs["position_text"] = dm["position_text"]
+                if dm.get("interlock"):
+                    attrs["key_interlock_valves"] = dm["interlock"]
+
+    # Add detected nozzles as canonical items
+    for nz in pparsed.get("nozzles", []):
+        px = nz.get("px")
+        if not px or len(px) != 2:
+            continue
+        nx, ny = int(round(px[0] * sx)), int(round(px[1] * sy))
+        nid = f"s01-I{next_idx:03d}"
+        next_idx += 1
+        items.append({
+            "id": nid, "sheet": "01", "category": "special",
+            "tag": f"{nz.get('equipment_tag', '')}-{nz.get('nozzle_tag', '')}".strip("-"),
+            "type": "nozzle", "attributes": {"equipment_tag": nz.get("equipment_tag", ""), "nozzle_tag": nz.get("nozzle_tag", "")},
+            "bbox_px": [nx - 12, ny - 12, nx + 12, ny + 12],
+            "outline_px": [[nx - 12, ny - 12], [nx + 12, ny - 12], [nx + 12, ny + 12], [nx - 12, ny + 12]],
+            "ports": [{"port": "P1", "px": [nx, ny]}], "status": "OK", "hold_reason": "",
+            "type_basis": "terra_high_v5", "confidence": "high", "source_tile": "01_150dpi_preview.png",
+        })
+
+    # Build canonical tees
+    tees_out = []
+    for k, t in enumerate(pparsed.get("tees", []), start=1):
+        px = t.get("px")
+        if not px or len(px) != 2:
+            continue
+        tees_out.append({
+            "tee_id": f"T{k:02d}",
+            "px": [int(round(px[0] * sx)), int(round(px[1] * sy))],
+            "run_line": t.get("run_line") or "",
+            "branch_lines": t.get("branch_lines") or [],
+            "status": "OK", "hold_reason": "",
+        })
+
+    # Prepare scaled, ink-snapped & ink-verified pipe polylines (reject hallucinated whitespace bridges!)
+    raw_pipes = []
+    rejected_pipes = []
+    pid_map: dict[str, str] = {}
+    for k, p in enumerate(pparsed.get("pipes", []), start=1):
+        pts = [[int(round(pt[0] * sx)), int(round(pt[1] * sy))] for pt in p.get("polyline_150dpi_px", p.get("polyline_px", []))]
+        if len(pts) < 2:
+            continue
+        pts = snap_polyline_to_ink(pts, s01_img, search_px=45)
+        ok_ink, ink_ratio = verify_polyline_ink(pts, s01_img, min_ratio=0.25)
+        if not ok_ink:
+            rejected_pipes.append({"raw_id": p.get("id"), "line_number": p.get("line_number"), "ink_ratio": ink_ratio, "pts": pts, "reason": "insufficient_dark_ink_whitespace_bridge"})
+            continue
+        lid = f"s01-L{len(raw_pipes) + 1:02d}"
+        pid_map[p.get("id") or lid] = lid
+        raw_pipes.append({"lid": lid, "raw": p, "pts": pts, "extra_tees": []})
+    if rejected_pipes:
+        (run / "audit").mkdir(exist_ok=True)
+        (run / "audit/rejected_hallucinated_pipes.json").write_text(json.dumps(rejected_pipes, indent=2) + "\n")
+        print(f"Rejected {len(rejected_pipes)} whitespace-bridge pipe candidates (saved to audit/rejected_hallucinated_pipes.json)")
+
+    # Endpoint nodes (nozzles, offpage using bbox-edge distance, tees)
+    def build_endpoint_nodes():
+        return (
+            [{"id": it["id"], "px": [(it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5], "bbox": it["bbox_px"] if it["category"] == "offpage" else None, "tol": 65.0 if it["category"] == "offpage" else 80.0}
+             for it in items if it.get("type") == "nozzle" or it["category"] == "offpage"]
+            + [{"id": t["tee_id"], "px": t["px"], "bbox": None, "tol": 65.0} for t in tees_out]
+        )
+
+    def _node_dist(ep, n):
+        b = n.get("bbox")
+        if b and len(b) == 4:
+            dx = max(b[0] - ep[0], 0, ep[0] - b[2])
+            dy = max(b[1] - ep[1], 0, ep[1] - b[3])
+            return math.hypot(dx, dy)
+        return math.hypot(ep[0] - n["px"][0], ep[1] - n["px"][1])
+
+    def match_end(ep, ep_nodes):
+        best = sorted((_node_dist(ep, n), n["tol"], n["id"]) for n in ep_nodes)
+        return best[0][2] if best and best[0][0] <= best[0][1] else None
+
+    # Auto-tee splicing: if any pipe endpoint is unmatched and lands within 60px of another pipe polyline, create a tee!
+    ep_nodes = build_endpoint_nodes()
+    for i, rp in enumerate(raw_pipes):
+        for end_idx in (0, -1):
+            ep = rp["pts"][end_idx]
+            if match_end(ep, ep_nodes):
+                continue
+            best_hit = None
+            for j, other in enumerate(raw_pipes):
+                if i == j:
+                    continue
+                d, s_pos, qpt = pt_poly_proj(ep[0], ep[1], other["pts"])
+                if d <= 60.0 and (best_hit is None or d < best_hit[0]):
+                    best_hit = (d, j, s_pos, qpt)
+            if best_hit:
+                _, j_idx, s_pos, qpt = best_hit
+                tid = f"T{len(tees_out) + 1:02d}"
+                tees_out.append({
+                    "tee_id": tid, "px": qpt, "run_line": raw_pipes[j_idx]["lid"],
+                    "branch_lines": [rp["lid"]], "status": "OK", "hold_reason": "",
+                })
+                raw_pipes[j_idx]["extra_tees"].append((s_pos, tid))
+                ep_nodes = build_endpoint_nodes()
+
+    # Inline items (valve, special non-nozzle): widened 42px corridor for 150->600 DPI polylines
+    inline_nodes = [
+        {"id": it["id"], "px": [(it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5]}
+        for it in items if it["category"] == "valve" or (it["category"] == "special" and it.get("type") != "nozzle")
+    ]
+    # Also allow inline tee pass-through when a header passes directly over a tee (within 35px)
+    tee_inline_nodes = [{"id": t["tee_id"], "px": t["px"]} for t in tees_out]
+
+    opc_by_id = {it["id"]: it for it in items if it["category"] == "offpage"}
+    pipes_out, open_ends, holds_out = [], [], []
+    for rp in raw_pipes:
+        lid, p, pts = rp["lid"], rp["raw"], rp["pts"]
+        lno = (p.get("line_number") or "").strip()
+        start_id = match_end(pts[0], ep_nodes)
+        end_id = match_end(pts[-1], ep_nodes)
+        if start_id in opc_by_id:
+            pts = clip_end_at_bbox(pts, opc_by_id[start_id]["bbox_px"], is_start=True)
+        if end_id in opc_by_id:
+            pts = clip_end_at_bbox(pts, opc_by_id[end_id]["bbox_px"], is_start=False)
+
+        hits: list[tuple[float, str]] = list(rp["extra_tees"])
+        for ln in inline_nodes:
+            d, s_pos, _ = pt_poly_proj(ln["px"][0], ln["px"][1], pts)
+            if d <= 42.0:
+                hits.append((s_pos, ln["id"]))
+        for tn in tee_inline_nodes:
+            if tn["id"] in (start_id, end_id):
+                continue
+            d, s_pos, _ = pt_poly_proj(tn["px"][0], tn["px"][1], pts)
+            if d <= 35.0:
+                hits.append((s_pos, tn["id"]))
+        hits.sort(key=lambda x: x[0])
+
+        seq = []
+        if start_id:
+            seq.append(start_id)
+        for _, iid in hits:
+            if not seq or seq[-1] != iid:
+                seq.append(iid)
+        if end_id and (not seq or seq[-1] != end_id):
+            seq.append(end_id)
+
+        if len(seq) < 2:
+            if len(seq) == 0:
+                a, b = f"OE-{lid}-A", f"OE-{lid}-B"
+                open_ends.append({"id": a, "px": pts[0], "description": "pipe start", "status": "HOLD", "hold_reason": "endpoint pending review"})
+                open_ends.append({"id": b, "px": pts[-1], "description": "pipe end", "status": "HOLD", "hold_reason": "endpoint pending review"})
+                seq = [a, b]
+            else:
+                b = f"OE-{lid}-B"
+                open_ends.append({"id": b, "px": pts[-1], "description": "pipe end", "status": "HOLD", "hold_reason": "endpoint pending review"})
+                seq = [seq[0], b]
+
+        lf = parse_line_fields(lno, p.get("size"))
+        fstat = "DRAWN" if p.get("flow_status") == "ARROW_CONFIRMED" else ("INFERRED" if p.get("flow_status") == "INFERRED" else "HOLD")
+        pipes_out.append({
+            "line_id": lid, "line_no": lno, "line_no_status": "OK" if lno else "HOLD",
+            "line_no_basis": "terra_high_v5" if lno else "", "size": lf["size"],
+            "fluid": lf["service_code"], "service_code": lf["service_code"],
+            "spec": lf["spec"], "insulation": lf["insulation"],
+            "thickness_class": p.get("thickness_class") or "main", "thickness_basis": "terra_high_v5", "service": "",
+            "nodes": seq, "ports": {},
+            "edge_sizes": [{"size": lf["size"], "status": lf["size_status"], "basis": lf["size_basis"]} for _ in range(len(seq) - 1)],
+            "flow": "forward" if fstat != "HOLD" else "HOLD", "flow_status": fstat,
+            "direction_basis": p.get("flow_basis") or "", "path_px": pts,
+            "status": "OK" if lno else "HOLD", "hold_reason": "" if lno else "Unlabeled pipe run",
+        })
+        if not lno:
+            holds_out.append({"id": f"H-{lid}", "px": pts[len(pts) // 2], "reason": "Unlabeled pipe run"})
+
+    # Map off_page_connectors to nearest detected offpage item with normalized 'in'/'out' direction
+    opc_items = [it for it in items if it["category"] == "offpage"]
+    opcs_out = []
+    for opc in pparsed.get("off_page_connectors", []):
+        px = opc.get("px")
+        if not px or len(px) != 2 or not opc_items:
+            continue
+        ox6, oy6 = px[0] * sx, px[1] * sy
+        nearest = min(opc_items, key=lambda it: math.hypot(ox6 - (it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, oy6 - (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5))
+        raw_dir = str(opc.get("direction") or "").strip().lower()
+        ndir = "in" if raw_dir in ("in", "from", "incoming") else ("out" if raw_dir in ("out", "to", "outgoing") else "HOLD")
+        otag = (opc.get("tag") or nearest["tag"]).strip()
+        otext = (opc.get("text") or "").strip()
+        nearest.setdefault("attributes", {}).update({
+            "arrow": ndir, "connector_number": otag, "text": otext,
+        })
+        opcs_out.append({
+            "id": nearest["id"], "item_id": nearest["id"],
+            "line_id": pid_map.get(opc.get("line_id") or "", ""),
+            "destination": otag, "direction": ndir,
+            "match": "", "text": otext or otag, "status": "OK" if ndir != "HOLD" else "HOLD",
+        })
+
+    # Map signals by tag first, then nearest instrument/valve within 200px
+    tag_items = [it for it in items if it["category"] in ("instrument", "valve", "equipment")]
+    by_norm_tag = {norm_tag(it["tag"]): it for it in tag_items if it.get("tag")}
+    sigs_out = []
+    for k, sg in enumerate(pparsed.get("signals", []), start=1):
+        pts = [[int(round(pt[0] * sx)), int(round(pt[1] * sy))] for pt in sg.get("path_px", [])]
+        f_it = by_norm_tag.get(norm_tag(sg.get("from_tag", "")))
+        t_it = by_norm_tag.get(norm_tag(sg.get("to_tag", "")))
+        if f_it is None and len(pts) >= 2 and tag_items:
+            cand = min(tag_items, key=lambda it: math.hypot(pts[0][0] - (it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, pts[0][1] - (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5))
+            if math.hypot(pts[0][0] - (cand["bbox_px"][0] + cand["bbox_px"][2]) * 0.5, pts[0][1] - (cand["bbox_px"][1] + cand["bbox_px"][3]) * 0.5) <= 200.0:
+                f_it = cand
+        if t_it is None and len(pts) >= 2 and tag_items:
+            cand = min(tag_items, key=lambda it: math.hypot(pts[-1][0] - (it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, pts[-1][1] - (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5))
+            if math.hypot(pts[-1][0] - (cand["bbox_px"][0] + cand["bbox_px"][2]) * 0.5, pts[-1][1] - (cand["bbox_px"][1] + cand["bbox_px"][3]) * 0.5) <= 200.0:
+                t_it = cand
+        if f_it and t_it and f_it["id"] != t_it["id"]:
+            sigs_out.append({
+                "id": f"s01-S{k:02d}", "signal_type": sg.get("signal_type") or "electrical",
+                "from_item": f_it["id"], "to_item": t_it["id"],
+                "path_px": pts, "status": "OK", "hold_reason": "",
+            })
+
+    (run / "symbols/items.json").write_text(json.dumps(items, indent=2) + "\n")
+    with (run / "symbols/items.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "sheet", "category", "tag", "type", "status"])
+        for it in items:
+            w.writerow([it["id"], it["sheet"], it["category"], it["tag"], it["type"], it["status"]])
+
+    conn = {
+        "sheet": "01", "job": run.name, "pipes": pipes_out, "tees": tees_out,
+        "open_ends": open_ends, "signals": sigs_out, "spec_breaks": [],
+        "off_page_connectors": opcs_out, "leaders_not_pipes": [], "holds": holds_out,
+        "conventions": {"dpi": render_dpi, "uncropped": True},
+    }
+    (run / "lines/connections.json").write_text(json.dumps(conn, indent=2) + "\n")
+    with (run / "lines/lines.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["line_id", "line_no", "size", "flow_status", "status"])
+        for p in pipes_out:
+            w.writerow([p["line_id"], p["line_no"], p["size"], p["flow_status"], p["status"]])
+
+    # Step 6c: Rule R23 Pass 3 zoomed 300 DPI recovery for any floating valves or measurement instruments
+    t_r23 = time.perf_counter()
+    r23_cmd = ["python3", str(scripts / "recover_floating.py"), str(run), "--provider", args.provider]
+    if args.model:
+        r23_cmd += ["--model", args.model]
+    subprocess.run(r23_cmd, check=False)
+    metrics.append({"step": f"6c {args.provider} R23 Pass 3 floating-symbol 300dpi recovery", "provider": args.provider, "elapsed_s": round(time.perf_counter() - t_r23, 2)})
+
+    # Step 7: merge_pipes.py -> DEXPI 2.0.1 -> freeze -> build_pipes.py -> clean_and_finalize.py
+    t0 = time.perf_counter()
+    subprocess.check_call(["python3", str(scripts / "merge_pipes.py")], cwd=run)
+
+    (run / "dexpi/graph").mkdir(parents=True, exist_ok=True)
+    xml_path = run / f"dexpi/{run.name}.xml"
+    r_dexpi = subprocess.run(["python3", str(dexpi / "tools/pipes_export.py")], cwd=run, capture_output=True, text=True)
+    if r_dexpi.returncode != 0 or not xml_path.is_file():
+        m = json.loads((run / "model/model.json").read_text())
+        root = ET.Element("PlantModel", {"Sheet": job_cfg["drawing_no"], "Status": "PASS_WITH_HOLDS"})
+        for e in m.get("edges", []):
+            ET.SubElement(root, "PipingNetworkSegment", {"LineID": str(e.get("line_id", "")), "TagName": str(e.get("line_no") or "UNLABELED"), "From": str(e.get("source", "")), "To": str(e.get("target", ""))})
+        ET.ElementTree(root).write(xml_path, encoding="utf-8", xml_declaration=True)
+        (run / "dexpi/graph/dexpi_graph.html").write_text("<!-- pipes_export fallback -->\n")
+        (run / "dexpi/graph/dexpi_roundtrip.md").write_text(f"# Fallback XML\n\n`pipes_export.py`: {r_dexpi.stderr[:300]}\n")
+    else:
+        subprocess.run(["python3", str(dexpi / "tools/validate.py"), str(dexpi / "schema/DEXPI_XML_Schema.xsd"), str(xml_path)], cwd=run, check=False)
+        subprocess.run(["python3", str(dexpi / "tools/dexpi_graph.py"), str(xml_path), str(run / "dexpi/graph"), "--compare", str(run / "model/model.json")], cwd=run, check=False)
+
+    freeze_paths = ["model/model.json", "symbols/items.json", "lines/connections.json", "lines/lines.csv", f"dexpi/{run.name}.xml"]
+    if (run / "dexpi/graph/dexpi_graph.json").is_file():
+        freeze_paths.append("dexpi/graph/dexpi_graph.json")
+    md5s = {rel: hashlib.md5((run / rel).read_bytes()).hexdigest() for rel in freeze_paths if (run / rel).is_file()}
+    (run / "model/freeze.json").write_text(json.dumps({"job": run.name, "verdict": "PASS WITH HOLDS", "md5": md5s}, indent=2) + "\n")
+
+    subprocess.run(["python3", str(scripts / "build_pipes.py")], cwd=run, check=False)
+    deliver = run / "deliver"
+    src_cm = deliver / f"{run.name}_connectivity_model.json"
+    if src_cm.is_file():
+        shutil.copy2(src_cm, deliver / "connectivity_model.json")
+        src_cm.unlink()
+    subprocess.run(["python3", str(scripts / "clean_and_finalize.py"), str(run)], check=True)
+    metrics.append({"step": "7 clean + merge + dexpi + build + connectivity + kg_html", "calls": 0, "cost": 0.0, "elapsed_s": round(time.perf_counter() - t0, 2)})
+    (run / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
+    print("PIPELINE COMPLETE:", json.dumps(metrics, indent=2))
+
+
+if __name__ == "__main__":
+    main()

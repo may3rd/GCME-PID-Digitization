@@ -16,16 +16,12 @@ import apply as WB  # noqa: E402
 import jobs as J  # noqa: E402
 from ai import agent as AG, providers as AP, tools as AT  # noqa: E402
 
-PLUGIN = next((p for p in (os.path.join(os.path.dirname(HERE), "pid-digitization"),
-                              os.path.abspath(os.path.join(HERE, "../../pid-digitization")))
-               if os.path.isdir(os.path.join(p, "agents"))), os.path.join(os.path.dirname(HERE), "pid-digitization"))
+SKILL = os.path.join(HERE, "skills", "pid-digitization")
 KEY = "sk-selfcheck-SECRET"
 TU = lambda i, tool, **inp: {"type": "tool_use", "id": "t%d" % i, "name": tool, "input": inp}
 MOCK = [[TU(1, "write_text", path="ai_test/a.txt", content="hello")],
         [TU(2, "read_text", path="../../outside.txt"), TU(3, "set_phase", name="symbols")],
-        [TU(4, "delegate", role="symbol-reader", task="say hi")],
-        [{"type": "text", "text": "sub report"}],                       # the sub-agent's answer
-        [TU(5, "write_text", path="input/x.txt", content="no")],
+        [TU(4, "write_text", path="input/x.txt", content="no")],
         [{"type": "text", "text": "final report " + KEY}]]
 
 
@@ -84,23 +80,23 @@ def ai_unit():
     """The agent loop and tools on a scratch folder with the scripted provider (no network, no server)."""
     job = tempfile.mkdtemp(prefix="hitl-ai-")
     try:
-        tb = AT.Toolbox(job, PLUGIN)
-        for bad in ("../x", "C:/Windows/win.ini", "plugin:/../x", "a/../../x"):   # a leading / is read as job-relative
+        tb = AT.Toolbox(job, SKILL)
+        for bad in ("../x", "C:/Windows/win.ini", "skill:/../x", "a/../../x"):   # a leading / is read as job-relative
             try:
                 tb.path(bad); check(False, f"path refused: {bad}")
             except AT.ToolError:
                 pass
-        check(tb.path("plugin:/agents/digitization-lead.md").endswith("digitization-lead.md"), "tool paths stay inside the job; plugin files readable")
+        check(tb.path("skill:/SKILL.md").endswith("SKILL.md"), "tool paths stay inside the job; skill files readable")
         log, phases = [], []
-        ctx = AG.Ctx({"provider": "mock", "model": "m", "script": json.loads(json.dumps(MOCK))}, job, PLUGIN, log=lambda k, **kw: log.append((k, kw)), on_phase=phases.append)
-        rep = AG.run_agent(ctx, "digitization-lead", "go")
+        ctx = AG.Ctx({"provider": "mock", "model": "m", "script": json.loads(json.dumps(MOCK))}, job, SKILL, log=lambda k, **kw: log.append((k, kw)), on_phase=phases.append)
+        rep = AG.run_agent(ctx, "go")
         errs = [kw["name"] for k, kw in log if k == "result" and kw["error"]]
         check(rep.startswith("final report") and open(os.path.join(job, "ai_test", "a.txt")).read() == "hello" and phases == ["symbols"], "scripted run: writes a file, reports a phase, finishes")
         check(errs == ["read_text", "write_text"] and not os.path.exists(os.path.join(job, "input", "x.txt")), "path escape and write to input/ come back as tool errors")
-        check(any(k == "say" and kw["agent"] == "symbol-reader" for k, kw in log) and ctx.usage["turns"] == 6, "delegate runs a sub-agent on the shared counters")
-        ctx = AG.Ctx({"provider": "mock", "model": "m", "script": json.loads(json.dumps(MOCK))}, job, PLUGIN, max_turns=2)
+
+        ctx = AG.Ctx({"provider": "mock", "model": "m", "script": json.loads(json.dumps(MOCK))}, job, SKILL, max_turns=2)
         try:
-            AG.run_agent(ctx, "digitization-lead", "go"); check(False, "turn limit stops the run")
+            AG.run_agent(ctx, "go"); check(False, "turn limit stops the run")
         except AG.Stop as e:
             check(e.reason == "limit", "turn limit stops the run")
         # OpenRouter adapter with the HTTP call stubbed: request shape out, tool call in, reasoning replayed untouched
@@ -112,8 +108,8 @@ def ai_unit():
                    {"choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": "all done"}}], "usage": {"prompt_tokens": 9, "completion_tokens": 2}}]
         AP._http = lambda url, headers, body=None, timeout=600: (sent.append((url, headers, body)), answers.pop(0))[1]
         try:
-            ctx = AG.Ctx({"provider": "openrouter", "model": "x/y", "thinking": "off", "key": KEY}, job, PLUGIN)
-            rep = AG.run_agent(ctx, "symbol-reader", "go")
+            ctx = AG.Ctx({"provider": "openrouter", "model": "x/y", "thinking": "off", "key": KEY}, job, SKILL)
+            rep = AG.run_agent(ctx, "go")
             b1, b2 = sent[0][2], sent[1][2]
             check(rep == "all done" and ctx.usage == {"in": 16, "out": 5, "turns": 2} and sent[0][1]["Authorization"] == "Bearer " + KEY and sent[0][0].endswith("chat/completions"),
                   "OpenRouter: tool call, answer and usage come through")
@@ -179,51 +175,6 @@ SYNTH = [E(1, "decide", "H001", {"d": "accept", "note": ""}), E(2, "comment", "H
          E(16, "rebase", "job", {"map": {"H001": "H003", "H002": "H001"}, "gone": [], "added": [], "carried": 2, "holds": []})]
 
 
-def cc_unit():
-    """Claude Code harness with a fake claude: stream mapping, usage, key handling, write guard settings, cancel, limits."""
-    from ai import claudecode as CC, runs as AR
-    job, out = tempfile.mkdtemp(prefix="hitl-cc-"), tempfile.mktemp(prefix="hitl-cc-out-")
-    os.makedirs(os.path.join(job, "review")); open(os.path.join(job, "review", "events.jsonl"), "w").write("{}\n")
-    before = hashlib.md5(open(os.path.join(job, "review", "events.jsonl"), "rb").read()).hexdigest()
-    os.environ.update(HITL_CLAUDE_BIN=os.path.join(HERE, "fake_claude.py"), FAKE_CC_OUT=out, FAKE_CC_MODE="ok")
-    try:
-        def go(cfg, mode="ok", **lim):
-            os.environ["FAKE_CC_MODE"] = mode
-            logs, phases = [], []
-            ctx = AG.Ctx(cfg, job, PLUGIN, log=lambda k, **a: logs.append((k, a)), on_phase=phases.append, **lim)
-            info = {"usage": {}}
-            return ctx, logs, phases, info, (lambda: CC.run(ctx, "digitize", "lead role", info, max_usd=5))
-        ctx, logs, phases, info, f = go({"provider": "claude_code", "model": "opus", "thinking": "high", "key": ""})
-        report, rec = f(), json.load(open(out))
-        kinds = {k for k, _ in logs}
-        check(report.startswith("Final report") and kinds >= {"say", "tool", "result", "usage"}, "claude code: report and log kinds mapped")
-        check(ctx.usage == {"in": 6 * 110, "out": 6 * 5, "turns": 6} and info["usage"]["usd"] == 0.1234, "claude code: usage counted once per message (cache reads included), cost recorded")
-        check("symbol-reader" in phases and any(a.get("agent") == "symbol-reader" for k, a in logs if k == "tool"), "claude code: sub-agent named from the Task call")
-        check(any(k == "result" and a.get("error") for k, a in logs), "claude code: denied tool result logged as an error")
-        a = rec["argv"]
-        check(rec["key"] is None and "--setting-sources" in a and "--bare" not in a and rec["cwd"] == os.path.realpath(job), "claude code: no key -> own login, user settings off, runs in the job folder")
-        check("--strict-mcp-config" in a and "--no-session-persistence" in a and a[a.index("--effort") + 1] == "high" and a[a.index("--max-budget-usd") + 1] == "5", "claude code: no MCP, no session files, effort and budget passed")
-        deny = json.loads(a[a.index("--settings") + 1])["permissions"]["deny"]
-        check(any("/review/**" in d and d.startswith("Edit(//") for d in deny) and any("/input/**" in d for d in deny) and "WebFetch" in deny, "claude code: file tools denied review/ and input/, no web")
-        ctx, logs, phases, info, f = go({"provider": "claude_code", "model": "opus", "thinking": "low", "key": KEY})
-        r = AR.Run.__new__(AR.Run); r.cfg = {"key": KEY}   # the run's scrubber, as runs.Run applies it to the report and log
-        report, rec = r.scrub(f()), json.load(open(out))
-        check(rec["key"] == KEY and "--bare" in rec["argv"] and KEY not in report, "claude code: a given key goes in the env only, --bare, scrubbed from the report")
-        ctx, logs, phases, info, f = go({"provider": "claude_code", "model": "opus", "key": ""}, "slow")
-        res = {}
-        th = threading.Thread(target=lambda: res.update(e=_catch(f)), daemon=True); th.start()
-        time.sleep(1.5); ctx.cancel.set(); th.join(15)
-        check(not th.is_alive() and isinstance(res.get("e"), AG.Stop) and res["e"].reason == "cancelled" and not CC.CHILDREN, "claude code: cancel kills the process")
-        ctx, logs, phases, info, f = go({"provider": "claude_code", "model": "opus", "key": ""}, "turns", max_turns=3)
-        e = _catch(f)
-        check(isinstance(e, AG.Stop) and e.reason == "limit" and not CC.CHILDREN, "claude code: turn limit stops the run")
-        check(hashlib.md5(open(os.path.join(job, "review", "events.jsonl"), "rb").read()).hexdigest() == before, "claude code: review/ untouched")
-    finally:
-        for k in ("HITL_CLAUDE_BIN", "FAKE_CC_OUT", "FAKE_CC_MODE"):
-            os.environ.pop(k, None)
-        shutil.rmtree(job, ignore_errors=True)
-
-
 def _catch(f):
     try:
         f()
@@ -243,8 +194,6 @@ def main(src_jobs):
           == ({"H1": "H2", "H2": "H1", "H4": "H3"}, ["H3"], ["H4"]), "match: exact, duplicate #n, reworded; one gone, one added")
     print("ai engine")
     ai_unit()
-    print("claude code harness")
-    cc_unit()
     print("state handling")
     event_input_unit()
     state_unit()
@@ -259,8 +208,7 @@ def main(src_jobs):
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
     json.dump({"host": "127.0.0.1", "port": port, "jobs_roots": [root]}, open(os.path.join(data, "config.json"), "w"))
     json.dump(MOCK, open(os.path.join(tmp, "mock.json"), "w"))
-    env = dict(os.environ, HITL_DATA=data, HITL_PASSWORD="selfcheck-pass-1", HITL_AI_MOCK=os.path.join(tmp, "mock.json"),
-               HITL_CLAUDE_BIN=os.path.join(HERE, "fake_claude.py"), FAKE_CC_OUT=os.path.join(tmp, "fake_cc.json"))
+    env = dict(os.environ, HITL_DATA=data, HITL_PASSWORD="selfcheck-pass-1", HITL_AI_MOCK=os.path.join(tmp, "mock.json"))
     py = [sys.executable, "-X", "utf8", os.path.join(HERE, "server", "app.py")]
     for u, r in (("admin", "admin"), ("rev", "reviewer"), ("lead", "lead")):
         subprocess.run(py + ["adduser", u, r, u.title()], env=env, check=True, capture_output=True)
@@ -304,24 +252,11 @@ def main(src_jobs):
                 break
             time.sleep(.1)
         det = Lc(f"job/{n0}/ai/runs/{runs[0]['id']}")[1]
-        check(runs[0]["status"] == "done" and runs[0]["phase"] == "symbols" and runs[0]["usage"]["turns"] == 6 and len(det["log"]) > 5, "run finishes with phase, usage and a log")
+        check(runs[0]["status"] == "done" and runs[0]["phase"] == "symbols" and runs[0]["usage"]["turns"] == 4 and len(det["log"]) > 5, "run finishes with phase, usage and a log")
         rd = os.path.join(jd, "ai", "runs", runs[0]["id"])
         check(all(KEY not in open(os.path.join(rd, f), encoding="utf-8").read() for f in os.listdir(rd)) and "[key]" in runs[0]["report"], "API key is not in the run record or log, even when the model echoes it")
         check(Lc(f"job/{n0}", None)[1]["busy"] is None, "job is free again after the run")
         shutil.rmtree(os.path.join(jd, "ai")), shutil.rmtree(os.path.join(jd, "ai_test"))
-        code, st = Lc("ai/settings", {"provider": "claude_code"})
-        tv = Lc("ai/test", {})
-        check(code == 200 and st["model"] == "opus" and not st["hasKey"] and tv[0] == 200 and "fake" in tv[1]["reply"], "Claude Code: usable without a key, Test asks the CLI for its version only")
-        code, r = Lc(f"job/{n0}/ai/start", {"limits": {"max_turns": 50, "max_usd": 3}})
-        for _ in range(100):
-            runs = Lc(f"job/{n0}/ai/runs")[1]
-            if runs and runs[0]["status"] != "running":
-                break
-            time.sleep(.1)
-        check(code == 200 and runs[0]["status"] == "done" and runs[0]["provider"] == "claude_code" and runs[0]["pid"] and runs[0]["usage"]["usd"] == 0.1234
-              and runs[0]["limits"]["max_usd"] == 3 and Lc(f"job/{n0}", None)[1]["busy"] is None, "Claude Code run through the API: done, pid, cost and budget recorded, job freed")
-        check(Lc(f"job/{n0}/ai/start", {"limits": {"max_usd": 0.01}})[0] == 400, "Claude Code: budget below $0.50 refused")
-        shutil.rmtree(os.path.join(jd, "ai"))
         code, nj = Lc("ai/new", {"name": "new: job/x"})
         up = lambda fn, data=b"%PDF-1.4": urllib.request.Request(base + f"/api/ai/new/{urllib.parse.quote(nj['name'])}/file?name=" + urllib.parse.quote(fn), data=data, headers={"Content-Type": "application/octet-stream"})
         try:

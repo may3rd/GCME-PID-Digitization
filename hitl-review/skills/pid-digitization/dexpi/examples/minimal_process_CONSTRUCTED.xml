@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CONSTRUCTED TEACHING EXAMPLE by Grok Bot - NOT an official DEXPI example.
+     Built only from class/property names in schema/dexpi-xml-models-2.0.1/Process.xml and Core.xml,
+     following the envelope of examples/pid/reference_pid_2.0.1.xml lines 1-6 and the Stream
+     example in DEXPI Specification 2.0.1 (section 3.3.3 Stream, "Example in DEXPI XML").
+     Flowsheet: Source FEED -> Pumping P-101 -> Sink PRODUCT. -->
+<Model name="example" uri="http://www.example.org">
+  <Import prefix="Core" source="https://data.dexpi.org/models/2.0.1/Core.xml"/>
+  <Import prefix="Process" source="https://data.dexpi.org/models/2.0.1/Process.xml"/>
+  <Object type="Core/EngineeringModel">
+    <Components property="ConceptualModel">
+      <Object id="ProcessModel1" type="Process/ProcessModel">
+        <Components property="ProcessSteps">
+          <Object id="Source1" type="Process/Process.Source">
+            <Data property="Identifier"><String>FEED</String></Data>
+            <Components property="Ports">
+              <Object id="Source1_Out" type="Process/Process.MaterialPort">
+                <References property="ConnectorReference" objects="#S1"/>
+                <Data property="Identifier"><String>FEED-OUT</String></Data>
+                <Data property="NominalDirection"><DataReference data="Process/Enumerations.PortDirection.Outlet"/></Data>
+              </Object>
+            </Components>
+          </Object>
+          <Object id="Pumping1" type="Process/Process.Pumping">
+            <Data property="Identifier"><String>P-101</String></Data>
+            <Components property="Ports">
+              <Object id="Pumping1_In" type="Process/Process.MaterialPort">
+                <References property="ConnectorReference" objects="#S1"/>
+                <Data property="Identifier"><String>P-101-IN</String></Data>
+                <Data property="NominalDirection"><DataReference data="Process/Enumerations.PortDirection.Inlet"/></Data>
+              </Object>
+              <Object id="Pumping1_Out" type="Process/Process.MaterialPort">
+                <References property="ConnectorReference" objects="#S2"/>
+                <Data property="Identifier"><String>P-101-OUT</String></Data>
+                <Data property="NominalDirection"><DataReference data="Process/Enumerations.PortDirection.Outlet"/></Data>
+              </Object>
+            </Components>
+          </Object>
+          <Object id="Sink1" type="Process/Process.Sink">
+            <Data property="Identifier"><String>PRODUCT</String></Data>
+            <Components property="Ports">
+              <Object id="Sink1_In" type="Process/Process.MaterialPort">
+                <References property="ConnectorReference" objects="#S2"/>
+                <Data property="Identifier"><String>PRODUCT-IN</String></Data>
+                <Data property="NominalDirection"><DataReference data="Process/Enumerations.PortDirection.Inlet"/></Data>
+              </Object>
+            </Components>
+          </Object>
+        </Components>
+        <Components property="ProcessConnections">
+          <Object id="S1" type="Process/Process.Stream">
+            <Data property="Identifier"><String>1</String></Data>
+            <Data property="Label"><String>1</String></Data>
+            <References property="Source" objects="#Source1_Out"/>
+            <References property="Target" objects="#Pumping1_In"/>
+            <Components property="MassFlow">
+              <Object type="Core/QualifiedValue">
+                <Data property="Value">
+                  <AggregatedDataValue type="Core/PhysicalQuantities.PhysicalQuantity">
+                    <Data property="Unit"><DataReference data="Core/PhysicalQuantities.MassFlowRateUnit.KilogramPerHour"/></Data>
+                    <Data property="Value"><Double>45.0</Double></Data>
+                  </AggregatedDataValue>
+                </Data>
+              </Object>
+            </Components>
+          </Object>
+          <Object id="S2" type="Process/Process.Stream">
+            <Data property="Identifier"><String>2</String></Data>
+            <Data property="Label"><String>2</String></Data>
+            <References property="Source" objects="#Pumping1_Out"/>
+            <References property="Target" objects="#Sink1_In"/>
+          </Object>
+        </Components>
+      </Object>
+    </Components>
+    <Data property="ExportDateTime"><DateTime>2026-10-27T09:00:00</DateTime></Data>
+    <Data property="OriginatingSystemName"><String>hand-written</String></Data>
+    <Data property="OriginatingSystemVendorName"><String>n/a</String></Data>
+    <Data property="OriginatingSystemVersion"><String>0</String></Data>
+  </Object>
+</Model>

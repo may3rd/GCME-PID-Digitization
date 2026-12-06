@@ -21,8 +21,8 @@ class Stop(Exception):
 
 
 class Ctx:
-    def __init__(self, cfg, job, plugin, max_turns=400, max_tokens=20_000_000, log=None, on_phase=None):
-        self.cfg, self.job, self.plugin = cfg, job, plugin
+    def __init__(self, cfg, job, skill, max_turns=400, max_tokens=20_000_000, log=None, on_phase=None):
+        self.cfg, self.job, self.skill = cfg, job, skill
         self.max_turns, self.max_tokens = max_turns, max_tokens
         self.log = log or (lambda kind, **k: None)
         self.on_phase = on_phase or (lambda n: None)
@@ -42,13 +42,12 @@ def _text(content):
     return "\n".join(b.get("text", "") for b in content if b.get("type") == "text").strip()
 
 
-def run_agent(ctx, role, task, depth=0):
-    """Run one agent to its final text answer."""
-    sub = (lambda r, t: run_agent(ctx, r, t, depth + 1)) if depth == 0 else None
-    tb = Toolbox(ctx.job, ctx.plugin, on_phase=ctx.on_phase, delegate=sub)
-    system, tools = prompts.system(ctx.plugin, role), tb.specs()
+def run_agent(ctx, task):
+    """Run the digitization agent to its final text answer."""
+    tb = Toolbox(ctx.job, ctx.skill, on_phase=ctx.on_phase)
+    system, tools = prompts.system(ctx.skill), tb.specs()
     msgs = [{"role": "user", "content": [{"type": "text", "text": task}]}]
-    ctx.log("start", agent=role, text=task)
+    ctx.log("start", agent="digitization", text=task)
     while True:
         ctx.guard()
         r = providers.chat(ctx.cfg, system, msgs, tools)
@@ -58,26 +57,26 @@ def run_agent(ctx, role, task, depth=0):
         ctx.log("usage", **ctx.usage)
         msgs.append({"role": "assistant", "content": r["content"]})
         if _text(r["content"]):
-            ctx.log("say", agent=role, text=_text(r["content"]))
+            ctx.log("say", agent="digitization", text=_text(r["content"]))
         if r["stop"] == "refusal":
             raise Stop("refused", "The model declined this request.")
         if r["usage"]["in"] > MAX_CONTEXT:
-            raise Stop("limit", f"{role} filled its context window")
+            raise Stop("limit", "the agent filled its context window")
         uses = [b for b in r["content"] if b.get("type") == "tool_use"]
         if not uses:
             if r["stop"] == "max_tokens":   # cut off mid-answer: let it continue
                 msgs.append({"role": "user", "content": [{"type": "text", "text": "Continue."}]})
                 continue
-            ctx.log("end", agent=role)
+            ctx.log("end", agent="digitization")
             return _text(r["content"]) or "(no report)"
         results = []
         for u in uses:   # all results go back in one user message
             ctx.guard()
-            ctx.log("tool", agent=role, name=u["name"], input=u.get("input"))
+            ctx.log("tool", agent="digitization", name=u["name"], input=u.get("input"))
             try:
                 out, err = tb.call(u["name"], u.get("input") or {}), False
             except ToolError as e:
                 out, err = [{"type": "text", "text": f"Error: {e}"}], True
-            ctx.log("result", agent=role, name=u["name"], error=err, text=_text(out))
+            ctx.log("result", agent="digitization", name=u["name"], error=err, text=_text(out))
             results.append({"type": "tool_result", "tool_use_id": u["id"], "content": out, **({"is_error": True} if err else {})})
         msgs.append({"role": "user", "content": results})

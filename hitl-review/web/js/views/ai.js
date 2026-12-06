@@ -29,7 +29,6 @@ export async function aiSettings() {
       <label class="field"><span>${esc(t('ai.thinking'))}</span><select class="select" id="ai-think">${s.thinkingModes.map(k => `<option value="${k}" ${k === s.thinking ? 'selected' : ''}>${esc(t('ai.think.' + k))}</option>`).join('')}</select></label>
       <div class="row"><button class="btn" type="button" id="ai-test">${icon('play')}${esc(t('ai.test'))}</button><button class="btn ghost" type="button" id="ai-forget">${esc(t('ai.forget'))}</button>
         <span class="small muted grow" id="ai-msg" aria-live="polite"></span></div>
-      <div class="banner info" id="ai-cc" ${s.providers.find(p => p.id === s.provider)?.keyOptional ? '' : 'hidden'}>${icon('info')}<span>${esc(t('ai.ccNote'))}</span></div>
       <p class="small faint">${esc(t('ai.keyNote'))}</p>`,
     actions: [{label: t('common.cancel'), value: null}, {label: t('common.save'), value: true, kind: 'primary'}],
     validate: async (_, m) => { try { await save(m); return true; } catch (e) { m.querySelector('#ai-msg').textContent = e.message; return false; } },
@@ -37,7 +36,6 @@ export async function aiSettings() {
       m.querySelector('#ai-prov').onchange = e => {   // another provider: its own key and model
         m.querySelector('#ai-model').value = s.providers.find(p => p.id === e.target.value)?.default_model || '';
         m.querySelector('#ai-models').innerHTML = ''; m.querySelector('#ai-key').placeholder = t('ai.keyNone');
-        m.querySelector('#ai-cc').hidden = !s.providers.find(p => p.id === e.target.value)?.keyOptional;
       };
       const msg = m.querySelector('#ai-msg'), run = async (b, fn) => { b.disabled = true; msg.textContent = '…'; try { msg.textContent = await fn(); } catch (e) { msg.textContent = e.message; } b.disabled = false; };
       m.querySelector('#ai-list').onclick = e => run(e.currentTarget, async () => {
@@ -51,16 +49,14 @@ export async function aiSettings() {
 }
 async function ready() {   // settings with a key, asking for them when missing
   let s = await api('ai/settings');
-  const usable = x => x && (x.hasKey || x.provider === 'mock' || x.providers?.find(p => p.id === x.provider)?.keyOptional);
+  const usable = x => x && (x.hasKey || x.provider === 'mock');
   if (!usable(s)) s = await aiSettings();
   return usable(s) ? s : null;
 }
 const limitsHtml = s => `<div class="row"><label class="field grow"><span>${esc(t('ai.maxTurns'))}</span><input class="input" id="ai-turns" type="number" min="1" max="5000" value="400"></label>
-    <label class="field grow"><span>${esc(t('ai.maxTokens'))}</span><input class="input" id="ai-tokens" type="number" min="1" max="500" value="20"></label>
-    ${s.provider === 'claude_code' ? `<label class="field grow"><span>${esc(t('ai.maxUsd'))}</span><input class="input" id="ai-usd" type="number" min="0.5" max="5000" step="0.5" value="50"></label>` : ''}</div>
-  <div class="banner info">${icon('info')}<span>${esc(t(s.provider === 'claude_code' ? 'ai.ccCost' : 'ai.costNote', {m: s.model}))}</span></div>`;
-const limitsOf = m => ({max_turns: +m.querySelector('#ai-turns').value || 400, max_tokens: Math.round((+m.querySelector('#ai-tokens').value || 20) * 1e6),
-  ...(m.querySelector('#ai-usd')?.value ? {max_usd: +m.querySelector('#ai-usd').value} : {})});
+    <label class="field grow"><span>${esc(t('ai.maxTokens'))}</span><input class="input" id="ai-tokens" type="number" min="1" max="500" value="20"></label></div>
+  <div class="banner info">${icon('info')}<span>${esc(t('ai.costNote', {m: s.model}))}</span></div>`;
+const limitsOf = m => ({max_turns: +m.querySelector('#ai-turns').value || 400, max_tokens: Math.round((+m.querySelector('#ai-tokens').value || 20) * 1e6)});
 
 // ---------- new digitization: drawings in, one job (or one per drawing), run started
 export async function newDigitization(go) {
@@ -155,7 +151,7 @@ async function show(id) {
 function head() {
   const r = cur, live = r?.status === 'running';
   $('#ar-k').innerHTML = !r ? '' : [['ai.k.status', `<span class="chip ${ST[r.status] || ''}">${esc(t('ai.st.' + r.status))}</span>`], ['ai.k.phase', esc(r.phase || '—')],
-    ['ai.k.turns', `${num(r.usage.turns)} / ${num(r.limits.max_turns)}`], ['ai.k.tokens', `${num(r.usage.in + r.usage.out)}`], ...(r.usage.usd != null ? [['ai.k.usd', `$${r.usage.usd}${r.limits.max_usd ? ' / $' + r.limits.max_usd : ''}`]] : []), ['ai.k.model', esc(r.model)]]
+    ['ai.k.turns', `${num(r.usage.turns)} / ${num(r.limits.max_turns)}`], ['ai.k.tokens', `${num(r.usage.in + r.usage.out)}`], ['ai.k.model', esc(r.model)]]
     .map(([k, v]) => `<div class="kpi"><span class="k-l">${esc(t(k))}</span><span class="k-v sm">${v}</span></div>`).join('');
   $('#ar-err').textContent = r ? [r.error, r.status !== 'running' && r.started ? t('ai.by', {who: r.name, when: ago(r.started)}) : ''].filter(Boolean).join(' · ') : '';
   $('#ar-n').textContent = r ? t('ai.lines', {n: $('#ar-log').children.length}) : '';

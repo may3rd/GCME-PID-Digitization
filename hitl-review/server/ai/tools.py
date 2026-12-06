@@ -1,4 +1,4 @@
-"""Tools the model may call. Every path is resolved inside the job folder (or, read-only, the plugin folder).
+"""Tools the model may call. Every path is resolved inside the job folder (or, read-only, the skill folder).
 
 run_python is the one tool that cannot be confined: Python started in the job folder can still reach the disk and
 the network. It is limited to scripts stored in the job, a time limit and a full log; see AGENTS.md (AI runs).
@@ -19,39 +19,37 @@ def _spec(name, desc, props, req):
 
 S, I = {"type": "string"}, {"type": "integer"}
 SPECS = [
-    _spec("list_dir", "List a folder in the job (or under plugin:/). Returns names; folders end with /.", {"path": S}, []),
-    _spec("read_text", "Read a text file (job, or plugin:/). Long files: use offset (characters) to continue.", {"path": S, "offset": I}, ["path"]),
+    _spec("list_dir", "List a folder in the job (or under skill:/). Returns names; folders end with /.", {"path": S}, []),
+    _spec("read_text", "Read a text file (job, or skill:/). Long files: use offset (characters) to continue.", {"path": S, "offset": I}, ["path"]),
     _spec("write_text", "Create or replace a text file in the job folder. input/ is read-only.", {"path": S, "content": S}, ["path", "content"]),
     _spec("view_image", "Look at an image file in the job (PNG/JPG). Optional box [x0,y0,x1,y1] in image px crops first. "
           f"The result is scaled so its long side is at most {MAX_IMAGE} px; crop to read small text.",
           {"path": S, "box": {"type": "array", "items": I, "minItems": 4, "maxItems": 4}}, ["path"]),
-    _spec("run_python", "Run a .py file that is stored in the job folder, with the job folder as working directory. Returns exit code and output.",
+    _spec("run_python", "Run a .py file from the job folder (or skill:/scripts/...), with the job folder as working directory. Returns exit code and output.",
           {"path": S, "args": {"type": "array", "items": S}, "timeout_s": I}, ["path"]),
-    _spec("copy_template", "Copy a plugin file into the job, e.g. src plugin:/skills/pid-digitization/scripts/merge.py.", {"src": S, "dst": S}, ["src", "dst"]),
+    _spec("copy_template", "Copy a skill file into the job, e.g. src skill:/scripts/merge_pipes.py.", {"src": S, "dst": S}, ["src", "dst"]),
     _spec("set_phase", "Tell the person watching which pipeline step is starting (short text).", {"name": S}, ["name"]),
-    _spec("delegate", "Lead only: give a task to a sub-agent and get its final report back.",
-          {"role": {"type": "string", "enum": ["symbol-reader", "line-reader", "dexpi-engineer", "digitization-checker"]}, "task": S}, ["role", "task"]),
 ]
 
 
 class Toolbox:
-    def __init__(self, job, plugin, on_phase=None, delegate=None):
-        self.job, self.plugin = os.path.realpath(job), os.path.realpath(plugin)
-        self.on_phase, self.delegate = on_phase or (lambda n: None), delegate
+    def __init__(self, job, skill, on_phase=None):
+        self.job, self.skill = os.path.realpath(job), os.path.realpath(skill)
+        self.on_phase = on_phase or (lambda n: None)
 
     def specs(self):
-        return [s for s in SPECS if s["name"] != "delegate" or self.delegate]
+        return SPECS
 
     def path(self, rel, write=False):
-        """Resolve a model-supplied path; refuse anything outside the job (or plugin, read-only)."""
+        """Resolve a model-supplied path; refuse anything outside the job (or skill folder, read-only)."""
         rel = str(rel or ".").replace("\\", "/")
         if len(rel) >= 3 and rel[0].isalpha() and rel[1:3] == ":/":
             raise ToolError("absolute paths are not allowed")
         base = self.job
-        if rel.startswith("plugin:/"):
+        if rel.startswith("skill:/"):
             if write:
-                raise ToolError("plugin:/ is read-only")
-            base, rel = self.plugin, rel[8:]
+                raise ToolError("skill:/ is read-only")
+            base, rel = self.skill, rel[7:]
         full = os.path.realpath(os.path.join(base, rel.lstrip("/")))
         if full != base and not full.startswith(base + os.sep):
             raise ToolError("path is outside the job folder")
@@ -62,7 +60,7 @@ class Toolbox:
     def call(self, name, a):
         """Run one tool. Returns a list of content blocks; raises ToolError with a message the model can act on."""
         fn = getattr(self, "t_" + name, None)
-        if not fn or (name == "delegate" and not self.delegate):
+        if not fn:
             raise ToolError(f"unknown tool: {name}")
         try:
             out = fn(**a)
@@ -116,8 +114,8 @@ class Toolbox:
 
     def t_run_python(self, path, args=None, timeout_s=600):
         p = self.path(path)
-        if not p.endswith(".py") or not os.path.isfile(p) or p.startswith(self.plugin + os.sep):
-            raise ToolError("run_python needs a .py file stored in the job folder")
+        if not p.endswith(".py") or not os.path.isfile(p):
+            raise ToolError("run_python needs a .py file (job folder, or skill:/)")
         try:
             r = subprocess.run([sys.executable, "-X", "utf8", p, *[str(x) for x in args or []]], cwd=self.job, capture_output=True, text=True,
                                encoding="utf-8", errors="replace", timeout=max(1, min(int(timeout_s), 1800)), stdin=subprocess.DEVNULL)
@@ -127,8 +125,8 @@ class Toolbox:
         return f"exit code {r.returncode}\n" + (out[-MAX_TEXT:] if out else "(no output)")
 
     def t_copy_template(self, src, dst):
-        if not str(src).startswith("plugin:/"):
-            raise ToolError("src must start with plugin:/")
+        if not str(src).startswith("skill:/"):
+            raise ToolError("src must start with skill:/")
         s, d = self.path(src), self.path(dst, write=True)
         if not os.path.isfile(s):
             raise ToolError("src is not a file")
@@ -139,6 +137,3 @@ class Toolbox:
     def t_set_phase(self, name):
         self.on_phase(str(name)[:80])
         return "ok"
-
-    def t_delegate(self, role, task):
-        return self.delegate(role, task)

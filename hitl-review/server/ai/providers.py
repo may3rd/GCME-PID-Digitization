@@ -7,13 +7,9 @@ is only ever put in a request header.
 """
 import json, time, urllib.error, urllib.request
 
-from . import claudecode
-
 PROVIDERS = [  # ready=False: adapter not built yet (plan phase 6)
     {"id": "anthropic", "label": "Anthropic (Claude)", "ready": True, "default_model": "claude-opus-5-5"},
     {"id": "openrouter", "label": "OpenRouter", "ready": True, "default_model": "anthropic/claude-opus-5.5"},
-    # Claude Code CLI on the server PC runs the plugin itself (server/ai/claudecode.py); key optional: without one its own login pays
-    {"id": "claude_code", "label": "Claude Code (claude CLI on the server)", "ready": bool(claudecode.binary()), "default_model": "opus", "harness": True, "keyOptional": True},
     {"id": "openai", "label": "OpenAI", "ready": False},
     {"id": "gemini", "label": "Google Gemini", "ready": False},
     {"id": "openai_compat", "label": "OpenAI-compatible URL", "ready": False},
@@ -177,6 +173,4 @@ def models(cfg):
         return _or_models(cfg)
     if cfg.get("provider") == "mock":
         return ["mock-1"]
-    if cfg.get("provider") == "claude_code":
-        return claudecode.MODELS
     raise ProviderError(f"The {cfg.get('provider')} provider is not available yet.")

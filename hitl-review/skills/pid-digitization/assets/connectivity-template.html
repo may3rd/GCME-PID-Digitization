@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>P&ID connectivity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3f6f8;--panel:#ffffff;--ink:#14263a;--mute:#5b6b7c;--rule:#d3dbe3;--grid:#e4eaef;
+--safety:#c8102e;--amber:#b86e00;--accent:#1f5fa8;--dim:.12;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0f1a25;--panel:#16232f;--ink:#dce6ef;--mute:#8fa1b3;--rule:#2a3a4a;--grid:#1a2834;--safety:#ff5a6e;--amber:#f0a83a;--accent:#6aa8f0;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#0f1a25;--panel:#16232f;--ink:#dce6ef;--mute:#8fa1b3;--rule:#2a3a4a;--grid:#1a2834;--safety:#ff5a6e;--amber:#f0a83a;--accent:#6aa8f0;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,"Segoe UI",system-ui,sans-serif;display:grid;grid-template-rows:auto auto 1fr;height:100%}
+header{padding:14px 20px 10px;border-bottom:2px solid var(--ink);display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap}
+header h1{font:600 22px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:0;letter-spacing:.01em}
+header .dwg{font:600 15px "Barlow Condensed",sans-serif;color:var(--mute)}
+header .meta{margin-left:auto;font-size:13px;color:var(--mute);text-align:right}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 20px;border-bottom:1px solid var(--rule);background:var(--panel)}
+.bar button,.bar input{font:inherit;font-size:14px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:3px;padding:5px 10px;cursor:pointer}
+.bar button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.bar button:focus-visible,.bar input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.bar input{cursor:text;width:150px}.bar .sep{width:1px;height:22px;background:var(--rule);margin:0 4px}
+.bar .hint{font-size:13px;color:var(--mute);margin-left:auto}
+main{display:grid;grid-template-columns:1fr 360px;min-height:0}
+#cy{min-height:0;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+aside{border-left:1px solid var(--rule);background:var(--panel);overflow:auto;padding:16px 18px}
+aside h2{font:600 17px "Barlow Condensed",sans-serif;margin:18px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--rule)}
+aside h2:first-child{margin-top:0}
+aside table{border-collapse:collapse;width:100%;font-size:14px}aside td{padding:3px 0;vertical-align:top}aside td:first-child{color:var(--mute);width:38%;padding-right:8px}
+.note{font-size:13px;color:var(--mute);margin:4px 0;padding-left:8px;border-left:2px solid var(--rule);overflow-wrap:anywhere}
+.flag{color:var(--safety);font-weight:600}
+.item{cursor:pointer;padding:4px 0;border-bottom:1px dotted var(--rule);font-size:14px}.item:hover{color:var(--accent)}
+.item b{font-weight:600}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;align-items:center}
+.sw{width:26px;height:0;border-top:3px solid}
+@media (max-width:820px){main{grid-template-columns:1fr;grid-template-rows:60vh auto}aside{border-left:0;border-top:1px solid var(--rule)}}
+</style></head><body>
+<header><div><h1 id="t"></h1><div class="dwg" id="d"></div></div><div class="meta" id="m"></div></header>
+<div class="bar" role="toolbar">
+<button id="bSafe" aria-pressed="false">Safety view</button>
+<button id="bInst" aria-pressed="true">Instruments</button>
+<button id="bTees" aria-pressed="true">Junctions</button>
+<span class="sep"></span>
+<button id="bTrace" disabled>Trace connected</button><button id="bClr">Clear</button>
+<span class="sep"></span>
+<input id="q" type="search" placeholder="Find tag" aria-label="Find tag">
+<span class="hint">Click an item or line for details</span>
+</div>
+<main><div id="cy"></div><aside id="p"></aside></main>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape@3.28.1/dist/cytoscape.min.js"></script>
+<script>
+const G={"meta":{"DrawingName":"P&ID connectivity","DrawingNumber":"","RevisionNumber":"","EnterpriseName":"","ProjectNumber":""},"nodes":[],"edges":[],"legend":{"fluid":{},"fluid_prefix":{},"phase":{},"legend_defects":[]},"general_notes":[]};
+const $=id=>document.getElementById(id);
+$('t').textContent=G.meta.DrawingName.replace(/^Piping and Instrument Diagram - /,'');
+$('d').textContent=`${G.meta.DrawingNumber} · Rev ${G.meta.RevisionNumber}`;
+$('m').innerHTML=`${G.meta.EnterpriseName}<br>Project ${G.meta.ProjectNumber}`;
+const FLUID={F:'#e0531f',VG:'#7d8b99',CUL:'#1f6fd1',PL:'#0f9488',PWD:'#5aa9c9',NAS:'#8a4fc4',S12:'#c79a00'};
+const fcol=f=>FLUID[f]||'#9aa7b3';
+const SAFE=new Set(['psv','cv','check','blind','pickup']);
+const isSafe=n=>SAFE.has(n.kind)||n.pos||(n.kind==='opc_out'&&/\(F\)/.test(n.label))||/^X/.test(n.label);
+const N=Object.fromEntries(G.nodes.map(n=>[n.id,n]));
+const els=[...G.nodes.map(n=>({data:{...n,lab:n.kind==='cv'&&n.fail?`${n.label} ${n.fail}`:n.kind==='psv'?`${n.label}\n${n.set}`:n.label},classes:n.kind+(isSafe(n)?' safe':'')+(n.flag?' flagged':'')})),
+ ...G.edges.map((e,i)=>({data:{id:'e'+i,source:e.s,target:e.t,...e,col:fcol(e.fluid)},classes:e.kind}))];
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function style(){return[
+ {selector:'node',style:{'label':'data(lab)','font-family':'Barlow, sans-serif','font-size':10,'color':css('--ink'),'text-valign':'bottom','text-margin-y':3,'text-wrap':'wrap','background-color':css('--panel'),'border-width':1.5,'border-color':css('--ink'),'width':16,'height':16}},
+ {selector:'.equip',style:{'shape':'round-rectangle','width':120,'height':46,'label':e=>`${e.data('label')}\n${(e.data('desc')||'').slice(0,26)}`,'text-valign':'center','text-margin-y':0,'font-size':11,'font-weight':600,'border-width':2.5,'text-max-width':112}},
+ {selector:'.valve',style:{'shape':'diamond','width':14,'height':14}},
+ {selector:'.cv',style:{'shape':'diamond','width':22,'height':22,'border-width':2.5,'border-color':css('--accent')}},
+ {selector:'.check',style:{'shape':'triangle','width':14,'height':14}},
+ {selector:'.psv',style:{'shape':'octagon','width':30,'height':30,'border-width':3,'border-color':css('--safety'),'font-weight':600}},
+ {selector:'.blind',style:{'shape':'rectangle','width':5,'height':16,'background-color':css('--ink')}},
+ {selector:'.tee',style:{'width':6,'height':6,'background-color':css('--ink'),'border-width':0,'label':''}},
+ {selector:'.fitting',style:{'shape':'round-rectangle','width':14,'height':10}},
+ {selector:'.opc_in,.opc_out',style:{'shape':'tag','width':78,'height':20,'text-valign':'center','text-margin-y':0,'font-size':10,'background-color':css('--grid')}},
+ {selector:'.inst,.sensor,.sopc',style:{'shape':'ellipse','width':40,'height':22,'text-valign':'center','text-margin-y':0,'font-size':9,'border-color':css('--mute')}},
+ {selector:'.sensor',style:{'width':34,'height':18}},
+ {selector:'.sopc',style:{'shape':'tag'}},
+ {selector:'.pickup',style:{'shape':'rectangle','width':12,'height':12,'border-color':css('--safety')}},
+ {selector:'.flagged',style:{'border-style':'dashed','border-color':css('--safety')}},
+ {selector:'edge',style:{'width':1.6,'curve-style':'bezier','line-color':'data(col)','target-arrow-color':'data(col)','target-arrow-shape':'none'}},
+ {selector:'edge[?flow]',style:{'target-arrow-shape':'triangle','arrow-scale':.8}},
+ {selector:'edge[?hold]',style:{'underlay-color':css('--amber'),'underlay-opacity':.35,'underlay-padding':3}},
+ {selector:'edge.tap',style:{'line-style':'dotted','width':1.2}},
+ {selector:'edge.sense,edge.signal',style:{'line-color':css('--mute'),'target-arrow-color':css('--mute'),'line-style':'dashed','line-dash-pattern':[4,3],'width':1,'target-arrow-shape':'none'}},
+ {selector:'.faded',style:{'opacity':css('--dim')}},
+ {selector:'.hl',style:{'opacity':1}},
+ {selector:'edge.hl',style:{'width':3}},
+ {selector:'body.safe node.safe',style:{}},
+ {selector:'node:selected',style:{'overlay-color':css('--accent'),'overlay-opacity':.25,'overlay-padding':6}},
+];}
+const cy=cytoscape({container:$('cy'),elements:els,style:style(),wheelSensitivity:.25,minZoom:.1,maxZoom:4,
+ layout:{name:'cose',animate:false,randomize:false,idealEdgeLength:e=>e.is('.process')?38:28,nodeRepulsion:n=>n.is('.equip')?60000:6000,edgeElasticity:120,gravity:.4,numIter:2500,componentSpacing:60,padding:20}});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>cy.style(style()));
+const P=$('p');let sel=null;
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const row=(k,v)=>v?`<tr><td>${k}</td><td>${esc(v)}</td></tr>`:'';
+const pick=id=>{const e=cy.getElementById(id);cy.$(':selected').unselect();e.select();cy.animate({center:{eles:e},zoom:Math.max(cy.zoom(),1.2)},{duration:250});show(e)};
+// Pipe Source/Target in this file follow the drawing trace, not flow (e.g. 25-002021 runs flare-header->column),
+// so traces are undirected and stop at boundaries: equipment, off-page connectors, PSVs.
+const STOP='.equip,.opc_in,.opc_out,.psv';
+function trace(start,edgeOk=e=>e.is('.process,.tap')){let seen=start,q=[start];
+ while(q.length){const n=q.shift();if(n!==start&&n.is(STOP))continue;
+  n.connectedEdges().filter(edgeOk).forEach(e=>{seen=seen.union(e);const o=e.source().same(n)?e.target():e.source();if(!seen.contains(o)){seen=seen.union(o);q.push(o)}})}
+ return seen}
+// ponytail: discharge side found by following flare fluid code F; generalise if other relief fluids appear
+function opcs(n){return trace(n,e=>e.data('fluid')==='F').nodes('.opc_out,.opc_in').map(x=>x.data('label'))}
+function lines(n){return [...new Set(n.connectedEdges('.process').map(e=>e.data('line')))].join(', ')}
+function show(e){
+ sel=e.isNode()?e:null;$('bTrace').disabled=!sel;clear();if(e.isEdge())focus(cy.edges().filter(x=>x.data('line')===e.data('line')&&e.data('line')!=='unnumbered').union(e).connectedNodes().union(cy.edges().filter(x=>x.data('line')===e.data('line')&&e.data('line')!=='unnumbered')).union(e));
+ const d=e.data();let h='';
+ if(e.isEdge()){h=`<h2>Line ${esc(d.line)}</h2><table>${row('Size',d.size)}${row('Fluid',d.fluid?`${d.fluid} – ${d.fluid_d||'not in legend'}`:'')}${row('Piping class',d.pclass?`${d.pclass} – ${d.class_d||'does not decode'}`:'')}${row('Insulation',d.ins?`${d.ins} – ${d.ins_d||'?'}`:'')}${row('Originating P&ID',d.origin)}${row('Segment',d.seg)}${row('Status',d.hold?'ON HOLD':'')}${row('Flow direction',d.kind==='process'||d.kind==='tap'?(d.flow?`source → target, ${d.flow_basis}`:'not stated'):'')}${row('Type',d.kind)}${row('From',N[d.s]?.label||d.s)}${row('To',N[d.t]?.label||d.t)}${row('Nozzle',d.nozzle)}${row('Contracted',d.via)}${row('Signal',d.sig)}</table>${d.note?`<p class="note">${esc(d.note)}</p>`:''}`+(d.seg_notes?.length?`<h2>Segment notes</h2>`+d.seg_notes.map(s=>`<div class="note">${esc(s)}</div>`).join(''):'')}
+ else{h=`<h2>${esc(d.label||d.cls)}</h2><table>${row('Class',d.cls)}${row('Equipment type',d.eq_d)}${row('Function',d.isa)}${row('PSV type',d.psv_type)}${row('Description',d.desc)}${row('Destination / source',d.origin)}${row('Set pressure',d.set)}${row('Fail action',d.fail)}${row('Locked position',d.pos)}${row('Associated with',d.assoc)}${row('Connector text',d.kind?.startsWith('opc')?d.desc:'')}${row('Location',d.loc)}${row('Lines',lines(e))}${row('Discharges to',d.kind==='psv'?opcs(e).join(', '):'')}${row('DEXPI id',d.id)}</table>${d.flag?`<p class="flag">${esc(d.flag)}</p>`:''}`;
+  if(d.kind==='equip'){const nz=e.connectedEdges('.process').map(x=>`${x.data('nozzle')||'—'}: ${x.data('line')} → ${N[x.data('s')===d.id?x.data('t'):x.data('s')].label||'junction'}`);h+=`<h2>Nozzle connections</h2>`+nz.map(s=>`<div class="note">${esc(s)}</div>`).join('')}}
+ if(d.notes?.length)h+=`<h2>As-read notes</h2>`+d.notes.map(s=>`<div class="note">${esc(s)}</div>`).join('');
+ h+=`<p><a href="#" id="back">Back to summary</a></p>`;P.innerHTML=h;$('back').onclick=ev=>{ev.preventDefault();clear();summary()}}
+function summary(){
+ const it=(n,txt)=>`<div class="item" data-id="${n.id}"><b>${esc(n.label)}</b> ${esc(txt)}</div>`;
+ const ns=G.nodes;let h=`<h2>Relief devices</h2>`;
+ ns.filter(n=>n.kind==='psv').forEach(n=>{const c=cy.getElementById(n.id);const iv=ns.filter(v=>v.pos&&(v.assoc||'').startsWith(n.label)).map(v=>`${v.assoc.replace(n.label,'').trim()} ${v.pos}`);h+=it(n,`${n.psv_type?'pilot-operated · ':''}set ${n.set} · discharges to ${opcs(c).join(', ')||'?'} · ${iv.join(', ')}`)});
+ h+=`<h2>Control valves</h2>`;ns.filter(n=>n.kind==='cv').forEach(n=>h+=it(n,`fail ${n.fail||'not stated'} · ${lines(cy.getElementById(n.id))}`));
+ h+=`<h2>Locked valves</h2>`;ns.filter(n=>n.pos).forEach(n=>h+=it(n,`${n.assoc||''} · ${lines(cy.getElementById(n.id))}`));
+ h+=`<h2>Interlocks / motor control</h2>`;ns.filter(n=>/^X/.test(n.label)&&n.kind==='inst').forEach(n=>h+=it(n,`${n.isa}`));
+ h+=`<h2>Boundaries (off-page)</h2>`;ns.filter(n=>/opc/.test(n.kind)).sort((a,b)=>a.kind.localeCompare(b.kind)).forEach(n=>h+=it(n,n.kind==='opc_in'?'in':'out'));
+ const hs={};G.edges.filter(e=>e.hold).forEach(e=>{const k=`${e.line} ${e.seg}`;hs[k]=hs[k]||e});
+ h+=`<h2>Segments on hold (${Object.keys(hs).length})</h2>`+Object.entries(hs).sort().map(([k,e])=>`<div class="item" data-edge="${G.edges.indexOf(e)}"><b>${esc(e.line)}</b> ${esc(e.seg)} · ${esc([e.size,e.fluid,e.pclass].filter(Boolean).join(' '))}</div>`).join('');
+ h+=`<h2>Check valves and blinds</h2><div class="note">${ns.filter(n=>n.kind==='check').length} check valves, ${ns.filter(n=>n.kind==='blind').length} blinds/blind flanges. Turn on Safety view to see them.</div>`;
+ h+=`<h2>Data flags</h2>`;ns.filter(n=>n.flag).forEach(n=>h+=it(n,n.flag));
+ h+=`<div class="note">Arrows appear only on segments the source marks single-flow (drawn, or inferred under the engineer rulings). Lines without arrows have no stated direction, so traces run both ways, stopping at equipment, off-page connectors and PSVs. Amber halo = segment ON HOLD.</div><div class="note">13 pipe ends left open by the exporter were reconnected to the instrument or pressure pickup named in their as-read note (dotted lines).</div>`;
+ const L=G.legend,fd=k=>L.fluid[k]||(L.fluid_prefix[k.slice(0,-1)]?`${L.fluid_prefix[k.slice(0,-1)]}, ${L.phase[k.slice(-1)]}`:k);
+ h+=`<h2>Legend</h2><div class="legend">${Object.entries(FLUID).map(([k,c])=>`<span class="sw" style="border-color:${c}"></span><span>${k} – ${esc(fd(k))}</span>`).join('')}<span class="sw" style="border-top:2px dotted #9aa7b3"></span><span>Impulse / instrument tap</span><span class="sw" style="border-top:2px dashed #9aa7b3"></span><span>Signal / measuring line</span></div><div class="note">Decodes from ${esc(L._source.A)} and ${esc(L._source.B)}.</div>`;
+ const cls=[...new Set(G.edges.map(e=>e.pclass).filter(Boolean))].sort();
+ h+=`<h2>Piping classes</h2>`+cls.map(c=>`<div class="note"><b>${c}</b> ${esc((G.edges.find(e=>e.pclass===c)||{}).class_d||'does not decode with 0001A')}</div>`).join('');
+ h+=`<h2>Legend defects</h2>`+L.legend_defects.map(s=>`<div class="note">${esc(s)}</div>`).join('');
+ h+=`<h2>General notes</h2>`+G.general_notes.map(s=>`<div class="note">${esc(s)}</div>`).join('');
+ P.innerHTML=h;P.querySelectorAll('.item').forEach(x=>x.onclick=()=>x.dataset.edge?show(cy.getElementById('e'+x.dataset.edge)):pick(x.dataset.id))}
+function clear(){cy.elements().removeClass('faded hl')}
+function focus(set){cy.elements().addClass('faded');set.removeClass('faded').addClass('hl')}
+cy.on('tap','node,edge',ev=>show(ev.target));
+cy.on('tap',ev=>{if(ev.target===cy){clear();summary();sel=null;$('bTrace').disabled=true}});
+$('bTrace').onclick=()=>sel&&focus(trace(sel));
+$('bClr').onclick=()=>{clear();$('bSafe').setAttribute('aria-pressed','false')};
+$('bSafe').onclick=function(){const on=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',on);clear();if(on){const s=cy.nodes('.safe');focus(s.union(s.connectedEdges()))}};
+const tog=(btn,sel)=>$(btn).onclick=function(){const on=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',on);cy.$(sel).style('display',on?'element':'none')};
+tog('bInst','.inst,.sensor,.sopc,edge.sense,edge.signal');
+$('bTees').onclick=function(){const on=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',on);cy.nodes('.tee').style({'width':on?6:2,'height':on?6:2})};
+$('q').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const v=e.target.value.trim().toUpperCase();const n=G.nodes.find(n=>(n.label||'').toUpperCase().includes(v));if(n)pick(n.id)});
+summary();
+</script></body></html>

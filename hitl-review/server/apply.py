@@ -22,7 +22,7 @@ import csv, datetime, glob, json, os, shutil, subprocess, sys
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PLUGIN = os.path.abspath(os.path.join(HERE, "..", ".."))  # folder holding pid-digitization/
+SKILL = os.path.abspath(os.path.join(HERE, "..", "skills", "pid-digitization"))  # bundled skill
 DERIVED = {"id", "line_id", "nozzles", "bbox_px", "outline_px", "source_crop", "status", "hold_reason", "source", "target", "from_id", "to_id", "run", "path_native_px"}
 TREES = ("deliver", "model", "dexpi")
 
@@ -213,7 +213,7 @@ def apply(job, on_step=None, on_line=None):
     # ---- regenerate DEXPI + deliverables with the job's own scripts
     py, steps = [sys.executable, "-X", "utf8"], []
     if multi:
-        se = next((p for p in (J("dexpi", "tools", "sheet_export.py"), os.path.join(PLUGIN, "pid-digitization", "skills", "dexpi", "tools", "sheet_export.py")) if os.path.exists(p)), None)
+        se = next((p for p in (J("dexpi", "tools", "sheet_export.py"), os.path.join(SKILL, "dexpi", "tools", "sheet_export.py")) if os.path.exists(p)), None)
         if se:
             steps.append(("DEXPI export per sheet (sheet_export.py)", py + [se, job]))
         build = next((p for p in (J("model", "build.py"), J("build.py")) if os.path.exists(p)), None)

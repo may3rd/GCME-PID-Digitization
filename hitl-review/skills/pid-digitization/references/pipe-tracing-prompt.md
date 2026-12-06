@@ -1,0 +1,65 @@
+# Pipe Tracing & Topology Prompt · v5 (Terra High, Full-Body Equipment + Complete Branches, Tees, Signals & Device Metadata)
+
+Use with **Codex CLI subscription** (`codex exec -i <preview> -c model_reasoning_effort="high"`) on the uncropped 150 DPI preview (`pages/NN_150dpi_preview.png`), then scale all `[x, y]` coordinates to the render pixel frame (`sNN.png`) and raster-snap orthogonal segments to dark ink.
+
+## Input block
+- Sheet ID: `{{sheet_id}}`
+- Preview image (150 DPI uncropped): `{{preview_150dpi}}`
+- Preview width and height (150 DPI px): `{{width}}`, `{{height}}`
+
+## Task
+Inspect the ENTIRE uncropped P&ID sheet (`{{width}}x{{height}} px`) systematically—left to right, top to bottom—and extract:
+1. **`equipment`**: EVERY major process equipment item (vessel, drum, column, sand filter, pump, exchanger, tank) with `tag`, `type`, `service` (short description from data block), and **`bbox_150dpi_px` covering the FULL PHYSICAL EQUIPMENT BODY** (e.g. full vertical vessel shell from top head to bottom head—NEVER the small text label box and NEVER the top data block).
+2. **`nozzles`**: EVERY nozzle attached to every equipment shell—including process inlet/outlet, overhead, bottoms, level-gauge/bridle taps, pressure/temp nozzles, vent, drain, and relief nozzles—with `id`, `equipment_tag`, `nozzle_tag`, and exact `px` at the nozzle neck.
+3. **`pipes`**: EVERY continuous process and utility pipe run—including BOTH main headers AND ALL auxiliary, relief (PSV inlet & flare discharge), control-valve bypass, level-bridle, drain, vent, flush, and sample branches (`1/2"`, `3/4"`, `1"`, `1½"`, `2"`, `3"`, `4"`, etc.)—following non-negotiable GARNET golden rules **R0–R22**:
+   - **R0 (Non-Pipe Instrument Connections & LG/LT Bridles):** Lines connecting equipment/vessels or pipes to `LG`, `LT`, `PI`, `TI`, `FI`, `AI`, `PT`, `TT`, `FT`, `AT`, `PDT`, `PDI`, etc. are NOT process pipe lines; trace their ACTUAL drawn orthogonal paths (e.g., vessel nozzles `Q02A`/`L02A`/`L02B`/`Q02B` → isolation valves → `LG`/`LT`, or short vertical/horizontal stems from pipe → `PI`/`PT`) and place them in `signals` with `signal_type: "impulse_tube"`. Put dashed/dotted control signals (e.g. `PT-0401 → PIC-0401`, `PIC-0401 → PV-0401` all the way to the control valve actuator, `LT-0403 → LI-0403`) in `signals` with `signal_type: "electrical"` / `"pneumatic"`. NEVER invent connections across whitespace (e.g., NEVER link `PI` to an unrelated valve, NEVER link `PSV` to `PDT`, and NEVER bridge a `3/4"P` drain stub to a line-number leader arrow!).
+   - **R0b (Bypass Lines, PWHT Loops & Small Branches):** Always trace and keep ALL bypass lines (especially the **inner `2"` bypass loop directly beside a control valve like `PV-0401`** between its upstream and downstream tees, NOT just outer loops), thin auxiliary/PWHT piping loops, vessel top/bottom nozzle risers, and `3/4"` drain/vent branches in `pipes` so they appear in the line list.
+   - **R1/R2/R17:** Merge sections sharing the same core line number into ONE continuous run (continue through inline valves, reducers, spectacle blinds, strainers, orifices, flow arrows, and insulation-code changes).
+   - **R5/R16:** STOP squarely at equipment nozzle necks, at the **outer attachment edge** of off-page connector boxes (NEVER extend inside or past an off-page box or into the title block), at blankoff caps (never overshoot past a blankoff), and at printed line-number changes. NEVER trace a pipe through an equipment body.
+   - **R13/R18:** Crossings without junction dots are NOT junctions; model EVERY branch at a tee as a separate two-ended run whose endpoint lands squarely on the tee `px`, and record EVERY tee in `tees`.
+   - **R19:** Record `flow_status` (`ARROW_CONFIRMED`, `INFERRED`, or `HOLD`) and `flow_basis` from explicit arrows or off-page connectors (flat end = `out`, pointed tip = `in`).
+4. **`tees`**: EVERY pipe-to-pipe tee/branch junction (`id`, `px`, `run_line`, `branch_lines`)—include bypass tees, PSV header tees, drain/vent tees, and bridle tees.
+5. **`off_page_connectors`**: EVERY off-page connector box (`id`, `tag`, `text`, `direction` `"in"` if pointed tip connects to pipe / `"out"` if flat end connects to pipe, `line_id`, `px`).
+6. **`signals`**: EVERY dashed/dotted instrument signal line (`id`, `from_tag`, `to_tag`, `signal_type` e.g. `"electrical"` / `"pneumatic"` / `"software"`, `path_px`).
+7. **`device_metadata`**: Safety relief valves (`tag`, `kind`: `"psv"`, `set_pressure`), control valves (`tag`, `kind`: `"cv"`, `fail_position` e.g. `"FC"`/`"FO"`), and locked/interlocked valves (`px`, `position_text` `"LO"`/`"LC"`, `interlock` e.g. `"INT-25-0402 NOTE 1"`).
+
+Return ONLY valid JSON:
+```json
+{
+  "prompt_version": "pipe-trace-v5",
+  "sheet": "{{sheet_id}}",
+  "dpi": 150,
+  "equipment": [
+    {"tag": "D-2511", "type": "vessel (sand filter)", "service": "CUMENE-AMS SAND FILTER", "bbox_150dpi_px": [480, 340, 520, 560]}
+  ],
+  "nozzles": [
+    {"id": "N01", "equipment_tag": "D-2511", "nozzle_tag": "N1", "px": [500, 340]}
+  ],
+  "pipes": [
+    {
+      "id": "P01",
+      "line_number": "exact printed tag or null",
+      "size": "printed nominal size e.g. 3\" or null",
+      "thickness_class": "main",
+      "flow_status": "ARROW_CONFIRMED",
+      "flow_basis": "short evidence",
+      "polyline_150dpi_px": [[0, 0], [100, 0]]
+    }
+  ],
+  "tees": [
+    {"id": "T01", "px": [50, 50], "run_line": "P01", "branch_lines": ["P02"]}
+  ],
+  "off_page_connectors": [
+    {"id": "OPC01", "tag": "25-0004", "text": "FROM CUMENE-AMS WATER WASH", "direction": "in", "line_id": "P01", "px": [10, 50]}
+  ],
+  "signals": [
+    {"id": "S01", "from_tag": "PT-0401", "to_tag": "PIC-0401", "signal_type": "electrical", "path_px": [[80, 20], [120, 20]]}
+  ],
+  "device_metadata": [
+    {"tag": "PSV-0402A", "kind": "psv", "set_pressure": "14.2 kg/cm2g", "px": [120, 310]},
+    {"tag": "PV-0401", "kind": "cv", "fail_position": "FC", "px": [610, 520]},
+    {"tag": "", "kind": "locked_valve", "position_text": "LO", "interlock": "INT-25-0402 NOTE 1", "px": [200, 340]}
+  ]
+}
+```
+Coordinates must follow every actual orthogonal bend in `{{width}}x{{height}} px`.

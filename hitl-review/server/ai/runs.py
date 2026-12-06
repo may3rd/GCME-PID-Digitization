@@ -5,7 +5,7 @@ log; log text is scrubbed of the key in case a tool echoes it.
 """
 import datetime, glob, json, os, subprocess, sys, threading
 
-from . import agent, claudecode, prompts
+from . import agent
 
 ACTIVE = {}            # job folder -> Run (only while its thread is alive)
 _lock = threading.Lock()
@@ -19,7 +19,7 @@ def _now():
 
 
 class Run(threading.Thread):
-    def __init__(self, job, name, cfg, me, task, kind, plugin, limits, publish):
+    def __init__(self, job, name, cfg, me, task, kind, skill, limits, publish):
         super().__init__(daemon=True)
         self.job, self.name_, self.cfg, self.publish = job, name, cfg, publish
         self.id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -27,11 +27,8 @@ class Run(threading.Thread):
         os.makedirs(self.dir)
         self.info = {"id": self.id, "kind": kind, "status": "running", "phase": "", "by": me["user"], "name": me["name"], "started": _now(), "ended": None,
                      "provider": cfg["provider"], "model": cfg["model"], "thinking": cfg.get("thinking"), "limits": limits,
-                     "usage": {"in": 0, "out": 0, "turns": 0}, "error": "", "report": "", "task": task, "pid": None}
-        self.max_usd = limits.pop("max_usd", None)
-        if self.max_usd:
-            self.info["limits"] = {**limits, "max_usd": self.max_usd}
-        self.ctx = agent.Ctx(cfg, job, plugin, log=self.log, on_phase=self.phase, **limits)
+                     "usage": {"in": 0, "out": 0, "turns": 0}, "error": "", "report": "", "task": task}
+        self.ctx = agent.Ctx(cfg, job, skill, log=self.log, on_phase=self.phase, **limits)
         self.wlock = threading.Lock()
         self.save()
 
@@ -87,11 +84,7 @@ class Run(threading.Thread):
     def run(self):
         try:
             self.render()
-            if self.cfg["provider"] == "claude_code":   # Claude Code runs the plugin itself; the lead's role text rides along
-                lead = prompts._body(os.path.join(self.ctx.plugin, "agents", "digitization-lead.md"))
-                self.info["report"] = self.scrub(claudecode.run(self.ctx, self.info["task"], lead, self.info, self.max_usd, on_start=self.started))
-            else:
-                self.info["report"] = self.scrub(agent.run_agent(self.ctx, "digitization-lead", self.info["task"]))
+            self.info["report"] = self.scrub(agent.run_agent(self.ctx, self.info["task"]))
             self.info["status"] = "done"
         except agent.Stop as e:
             self.info["status"], self.info["error"] = e.reason, e.detail
@@ -107,23 +100,15 @@ class Run(threading.Thread):
 
     done = lambda self: None   # set by the caller: clears the busy flag and tells the browsers
 
-    def started(self, pid):
-        self.info["pid"] = pid
-        self.save()
 
-
-def start(job, name, cfg, me, plugin, publish, task=None, kind="digitize", limits=None):
+def start(job, name, cfg, me, skill, publish, task=None, kind="digitize", limits=None):
     lim = {"max_turns": 400, "max_tokens": 20_000_000, **{k: int(v) for k, v in (limits or {}).items() if k in ("max_turns", "max_tokens")}}
     if not 1 <= lim["max_turns"] <= 5000 or not 1000 <= lim["max_tokens"] <= 500_000_000:
         raise ValueError("limits out of range")
-    if (limits or {}).get("max_usd"):   # Claude Code only: --max-budget-usd
-        lim["max_usd"] = float(limits["max_usd"])
-        if not 0.5 <= lim["max_usd"] <= 5000:
-            raise ValueError("budget out of range")
     with _lock:
         if job in ACTIVE:
             raise RuntimeError("An AI run is already active on this job.")
-        r = ACTIVE[job] = Run(job, name, dict(cfg), me, task or DIGITIZE, kind, plugin, lim, publish)
+        r = ACTIVE[job] = Run(job, name, dict(cfg), me, task or DIGITIZE, kind, skill, lim, publish)
     return r
 
 
@@ -145,7 +130,6 @@ def listing(job):
         live = ACTIVE.get(job)
         if info["status"] == "running" and not (live and live.id == rid):
             info["status"] = "interrupted"
-            claudecode.kill_stale(info.get("pid"))   # a claude process that outlived a server restart must not keep writing
         out.append(info)
     return out
 

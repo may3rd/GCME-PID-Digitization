@@ -15,10 +15,10 @@ WEB = os.path.join(APPDIR, "web")
 sys.path.insert(0, HERE)
 import apply as writeback  # noqa: E402
 import auth, events, jobs  # noqa: E402
-from ai import claudecode, providers, runs  # noqa: E402
+from ai import providers, runs  # noqa: E402
 
 CONFIG = os.path.join(auth.DATA, "config.json")
-DEFAULTS = {"host": "127.0.0.1", "port": 8765, "allowed_hosts": [], "tls_cert": "", "tls_key": "", "jobs_roots": [".."], "session_hours": 12, "plugin_dir": "../pid-digitization"}
+DEFAULTS = {"host": "127.0.0.1", "port": 8765, "allowed_hosts": [], "tls_cert": "", "tls_key": "", "jobs_roots": [".."], "session_hours": 12, "skill_dir": ""}   # skill_dir: override for skills/pid-digitization (server-relative)
 CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
        "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 
@@ -62,10 +62,6 @@ def ai_ready(c):
         return {**c, "script": json.load(open(os.environ["HITL_AI_MOCK"], encoding="utf-8"))}
     if not any(p["id"] == c["provider"] and p["ready"] for p in providers.PROVIDERS):
         raise HttpError(400, "This provider is not available yet.")
-    if c["provider"] == "claude_code":   # the key is optional: without one, the Claude Code login on this PC is used
-        if not c["model"]:
-            raise HttpError(400, "Pick a model in AI settings first.")
-        return dict(c)
     if not c["key"] or not c["model"]:
         raise HttpError(400, "Enter an API key and pick a model in AI settings first.")
     return dict(c)
@@ -420,11 +416,6 @@ class H(SimpleHTTPRequestHandler):
                         n -= len(blk)
                 self.body_read = True
                 return {"ok": True}
-            if P and p == ["ai", "test"] and c["provider"] == "claude_code":   # free check: the CLI answers, no model call
-                try:
-                    return {"ok": True, "reply": claudecode.version(), "usage": {"in": 0, "out": 0}}
-                except (RuntimeError, OSError, subprocess.SubprocessError) as e:
-                    raise HttpError(400, str(e))
             if P and p == ["ai", "test"]:
                 r = providers.chat(ai_ready(c), "Reply with the single word OK.", [{"role": "user", "content": [{"type": "text", "text": "ping"}]}], [], max_tokens=2000)
                 return {"ok": True, "reply": " ".join(x.get("text", "") for x in r["content"] if x.get("type") == "text")[:200], "usage": r["usage"]}
@@ -583,20 +574,15 @@ class H(SimpleHTTPRequestHandler):
 
     def start_ai(self, name, job, me, b):
         cfg = ai_ready(ai_cfg(self.token()))
-        configured = os.path.abspath(os.path.join(APPDIR, CFG.get("plugin_dir") or "../pid-digitization"))
-        plugin = configured
-        if not os.path.isdir(os.path.join(plugin, "agents")) and CFG.get("plugin_dir") in (None, "../pid-digitization"):
-            sibling = os.path.abspath(os.path.join(APPDIR, "../../pid-digitization"))
-            if os.path.isdir(os.path.join(sibling, "agents")):
-                plugin = sibling
-        if not os.path.isdir(os.path.join(plugin, "agents")):
-            raise HttpError(400, f"The pid-digitization plugin was not found at {configured} (plugin_dir in config.json).")
+        skill = os.path.abspath(os.path.join(APPDIR, CFG.get("skill_dir") or "skills/pid-digitization"))
+        if not os.path.isfile(os.path.join(skill, "SKILL.md")):
+            raise HttpError(400, f"The pid-digitization skill was not found at {skill} (skill_dir in config.json).")
         with HUB.lock:
             if HUB.busy.get(name):
                 raise HttpError(423, "Another task is already running on this job.")
             HUB.busy[name] = "ai"
         try:
-            r = runs.start(job, name, cfg, me, plugin, HUB.publish, limits=b.get("limits"))
+            r = runs.start(job, name, cfg, me, skill, HUB.publish, limits=b.get("limits"))
         except Exception:
             HUB.busy.pop(name, None)
             raise
