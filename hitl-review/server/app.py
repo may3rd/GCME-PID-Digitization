@@ -53,7 +53,7 @@ AI = {}   # session token -> {provider, model, thinking, key}: each user's AI se
 def ai_cfg(tok):
     for t in [t for t in AI if t not in auth._sessions]:   # signed out or expired: forget the key
         AI.pop(t, None)
-    return AI.setdefault(tok, {"provider": "anthropic", "model": "claude-opus-5-5", "thinking": "medium", "key": ""})
+    return AI.setdefault(tok, {"provider": "openrouter", "model": "openai/gpt-6.1-terra", "thinking": "medium", "key": ""})
 
 
 def ai_ready(c):

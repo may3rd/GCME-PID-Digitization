@@ -9,7 +9,7 @@ import json, time, urllib.error, urllib.request
 
 PROVIDERS = [  # ready=False: adapter not built yet (plan phase 6)
     {"id": "anthropic", "label": "Anthropic (Claude)", "ready": True, "default_model": "claude-opus-5-5"},
-    {"id": "openrouter", "label": "OpenRouter", "ready": True, "default_model": "anthropic/claude-opus-5.5"},
+    {"id": "openrouter", "label": "OpenRouter", "ready": True, "default_model": "openai/gpt-6.1-terra"},
     {"id": "openai", "label": "OpenAI", "ready": False},
     {"id": "gemini", "label": "Google Gemini", "ready": False},
     {"id": "openai_compat", "label": "OpenAI-compatible URL", "ready": False},
@@ -139,13 +139,8 @@ def _or_chat(cfg, system, messages, tools, max_tokens):
 
 
 def _or_models(cfg):
-    """Models that can do this job: tool calling and image input (when the listing says so)."""
-    out = []
-    for m in _http(OPENROUTER + "models", _or_headers(cfg)).get("data", []):
-        sp, mods = m.get("supported_parameters"), (m.get("architecture") or {}).get("input_modalities")
-        if (sp is None or "tools" in sp) and (mods is None or "image" in mods):
-            out.append(m["id"])
-    return sorted(out)
+    """Every model the key can list, unfiltered: the operator picks (a model without tools or image input fails at run time)."""
+    return sorted(m["id"] for m in _http(OPENROUTER + "models", _or_headers(cfg)).get("data", []))
 
 
 def _mock_chat(cfg, system, messages, tools, max_tokens):

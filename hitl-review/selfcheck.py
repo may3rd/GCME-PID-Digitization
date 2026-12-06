@@ -242,7 +242,7 @@ def main(src_jobs):
         code, st = Lc("ai/settings", {"provider": "mock", "model": "mock-1", "thinking": "high", "key": KEY})
         check(code == 200 and st["hasKey"] and KEY not in json.dumps(st) and A("ai/settings")[1]["hasKey"] is False, "key is kept per session and never sent back")
         sw = Lc("ai/settings", {"provider": "openrouter"})[1]
-        check(sw["provider"] == "openrouter" and sw["hasKey"] is False and sw["model"].startswith("anthropic/"), "switching provider drops the old provider's key")
+        check(sw["provider"] == "openrouter" and sw["hasKey"] is False and sw["model"] == "openai/gpt-6.1-terra", "switching provider drops the old provider's key")
         Lc("ai/settings", {"provider": "mock", "model": "mock-1", "key": KEY})
         code, r = Lc(f"job/{n0}/ai/start", {"limits": {"max_turns": 50}})
         check(code == 200 and r.get("id"), "run starts")   # the scripted run ends too fast to test the busy refusal here
