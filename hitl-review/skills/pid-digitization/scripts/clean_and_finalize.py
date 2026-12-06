@@ -1045,6 +1045,41 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
             if lno:
                 line_by_node[nid].append(lno)
 
+    # 2b. Parallel bypass lines (both ends on tees of the same main line): no line number required, inherit size & flow from main line
+    pipes_by_tee: dict[str, list[dict]] = collections.defaultdict(list)
+    for p in conn.get("pipes", []):
+        for nid in p.get("nodes") or []:
+            if str(nid).startswith("T"):
+                pipes_by_tee[nid].append(p)
+    bypass_cleared_lids = set()
+    for p in conn.get("pipes", []):
+        if str(p.get("line_no") or "").strip():
+            continue
+        nodes = [n for n in (p.get("nodes") or []) if not str(n).startswith("OPEN@")]
+        if len(nodes) < 2 or not (str(nodes[0]).startswith("T") and str(nodes[-1]).startswith("T")):
+            continue
+        shared_mains = [
+            m for m in pipes_by_tee.get(nodes[0], [])
+            if m is not p and m in pipes_by_tee.get(nodes[-1], []) and str(m.get("line_no") or "").strip()
+        ]
+        if shared_mains:
+            main = shared_mains[0]
+            if not p.get("size") and main.get("size"):
+                p["size"] = main["size"]
+                p["size_basis"] = f"bypass_from_main:{main.get('line_id', '')}"
+            if str(p.get("flow_status") or "").upper() == "HOLD" and main.get("flow"):
+                p["flow"] = main["flow"]
+                p["flow_status"] = "INFERRED"
+                p["direction_basis"] = f"bypass_from_main:{main.get('line_id', '')}"
+            p["line_no_status"] = "OK"
+            p["line_no_basis"] = f"bypass_of:{main.get('line_no', '')}"
+            p["status"] = "OK"
+            p["hold_reason"] = ""
+            bypass_cleared_lids.add(p.get("line_id", ""))
+            cleared_det += 1
+    if bypass_cleared_lids:
+        conn["holds"] = [h for h in conn.get("holds", []) if not any(h.get("id") == f"H-{lid}" or h.get("ref") == lid for lid in bypass_cleared_lids)]
+
     api_key = _load_typesafe_key()
     if not api_key:
         print(f"Step 6g HOLD triage: deterministic_cleared={cleared_det}, Jev skipped (TYPESAFE_API_KEY not set)", flush=True)

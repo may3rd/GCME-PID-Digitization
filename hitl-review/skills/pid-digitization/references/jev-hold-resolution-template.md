@@ -114,6 +114,11 @@ Use when a short pipe stub connects only a tee/header to a single valve (open/ca
 ```
 When confirmed (`noul >= 0.70`), set `flow = "N/A (tapped valve)"`, `flow_status = "OK"`, inherit `size` from the connected valve if available, and clear the stub's HOLD.
 
+### 7. Bypass Line (Parallel Loop on Main Line)
+Use when a parallel bypass line (both ends landing on tees of the same main line, typically with a manual globe valve) has no printed line number or size:
+- Most bypass lines carry **no separate line number** (keep `line_no` as drawn, record `line_no_basis = "bypass_of:<parent_line_no>"`).
+- If no size is printed on the bypass, inherit `size` from the parent main line (`size_basis = "bypass_from_main:<parent_line_id>"`) and infer flow direction from the parent main line (`flow_status = "INFERRED"`).
+
 ## Escalation Rule
 - Clear or reclassify the HOLD automatically ONLY when Jev returns a decisive answer with high confidence AND the geometric/printed evidence is consistent.
 - If Jev returns `Other` / `unknown` or evidence conflicts, crop a 300 DPI window around the HOLD area on the stitched full sheet and run a targeted vision check, or keep `HOLD` for human review in HITL-Review.
