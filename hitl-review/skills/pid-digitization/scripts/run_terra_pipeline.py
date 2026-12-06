@@ -534,7 +534,10 @@ def main() -> None:
     src_sha = hashlib.sha256(args.source.read_bytes()).hexdigest()
     render_dpi = job_cfg.get("dpi", 600)
 
+    done_tiles = 0
+
     def detect_tile(t: dict) -> dict:
+        nonlocal done_tiles
         f = t["file"]
         ox, oy = t["origin_px"]
         w, h = t["size_px"]
@@ -543,9 +546,13 @@ def main() -> None:
                      .replace("{{width}}", str(w)).replace("{{height}}", str(h))
                      .replace("{{dpi}}", str(render_dpi)).replace("{{source_sha256}}", src_sha))
         res = call_model(p, run / f, high_reasoning=(args.symbol_reasoning == "high"))
-        return {"tile": t, "detections": res["parsed"].get("detections", []), "usage": res["usage"]}
+        dets = res["parsed"].get("detections", [])
+        done_tiles += 1
+        print(f"[Step 2] Tile {done_tiles}/{len(tiles)} ({Path(f).stem}): {len(dets)} detections ({res['elapsed_s']}s)", flush=True)
+        return {"tile": t, "detections": dets, "usage": res["usage"]}
 
     t0 = time.perf_counter()
+    print(f"[Step 2] Detecting symbols on {len(tiles)} tiles ({args.provider}, reasoning={args.symbol_reasoning})...", flush=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=6 if args.provider == "openrouter" else 4) as ex:
         sym_res = list(ex.map(detect_tile, tiles))
     sym_cost = sum(r["usage"].get("cost", 0.0) or 0.0 for r in sym_res)
@@ -573,7 +580,7 @@ def main() -> None:
             })
 
     items = deduplicate_items(raw_items)
-    print(f"Symbol deduplication: {len(raw_items)} raw -> {len(items)} unique items")
+    print(f"Symbol deduplication: {len(raw_items)} raw -> {len(items)} unique items", flush=True)
 
     # Step 6a: Codex High v5 Pass 1 full-sheet topology
     s01_img = Image.open(run / "pages/s01.png").convert("L")
@@ -582,15 +589,19 @@ def main() -> None:
     pw, ph = Image.open(prev_path).size
     sx, sy = s01_w / pw, s01_h / ph
 
+    print(f"[Step 6a] Running Pass 1 full-sheet topology ({pw}x{ph} px)...", flush=True)
     pt_tmpl = (refs / "pipe-tracing-prompt.md").read_text()
     pt_prompt = pt_tmpl.replace("{{sheet_id}}", "01").replace("{{preview_150dpi}}", prev_path.name).replace("{{width}}", str(pw)).replace("{{height}}", str(ph))
     pt_res = call_model(pt_prompt, prev_path, high_reasoning=True)
     pparsed = pt_res["parsed"]
+    print(f"[Step 6a] Pass 1 done: {len(pparsed.get('pipes', []))} pipes, {len(pparsed.get('tees', []))} tees, {len(pparsed.get('signals', []))} signals ({pt_res['elapsed_s']}s)", flush=True)
     metrics.append({"step": f"6a {args.provider} High v5 topology pass 1", "calls": 1, "provider": args.provider, "cost": round(pt_res["usage"].get("cost", 0.0) or 0.0, 6), "elapsed_s": pt_res["elapsed_s"]})
 
     # Step 6b: High Pass 2 completeness audit (missed branches, bypasses, risers, tees, signals, device_metadata)
+    print("[Step 6b] Running Pass 2 completeness audit...", flush=True)
     p2_res = call_model(build_pass2_prompt(pw, ph, pparsed), prev_path, high_reasoning=True)
     p2 = p2_res["parsed"]
+    print(f"[Step 6b] Pass 2 done: +{len(p2.get('pipes', []))} pipes, +{len(p2.get('tees', []))} tees, +{len(p2.get('signals', []))} signals ({p2_res['elapsed_s']}s)", flush=True)
     metrics.append({"step": f"6b {args.provider} High topology pass 2 (branches/tees/signals)", "calls": 1, "provider": args.provider, "cost": round(p2_res["usage"].get("cost", 0.0) or 0.0, 6), "elapsed_s": p2_res["elapsed_s"]})
 
     # Merge Pass 2 into Pass 1

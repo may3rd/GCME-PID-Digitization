@@ -12,7 +12,10 @@ API_KEY_ENV = {
 
 PHASE_HINTS = (
     ("prep.py", "render"),
+    ("[Step 2]", "symbols"),
     ("Symbol deduplication:", "symbols"),
+    ("[Step 6a]", "topology"),
+    ("[Step 6b]", "topology"),
     ("R23 check:", "recovery"),
     ("Pass 3 R23 recovery complete:", "recovery"),
     ("merge_pipes", "merge"),
