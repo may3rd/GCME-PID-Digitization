@@ -5,7 +5,7 @@
  "tls_cert": "",
  "tls_key": "",
  "jobs_roots": [
-  ".."
+  "../workspace"
  ],
  "session_hours": 12,
  "skill_dir": ""
