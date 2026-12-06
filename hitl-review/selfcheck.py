@@ -388,5 +388,7 @@ def main(src_jobs):
 
 
 if __name__ == "__main__":
-    args = sys.argv[1:] or [d for d in glob.glob(os.path.join(os.path.dirname(HERE), "*")) if J.is_job(d)]
+    root_dir = os.path.dirname(HERE)
+    ws_jobs = [d for d in glob.glob(os.path.join(root_dir, "workspace", "*")) if J.is_job(d)]
+    args = sys.argv[1:] or ws_jobs or [d for d in glob.glob(os.path.join(root_dir, "*")) if J.is_job(d)]
     sys.exit(0 if main([os.path.abspath(a) for a in args]) else 1)

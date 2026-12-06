@@ -18,7 +18,7 @@ import auth, events, jobs  # noqa: E402
 from ai import providers, runs  # noqa: E402
 
 CONFIG = os.path.join(auth.DATA, "config.json")
-DEFAULTS = {"host": "127.0.0.1", "port": 8765, "allowed_hosts": [], "tls_cert": "", "tls_key": "", "jobs_roots": [".."], "session_hours": 12, "skill_dir": ""}   # skill_dir: override for skills/pid-digitization (server-relative)
+DEFAULTS = {"host": "127.0.0.1", "port": 8765, "allowed_hosts": [], "tls_cert": "", "tls_key": "", "jobs_roots": ["../workspace"], "session_hours": 12, "skill_dir": ""}   # skill_dir: override for skills/pid-digitization (server-relative)
 CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
        "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 
@@ -34,6 +34,8 @@ def load_config(argv):
     if len(argv) > 2:
         cfg["port"] = int(argv[2])
     jobs.ROOTS[:] = [os.path.abspath(os.path.join(APPDIR, r)) for r in cfg["jobs_roots"]]
+    if jobs.ROOTS:
+        os.makedirs(jobs.ROOTS[0], exist_ok=True)
     auth.SESSION_HOURS = cfg["session_hours"]
     hosts = set(cfg["allowed_hosts"]) | {"localhost", "127.0.0.1", "::1"}
     if not cfg["allowed_hosts"] and cfg["host"] not in ("127.0.0.1", "localhost"):  # office mode: this PC's names and addresses

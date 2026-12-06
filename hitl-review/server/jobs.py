@@ -83,6 +83,7 @@ def new_job(name):
     if not name or not ROOTS:
         raise ValueError("Give the job a name.")
     with _lock:
+        os.makedirs(ROOTS[0], exist_ok=True)
         n, i = name, 2
         while os.path.exists(os.path.join(ROOTS[0], n)):
             n, i = f"{name} ({i})", i + 1
@@ -158,6 +159,7 @@ def upload_done(uid, cancel=False):
     try:
         if not cancel:
             with _lock:
+                os.makedirs(ROOTS[0], exist_ok=True)
                 for d in sorted(os.listdir(base)):
                     if not is_job(os.path.join(base, d)):
                         continue
