@@ -99,6 +99,21 @@ Use when an isolated text item (`PAH`, `PAL`, `TAH`, `TAL`, `LAH`, `LAL`, `CRIT`
 }
 ```
 
+### 6. Tapped Valve Stub (Short Drain / Vent / Sample Tap)
+Use when a short pipe stub connects only a tee/header to a single valve (open/capped end) and is on HOLD for missing flow direction, size, or line number:
+```json
+{
+  "state": "Short pipe stub <line_id>: nodes=<nodes>, connected_valve=<valve_id> (size='<valve_size>'), length_px=<len>, no equipment/off-page endpoint.",
+  "questions": {
+    "is_tapped_valve_stub": {
+      "type": "noul",
+      "instructions": "Is this short pipe stub (connecting only a tee/header to a single valve with an open/capped end) a tapped valve stub (drain/vent/sample tap) that needs no flow direction and takes the connected valve's size?"
+    }
+  }
+}
+```
+When confirmed (`noul >= 0.70`), set `flow = "N/A (tapped valve)"`, `flow_status = "OK"`, inherit `size` from the connected valve if available, and clear the stub's HOLD.
+
 ## Escalation Rule
 - Clear or reclassify the HOLD automatically ONLY when Jev returns a decisive answer with high confidence AND the geometric/printed evidence is consistent.
 - If Jev returns `Other` / `unknown` or evidence conflicts, crop a 300 DPI window around the HOLD area on the stitched full sheet and run a targeted vision check, or keep `HOLD` for human review in HITL-Review.

@@ -1050,6 +1050,7 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
         print(f"Step 6g HOLD triage: deterministic_cleared={cleared_det}, Jev skipped (TYPESAFE_API_KEY not set)", flush=True)
         return
 
+    item_by_id = {it["id"]: it for it in cleaned}
     candidates = []
     for it in cleaned:
         if it.get("status") != "HOLD":
@@ -1064,12 +1065,44 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
         elif cat == "valve" and ("PSV" in tag or "relief" in str(it.get("type") or "").lower()) and "floating" not in hr:
             candidates.append(("psv", it))
 
+    # Tapped valve stubs: short pipe runs connected only to a valve (+ tee/open end), no equipment/offpage
+    for p in conn.get("pipes", []):
+        if p.get("status") != "HOLD" and str(p.get("flow_status") or "").upper() != "HOLD":
+            continue
+        nodes = [n for n in (p.get("nodes") or []) if not str(n).startswith("OPEN@")]
+        cats = [item_by_id.get(n, {}).get("category", "tee" if str(n).startswith("T") else "") for n in nodes]
+        valves = [item_by_id[n] for n in nodes if item_by_id.get(n, {}).get("category") == "valve"]
+        if len(valves) >= 1 and len(nodes) <= 3 and all(c in ("valve", "tee", "") for c in cats):
+            candidates.append(("tapped_valve", (p, valves[0])))
+
     if not candidates:
         print(f"Step 6g HOLD triage: deterministic_cleared={cleared_det}, Jev checked=0", flush=True)
         return
 
-    def triage_one(pair: tuple[str, dict]) -> dict:
-        kind, it = pair
+    def triage_one(pair: tuple[str, object]) -> dict:
+        kind, obj = pair
+        if kind == "tapped_valve":
+            p, v = obj
+            lid = p.get("line_id", "")
+            vsz = (v.get("attributes") or {}).get("size_as_drawn") or (v.get("attributes") or {}).get("size") or ""
+            try:
+                res = _call_jev(api_key, f"Short pipe stub {lid}: nodes={p.get('nodes')}, connected_valve={v['id']} (type='{v.get('type','')}', size='{vsz}'), no equipment or off-page endpoint.", {
+                    "is_tapped_valve_stub": {"type": "noul", "instructions": "Is this short pipe stub (connecting only a tee/header to a single valve with an open/capped end) a tapped valve stub (drain/vent/sample tap) that needs no flow direction and takes the connected valve's size?"}
+                })
+                score = float((res.get("answers", {}).get("is_tapped_valve_stub") or {}).get("noul") or 0.0)
+                if score >= 0.60:
+                    p["flow"] = "N/A (tapped valve)"
+                    p["flow_status"] = "OK"
+                    p["direction_basis"] = f"jev_tapped_valve_stub (noul={score:.2f})"
+                    if vsz and not p.get("size"):
+                        p["size"] = vsz
+                    p["status"] = "OK"
+                    p["hold_reason"] = ""
+                    return {"id": lid, "kind": kind, "action": "cleared", "score": score, "size": p.get("size", "")}
+                return {"id": lid, "kind": kind, "action": "kept", "score": score}
+            except Exception as e:
+                return {"id": lid, "kind": kind, "action": "error", "error": str(e)[:200]}
+        it = obj
         tag = str(it.get("tag") or "").strip()
         ctx_lines = ", ".join(sorted(set(line_by_node.get(it["id"], []))))
         try:
@@ -1117,6 +1150,9 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
         results = list(ex.map(triage_one, candidates))
+    cleared_lids = {r["id"] for r in results if r["kind"] == "tapped_valve" and r["action"] == "cleared"}
+    if cleared_lids:
+        conn["holds"] = [h for h in conn.get("holds", []) if not any(h.get("id") == f"H-{lid}" or h.get("ref") == lid for lid in cleared_lids)]
     cleared = sum(1 for r in results if r["action"] == "cleared")
     (run / "audit").mkdir(parents=True, exist_ok=True)
     (run / "audit/jev_hold_resolution.json").write_text(json.dumps({"deterministic_cleared": cleared_det, "jev_checked": len(results), "jev_cleared": cleared, "results": results}, indent=2) + "\n")
