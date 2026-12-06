@@ -1022,7 +1022,22 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
                 it.setdefault("attributes", {})["qa_note"] = "cleared: tile-edge clipped note"
                 cleared_det += 1
 
-    # 2. Deterministic line size (from printed line_no) & off-page flow propagation
+    # 2. Deterministic line size (from printed line_no), equipment-flange endpoint clipping, & off-page flow propagation
+    equip_bboxes = [it["bbox_px"] for it in cleaned if it.get("category") == "equipment" and it.get("bbox_px")]
+    for p in conn.get("pipes", []):
+        pts = p.get("path_px") or []
+        if len(pts) < 2:
+            continue
+        for eb in equip_bboxes:
+            x1, y1, x2, y2 = eb
+            # If an endpoint penetrates inside the equipment shell, clamp it back to the nearest outer shell/nozzle edge
+            for end_idx, prev_idx in ((0, 1), (-1, -2)):
+                px, py = pts[end_idx]
+                if x1 < px < x2 and y1 < py < y2:
+                    ox, oy = pts[prev_idx]
+                    d_left, d_right, d_top, d_bot = abs(px - x1), abs(x2 - px), abs(py - y1), abs(y2 - py)
+                    best = min((d_left, [x1, py]), (d_right, [x2, py]), (d_top, [px, y1]), (d_bot, [px, y2]), key=lambda t: t[0])[1]
+                    pts[end_idx] = best
     opc_dir = {o.get("item_id") or o.get("id"): str(o.get("direction") or "").lower() for o in conn.get("off_page_connectors", [])}
     line_by_node: dict[str, list[str]] = collections.defaultdict(list)
     for p in conn.get("pipes", []):
