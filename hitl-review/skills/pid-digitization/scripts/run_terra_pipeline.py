@@ -889,7 +889,7 @@ def main() -> None:
         })
 
     # Map signals by tag first, then nearest instrument/valve within 200px
-    tag_items = [it for it in items if it["category"] in ("instrument", "valve", "equipment")]
+    tag_items = [it for it in items if it["category"] in ("instrument", "valve", "equipment", "offpage")]
     by_norm_tag = {norm_tag(it["tag"]): it for it in tag_items if it.get("tag")}
     sigs_out = []
     for k, sg in enumerate(pparsed.get("signals", []), start=1):

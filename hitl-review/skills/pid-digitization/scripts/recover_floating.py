@@ -198,7 +198,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
         {"id": it["id"], "px": item_center(it), "cat": it["category"]}
         for it in items if it["category"] == "valve" or (it["category"] == "special" and it.get("type") != "nozzle")
     ]
-    tag_items = [it for it in items if it["category"] in ("instrument", "valve", "equipment")]
+    tag_items = [it for it in items if it["category"] in ("instrument", "valve", "equipment", "offpage")]
     by_norm_tag = {norm_tag(it["tag"]): it for it in tag_items if it.get("tag")}
 
     def build_ep_nodes():
