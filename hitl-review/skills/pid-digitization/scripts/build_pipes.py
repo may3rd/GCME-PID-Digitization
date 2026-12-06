@@ -22,8 +22,25 @@ def lbl(x): n = N.get(x); return f"{x} {n['tag'] or n['type']}" if n else x
 J = lambda v: json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else (v if v is not None else '')
 base = lambda n: dict(id=n['id'], sheet=SHEET, tag=n['tag'], type=n['type'], status=n['status'], hold_reason=n['hold_reason'], confidence=n.get('confidence', ''), type_basis=n.get('type_basis', ''), bbox_px=J(n['bbox_px']), source_tile=n.get('source_tile', ''))
 S = {}
+def _equip_data(n):
+    a = n.get('attributes') or {}
+    if isinstance(a.get('data'), dict):
+        return json.dumps(a['data'], ensure_ascii=False)
+    dd = a.get('design_data', '')
+    if isinstance(dd, dict):
+        return json.dumps(dd, ensure_ascii=False)
+    parsed = {}
+    for line in str(dd).splitlines():
+        if ':' in line:
+            k, v = line.split(':', 1)
+            k, v = k.strip(), v.strip()
+            if k and v:
+                parsed[k] = v
+    return json.dumps(parsed, ensure_ascii=False) if parsed else '{}'
+
 eq = [n for n in m['nodes'] if n['kind'] == 'equipment']
 S['equipment_list'] = [dict(base(n), name=n['attributes'].get('name', n['attributes'].get('text', '')), design_data=n['attributes'].get('design_data', ''),
+    data=_equip_data(n), nozzles=', '.join(str(p.get('name') or p.get('tag') or '') for p in n.get('ports', []) if isinstance(p, dict) and (p.get('name') or p.get('tag'))),
     drives=n['attributes'].get('drives', ''), ports=J(n.get('ports', [])), outline_px=J(n.get('outline_px', '')), lines=lines_of(n['id'])) for n in eq]
 anno = collections.defaultdict(list)
 for e in m['edges']:
@@ -60,7 +77,28 @@ ws = wb.create_sheet('README', 0)
 for r in [('job', JOB), ('drawing', m['drawing'].get('drawing_no', '')), ('revision', m['drawing'].get('revision', '')), ('verdict', fr['verdict']),
           ('model md5', fr['md5']['model/model.json']), ('rule', 'values as drawn; HOLD = not readable or not drawn, never filled in; yellow rows carry a HOLD')]: ws.append(r)
 wb.save(f'deliver/{JOB}_lists.xlsx')
-shutil.copy('model/model.json', f'deliver/{JOB}_connectivity_model.json'); shutil.copy('model/edges.csv', f'deliver/{JOB}_connectivity_edges.csv')
+cm_out = json.loads(json.dumps(m))
+existing_nz = {(e.get('source') or e.get('from'), e.get('target') or e.get('to')) for e in cm_out.get('edges', []) if e.get('kind') == 'nozzle'}
+eq_by_tag = {str(e.get('tag') or '').strip().upper(): e['id'] for e in eq if e.get('tag')}
+for n in m['nodes']:
+    if n['kind'] == 'equipment':
+        continue
+    a = n.get('attributes') or {}
+    eq_id = a.get('parent_equipment') or a.get('equipment_id') or eq_by_tag.get(str(a.get('equipment') or '').strip().upper())
+    if not eq_id and (n.get('type') == 'nozzle' or n['kind'] == 'special') and n.get('bbox_px'):
+        cx = (n['bbox_px'][0] + n['bbox_px'][2]) * 0.5
+        cy = (n['bbox_px'][1] + n['bbox_px'][3]) * 0.5
+        for e in eq:
+            eb = e.get('bbox_px')
+            if eb and (eb[0] - 45 <= cx <= eb[2] + 45) and (eb[1] - 45 <= cy <= eb[3] + 45):
+                eq_id = e['id']
+                break
+    if eq_id and (n['id'], eq_id) not in existing_nz:
+        existing_nz.add((n['id'], eq_id))
+        cm_out.setdefault('edges', []).append({'id': f"NZ-{n['id']}", 'kind': 'nozzle', 'source': n['id'], 'target': eq_id})
+with open(f'deliver/{JOB}_connectivity_model.json', 'w', encoding='utf-8') as fh:
+    json.dump(cm_out, fh, indent=2, ensure_ascii=False)
+shutil.copy('model/edges.csv', f'deliver/{JOB}_connectivity_edges.csv')
 shutil.copy(f'dexpi/{JOB}.xml', f'deliver/{JOB}.xml')
 for f in ('dexpi_graph.html', 'dexpi_roundtrip.md'): shutil.copy(f'dexpi/graph/{f}', f'deliver/{f}')
 # overlays
