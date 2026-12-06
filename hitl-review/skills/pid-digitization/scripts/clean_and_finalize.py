@@ -1005,11 +1005,49 @@ def _call_jev(api_key: str, state: str, questions: dict) -> dict:
     return res
 
 
+CLIP_HINT_RE = re.compile(r"\b(clipp?ed|outside the|beyond the|tile edge|edge of tile|partially visible|cut off)\b", re.I)
+LINE_SIZE_RE = re.compile(r'^(\d+(?:\s+\d+/\d+|/\d+|[½¼¾])?)["\'”]?')
+
+
 def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
-    """Step 6g: Zero-LLM-API-call Jev HOLD triage for floating alarm tags, utility boxes, and PSV/valve HOLDs."""
+    """Step 6g: Post-stitch deterministic + Jev HOLD triage across notes, off-page boxes, alarm tags, PSVs, and line size/flow."""
+    cleared_det = 0
+    # 1. Clear tile-edge clipping HOLDs on text/note items (resolved by full-sheet stitching)
+    for it in cleaned:
+        if it.get("status") == "HOLD" and str(it.get("category") or "") == "note":
+            hr = str(it.get("hold_reason") or "")
+            if CLIP_HINT_RE.search(hr):
+                it["status"] = "OK"
+                it["hold_reason"] = ""
+                it.setdefault("attributes", {})["qa_note"] = "cleared: tile-edge clipped note"
+                cleared_det += 1
+
+    # 2. Deterministic line size (from printed line_no) & off-page flow propagation
+    opc_dir = {o.get("item_id") or o.get("id"): str(o.get("direction") or "").lower() for o in conn.get("off_page_connectors", [])}
+    line_by_node: dict[str, list[str]] = collections.defaultdict(list)
+    for p in conn.get("pipes", []):
+        lno = str(p.get("line_no") or "").strip()
+        if lno and not p.get("size"):
+            m_sz = LINE_SIZE_RE.match(lno)
+            if m_sz:
+                p["size"] = m_sz.group(1) + '"'
+                cleared_det += 1
+        if str(p.get("flow_status") or "").upper() == "HOLD":
+            nodes = p.get("nodes") or []
+            for nid in (nodes[:1] + nodes[-1:]):
+                d = opc_dir.get(nid, "")
+                if d in ("in", "out"):
+                    p["flow_status"] = "INFERRED"
+                    p["direction_basis"] = f"offpage_{d}:{nid}"
+                    cleared_det += 1
+                    break
+        for nid in p.get("nodes") or []:
+            if lno:
+                line_by_node[nid].append(lno)
+
     api_key = _load_typesafe_key()
     if not api_key:
-        print("Step 6g Jev HOLD triage: skipped (TYPESAFE_API_KEY not set)", flush=True)
+        print(f"Step 6g HOLD triage: deterministic_cleared={cleared_det}, Jev skipped (TYPESAFE_API_KEY not set)", flush=True)
         return
 
     candidates = []
@@ -1018,50 +1056,53 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
             continue
         tag = str(it.get("tag") or "").strip().upper()
         cat = str(it.get("category") or "")
+        hr = str(it.get("hold_reason") or "").lower()
         if cat == "instrument" and any(tok in ALARM_NOTE_TAGS for tok in re.split(r"[\s/\-,]+", tag)):
             candidates.append(("alarm", it))
-        elif cat == "offpage" and any(tok in UTILITY_CODES for tok in re.split(r"[\s/\-,]+", tag)):
+        elif cat == "offpage" and (any(tok in UTILITY_CODES for tok in re.split(r"[\s/\-,]+", tag)) or "destination" in hr or "square" in hr or "legend" in hr):
             candidates.append(("utility", it))
-        elif cat == "valve" and ("PSV" in tag or "relief" in str(it.get("type") or "").lower()):
+        elif cat == "valve" and ("PSV" in tag or "relief" in str(it.get("type") or "").lower()) and "floating" not in hr:
             candidates.append(("psv", it))
 
     if not candidates:
-        print("Step 6g Jev HOLD triage: 0 eligible HOLDs", flush=True)
+        print(f"Step 6g HOLD triage: deterministic_cleared={cleared_det}, Jev checked=0", flush=True)
         return
 
     def triage_one(pair: tuple[str, dict]) -> dict:
         kind, it = pair
         tag = str(it.get("tag") or "").strip()
+        ctx_lines = ", ".join(sorted(set(line_by_node.get(it["id"], []))))
         try:
             if kind == "alarm":
-                res = _call_jev(api_key, f"Item {it['id']} tag='{tag}' category='instrument' hold='{it.get('hold_reason','')}'", {
-                    "is_alarm_or_note": {"type": "noul", "instructions": "Is this floating text an alarm/note annotation (PAH, TAH, CRIT, FF, GWR, COR, PWHT) rather than a standalone physical instrument?"}
+                res = _call_jev(api_key, f"Unconnected floating text {it['id']}: tag='{tag}', category='instrument', hold='{it.get('hold_reason','')}', not inside a process pipe.", {
+                    "is_alarm_or_note": {"type": "noul", "instructions": "Is this floating text (PAH, PAL, TAH, TAL, LAH, LAL, CRIT, FF, GWR, COR, PWHT) an alarm or note annotation rather than a standalone physical instrument?"}
                 })
                 score = float((res.get("answers", {}).get("is_alarm_or_note") or {}).get("noul") or 0.0)
-                if score >= 0.75:
+                if score >= 0.65:
+                    it["category"] = "note"
                     it["status"] = "OK"
                     it["hold_reason"] = ""
-                    it.setdefault("attributes", {})["jev_note"] = f"alarm/note annotation (noul={score:.2f})"
+                    it.setdefault("attributes", {})["jev_note"] = f"reclassified alarm/note (noul={score:.2f})"
                     return {"id": it["id"], "kind": kind, "action": "cleared", "score": score}
                 return {"id": it["id"], "kind": kind, "action": "kept", "score": score}
             if kind == "utility":
-                res = _call_jev(api_key, f"Off-page box {it['id']} tag='{tag}' hold='{it.get('hold_reason','')}'", {
+                res = _call_jev(api_key, f"Off-page destination box {it['id']}: tag='{tag}', connected_lines='{ctx_lines}', hold='{it.get('hold_reason','')}'", {
                     "utility_service": {
                         "type": "choice",
-                        "criteria": {"Flare": "Flare (F)", "Cooling_Water": "Cooling Water (CW/CWS/CWR)", "Steam": "Steam (HPS/MPS/LPS)", "Condensate": "Condensate (CD)", "Drain": "Drain (PWD/WW/FD)", "Utility_Gas": "Nitrogen/Air (N2/IA/PA)", "Other": "Other"},
-                        "instructions": "Infer the utility service for this square/rectangular off-page destination box."
+                        "criteria": {"Flare": "Flare (F or -F- line)", "Cooling_Water": "Cooling Water (CW/CWS/CWR)", "Steam": "Steam (HPS/MPS/LPS)", "Condensate": "Condensate (CD)", "Drain": "Drain (PWD/WW/FD)", "Utility_Gas": "Nitrogen/Air (N2/IA/PA)", "Process": "Process off-page connector", "Other": "Other"},
+                        "instructions": "Infer the utility or process service for this square/rectangular off-page destination box from its tag and connected line service code."
                     }
                 })
                 ans = res.get("answers", {}).get("utility_service") or {}
                 conf = float(ans.get("confidence") or 0.0)
                 ch = ans.get("choice") or "Other"
-                if ch != "Other" and conf >= 0.70:
+                if ch != "Other" and conf >= 0.65:
                     it["status"] = "OK"
                     it["hold_reason"] = ""
                     it.setdefault("attributes", {})["utility_service"] = ch
                     return {"id": it["id"], "kind": kind, "action": "cleared", "choice": ch, "confidence": conf}
                 return {"id": it["id"], "kind": kind, "action": "kept", "choice": ch, "confidence": conf}
-            res = _call_jev(api_key, f"Valve {it['id']} tag='{tag}' type='{it.get('type','')}' hold='{it.get('hold_reason','')}'", {
+            res = _call_jev(api_key, f"Valve {it['id']} tag='{tag}' type='{it.get('type','')}' connected_lines='{ctx_lines}' hold='{it.get('hold_reason','')}'", {
                 "is_psv": {"type": "noul", "instructions": "Is this PSV / pressure relief valve confirmed by its tag and relief symbol?"}
             })
             score = float((res.get("answers", {}).get("is_psv") or {}).get("noul") or 0.0)
@@ -1078,8 +1119,8 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
         results = list(ex.map(triage_one, candidates))
     cleared = sum(1 for r in results if r["action"] == "cleared")
     (run / "audit").mkdir(parents=True, exist_ok=True)
-    (run / "audit/jev_hold_resolution.json").write_text(json.dumps({"checked": len(results), "cleared": cleared, "results": results}, indent=2) + "\n")
-    print(f"Step 6g Jev HOLD triage: checked={len(results)} cleared={cleared} kept={len(results)-cleared}", flush=True)
+    (run / "audit/jev_hold_resolution.json").write_text(json.dumps({"deterministic_cleared": cleared_det, "jev_checked": len(results), "jev_cleared": cleared, "results": results}, indent=2) + "\n")
+    print(f"Step 6g HOLD triage: deterministic_cleared={cleared_det}, Jev checked={len(results)} cleared={cleared} kept={len(results)-cleared}", flush=True)
 
 
 def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:

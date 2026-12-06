@@ -49,7 +49,7 @@
     "scripts/check/integrity.py": "cdefaa034778e00a871b6dba62d0444fed88ecace56b477535a0998dc9d1ffe7",
     "scripts/check/rule7.py": "df7207fdacb35338307c5beafcc86ec37294833b2fd05014fe2c750408f04100",
     "scripts/check/thick.py": "526983f6c1bb6ca1353bdacfc2f4b52398670104b39c3cc6b25fdfab7a9fa95f",
-    "scripts/clean_and_finalize.py": "b9b87fdf7dc61d058cf7be1d92539237cb3b92a9798ff4f3a8ba03f2b358e153",
+    "scripts/clean_and_finalize.py": "b492997c1d53282b7ce148bf9ff89613958f846426588871dfcf1ba09e2546c5",
     "scripts/connectivity.py": "89efc4f485dcae00aa4e4a1603529be4f6e0b85afa31cf0a5c3aae6c745442ff",
     "scripts/kg_export.py": "c14af20772a5346b4e04f17887dc78eef1ef7cae17582a9c1e5e90c329658ce1",
     "scripts/lineno_overlay.py": "7b0fd08870c16e2855100713d9b3438f02f5a211e77c6038aa09bae2d28c9449",
