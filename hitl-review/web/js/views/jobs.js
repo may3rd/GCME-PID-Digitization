@@ -6,7 +6,7 @@ import {app} from '../store.js';
 import {api, send, stream} from '../api.js';
 import {confirmBox, dialog, invalid} from '../ui/modal.js';
 import {toast} from '../ui/toast.js';
-import {aiSettings, canAi, newDigitization} from './ai.js';
+import {aiSettings, aiUsable, canAi, newDigitization} from './ai.js';
 import {LISTS} from '../lib/rules.js';
 
 let ctx, root, jobs = [], q = '', stopPulse = () => {};
@@ -18,15 +18,19 @@ export default {
     root = document.createElement('div'); root.className = 'page'; c.main.append(root);
     root.innerHTML = `<div class="page-in"><div class="page-h"><div class="grow"><h1>${esc(t('jobs.title'))}</h1><p>${esc(t('jobs.sub'))}</p></div>
       <div class="searchbox" style="width:260px">${icon('search')}<input class="input" id="jq" type="search" placeholder="${esc(t('jobs.search'))}"></div>
-      ${canAi() ? `<button class="btn" data-act="aisettings">⚙ ${esc(t('ai.settings'))}</button><button class="btn" data-act="newai">${icon('play')}${esc(t('ai.new'))}</button>` : ''}
+      ${canAi() ? `<button class="btn" id="ai-set-btn" data-act="aisettings">⚙ ${esc(t('ai.settings'))}</button><button class="btn" data-act="newai">${icon('play')}${esc(t('ai.new'))}</button>` : ''}
       ${admin() ? `<button class="btn primary" data-act="load">${icon('folder')}${esc(t('jobs.load'))}</button>` : ''}</div>
       <div id="jhero"></div><section class="jfind" id="jfind" hidden aria-live="polite"></section><section class="pulse" id="jpulse" hidden aria-label="${esc(t('pu.title'))}"></section><div class="jobs-grid" id="jgrid">${'<div class="skel" style="height:190px;border-radius:12px"></div>'.repeat(3)}</div></div>`;
     let fq = 0; $('#jq').oninput = e => { q = e.target.value.toLowerCase(); draw(); clearTimeout(fq); fq = setTimeout(find, 220); };
+    const syncAiBtn = async () => {
+      const b = $('#ai-set-btn'); if (!b) return;
+      try { b.classList.toggle('ok', aiUsable(await api('ai/settings'))); } catch (e) {}
+    };
     delegate(root, {
       mine: n => { ls.set('qf', {...ls.get('qf', {}), mode: 'holds', mine: true, sheet: '', cat: '', kind: '', group: '', status: 'todo', q: ''}); c.go(`#/job/${enc(n)}/review`); },
       open: n => c.go(jobs.find(j => j.name === n)?.pending ? `#/run/${enc(n)}` : `#/job/${enc(n)}/review`),
-      aisettings: () => aiSettings(),
-      newai: () => newDigitization(c.go),
+      aisettings: async () => { await aiSettings(); syncAiBtn(); },
+      newai: async () => { await newDigitization(c.go); syncAiBtn(); },
       wb: n => c.go(`#/job/${enc(n)}/${jobs.find(j => j.name === n)?.writable ? 'writeback' : 'results'}`),
       runs: n => c.go(`#/run/${enc(n)}`),
       more: (n, b) => menu(b, [{text: t('jobs.openDash'), icon: 'grid', act: () => c.go(`#/job/${enc(n)}/dashboard`)},
@@ -34,7 +38,7 @@ export default {
         ...(admin() ? [{text: t('jobs.render'), icon: 'layers', act: () => render(n)}, {text: t('jobs.forget'), icon: 'x', act: () => forget(n)}] : [])]),
       load,
     });
-    refresh().then(pulse); const pt = setInterval(pulse, 30000); stopPulse = () => clearInterval(pt);
+    refresh().then(pulse); syncAiBtn(); const pt = setInterval(pulse, 30000); stopPulse = () => clearInterval(pt);
   },
   unmount() { stopPulse(); root?.remove(); },
 };

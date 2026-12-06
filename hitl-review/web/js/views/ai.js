@@ -59,16 +59,16 @@ export async function aiSettings() {
     }});
   return ok ? s : null;
 }
+export const aiUsable = x => {
+  if (!x) return false;
+  if (x.provider === 'mock') return true;
+  const p = (x.providers || []).find(q => q.id === x.provider);
+  return Boolean(p && p.ready && (p.needs_key === false || x.hasKey));
+};
 async function ready() {   // settings ready to run (API key for API providers, or installed CLI harness)
   let s = await api('ai/settings');
-  const usable = x => {
-    if (!x) return false;
-    if (x.provider === 'mock') return true;
-    const p = (x.providers || []).find(q => q.id === x.provider);
-    return Boolean(p && p.ready && (p.needs_key === false || x.hasKey));
-  };
-  if (!usable(s)) s = await aiSettings();
-  return usable(s) ? s : null;
+  if (!aiUsable(s)) s = await aiSettings();
+  return aiUsable(s) ? s : null;
 }
 const limitsHtml = s => `<div class="row"><label class="field grow"><span>${esc(t('ai.maxTurns'))}</span><input class="input" id="ai-turns" type="number" min="1" max="5000" value="400"></label>
     <label class="field grow"><span>${esc(t('ai.maxTokens'))}</span><input class="input" id="ai-tokens" type="number" min="1" max="500" value="20"></label></div>
