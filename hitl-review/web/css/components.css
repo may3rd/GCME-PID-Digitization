@@ -43,6 +43,8 @@
 .chip.st-reject { color: var(--st-reject); background: var(--st-reject-soft); }
 .chip.st-corrected { color: var(--st-corr); background: var(--st-corr-soft); }
 .chip.accent { color: var(--accent); background: var(--accent-soft); }
+.btn.ok { background: var(--st-done); color: #fff; border-color: var(--st-done); }
+.btn.ok:hover { filter: brightness(1.06); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex: none; }
 .dot.st-open { background: var(--st-open); } .dot.st-defer { background: var(--st-defer); }
 .dot.st-accept, .dot.st-infer, .dot.st-ok { background: var(--st-done); } .dot.st-reject { background: var(--st-reject); }

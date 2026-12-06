@@ -40,18 +40,22 @@ export async function aiSettings() {
     actions: [{label: t('common.cancel'), value: null}, {label: t('common.save'), value: true, kind: 'primary'}],
     validate: async (_, m) => { try { await save(m); return true; } catch (e) { m.querySelector('#ai-msg').textContent = e.message; return false; } },
     onOpen: m => {
+      const testBtn = m.querySelector('#ai-test');
+      const resetTest = () => testBtn.classList.remove('ok');
       syncKeyField(m, s.provider, s.hasKey);
       m.querySelector('#ai-prov').onchange = e => {   // another provider: its own key and model
         m.querySelector('#ai-model').value = provOf(e.target.value)?.default_model || '';
-        m.querySelector('#ai-models').innerHTML = ''; syncKeyField(m, e.target.value, false);
+        m.querySelector('#ai-models').innerHTML = ''; syncKeyField(m, e.target.value, false); resetTest();
       };
+      m.querySelector('#ai-key').oninput = resetTest;
+      m.querySelector('#ai-model').oninput = resetTest;
       const msg = m.querySelector('#ai-msg'), run = async (b, fn) => { b.disabled = true; msg.textContent = '…'; try { msg.textContent = await fn(); } catch (e) { msg.textContent = e.message; } b.disabled = false; };
       m.querySelector('#ai-list').onclick = e => run(e.currentTarget, async () => {
         await save(m); const ids = await api('ai/models');
         m.querySelector('#ai-models').innerHTML = ids.map(i => `<option value="${esc(i)}">`).join(''); return t('ai.modelsN', {n: ids.length});
       });
-      m.querySelector('#ai-test').onclick = e => run(e.currentTarget, async () => { await save(m); const r = await api('ai/test', {}); return t('ai.testOk', {r: r.reply || 'OK'}); });
-      m.querySelector('#ai-forget').onclick = e => run(e.currentTarget, async () => { s = await api('ai/settings', {key: ''}); m.querySelector('#ai-key').placeholder = t('ai.keyNone'); return t('ai.forgot'); });
+      testBtn.onclick = e => run(e.currentTarget, async () => { resetTest(); await save(m); const r = await api('ai/test', {}); testBtn.classList.add('ok'); return t('ai.testOk', {r: r.reply || 'OK'}); });
+      m.querySelector('#ai-forget').onclick = e => run(e.currentTarget, async () => { s = await api('ai/settings', {key: ''}); m.querySelector('#ai-key').placeholder = t('ai.keyNone'); resetTest(); return t('ai.forgot'); });
     }});
   return ok ? s : null;
 }
