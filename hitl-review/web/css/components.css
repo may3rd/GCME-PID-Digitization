@@ -154,6 +154,7 @@
 .bar .b-done { background: var(--st-done); } .bar .b-defer { background: var(--st-defer); }
 .bar .b-reject { background: var(--st-reject); } .bar .b-open { background: var(--st-open); opacity: .35; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--accent); animation: spin .8s linear infinite; flex: none; }
+.spinner.sm { width: 12px; height: 12px; border-width: 2px; border-color: color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; display: inline-block; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* hover card */

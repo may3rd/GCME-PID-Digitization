@@ -239,7 +239,10 @@ body { display: grid; grid-template-rows: var(--bar-h) 1fr; grid-template-column
 /* AI run page */
 .banner.warn { background: color-mix(in srgb, var(--st-defer) 12%, transparent); border-color: color-mix(in srgb, var(--st-defer) 40%, transparent); }
 .kpi .k-v.sm { font-size: var(--fs-4); overflow-wrap: anywhere; }
-.runlog { max-height: 62vh; overflow: auto; font: var(--fs-1)/1.6 var(--mono); border-top: 1px solid var(--border); }
+.run-page { height: calc(100vh - var(--bar-h, 52px)); display: flex; flex-direction: column; overflow: hidden; }
+.run-page .page-in { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.run-page .run-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.runlog { flex: 1; min-height: 220px; overflow: auto; font: var(--fs-1)/1.6 var(--mono); border-top: 1px solid var(--border); }
 .runlog .rl { display: grid; grid-template-columns: 64px 150px minmax(0, 1fr); gap: var(--s-3); padding: var(--s-1) var(--s-4); border-bottom: 1px solid var(--border); }
 .runlog .rl-t, .runlog .rl-a { color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .runlog .rl-x { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9.6em; overflow: hidden; }

@@ -132,11 +132,11 @@ const ST = {running: 'st-open', done: 'st-accept', failed: 'st-reject', refused:
 export default {
   mount(c) {
     ctx = c; name = c.route.arg;
-    root = document.createElement('div'); root.className = 'page'; c.main.append(root);
+    root = document.createElement('div'); root.className = 'page run-page'; c.main.append(root);
     root.innerHTML = `<div class="page-in"><div class="page-h"><div class="grow"><span class="eyebrow">${esc(t('ai.run'))}</span><h1>${esc(name)}</h1></div>
         <select class="select" id="ar-pick" style="width:auto" aria-label="${esc(t('ai.history'))}" hidden></select><span id="ar-acts" class="row"></span></div>
       <div class="kpis" id="ar-k"></div><p class="small" id="ar-err"></p>
-      <section class="card"><div class="card-h"><h4>${esc(t('ai.log'))}</h4><span class="spacer"></span><span class="small muted" id="ar-n"></span></div><div class="runlog" id="ar-log" tabindex="0"></div></section></div>`;
+      <section class="card run-card"><div class="card-h"><h4>${esc(t('ai.log'))}</h4><span class="spacer"></span><span class="small muted" id="ar-n"></span></div><div class="runlog" id="ar-log" tabindex="0"></div></section></div>`;
     delegate(root, {start, cancel, review: () => c.go(`#/job/${enc(name)}/review`), jobs: () => c.go('#/jobs')});
     $('#ar-pick').onchange = e => show(e.target.value);
     es = stream(name, live);
@@ -163,7 +163,7 @@ async function show(id) {
 }
 function head() {
   const r = cur, live = r?.status === 'running';
-  $('#ar-k').innerHTML = !r ? '' : [['ai.k.status', `<span class="chip ${ST[r.status] || ''}${live ? ' running' : ''}">${live ? '<span class="dot-run" aria-hidden="true"></span>' : ''}${esc(t('ai.st.' + r.status))}</span>`], ['ai.k.phase', esc(r.phase || '—')],
+  $('#ar-k').innerHTML = !r ? '' : [['ai.k.status', `<span class="chip ${ST[r.status] || ''}${live ? ' running' : ''}">${live ? '<span class="spinner sm" aria-hidden="true"></span>' : ''}${esc(t('ai.st.' + r.status))}</span>`], ['ai.k.phase', esc(r.phase || '—')],
     ['ai.k.turns', `${num(r.usage.turns)} / ${num(r.limits.max_turns)}`], ['ai.k.tokens', `${num(r.usage.in + r.usage.out)}`], ['ai.k.model', esc(r.model || r.provider)]]
     .map(([k, v]) => `<div class="kpi"><span class="k-l">${esc(t(k))}</span><span class="k-v sm">${v}</span></div>`).join('');
   $('#ar-err').textContent = r ? [r.error, r.status !== 'running' && r.started ? t('ai.by', {who: r.name, when: ago(r.started)}) : ''].filter(Boolean).join(' · ') : '';

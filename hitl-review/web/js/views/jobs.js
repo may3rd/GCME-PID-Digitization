@@ -84,7 +84,7 @@ function draw() {
   hero();
   const list = jobs.filter(j => !q || `${j.name} ${j.dwg || ''} ${j.title || ''}`.toLowerCase().includes(q));
   $('#jgrid').innerHTML = list.map((j, i) => {
-    const ai = j.ai && (j.ai.status === 'running' || j.pending) ? `<button class="chip click ${j.ai.status === 'running' ? 'st-open running' : 'st-defer'}" data-act="runs" data-arg="${esc(j.name)}">${j.ai.status === 'running' ? '<span class="dot-run" aria-hidden="true"></span>' : ''}${esc(t('ai.card', {s: t('ai.st.' + j.ai.status), p: j.ai.phase || '…'}))}</button>` : '';
+    const ai = j.ai && (j.ai.status === 'running' || j.pending) ? `<button class="chip click ${j.ai.status === 'running' ? 'st-open running' : 'st-defer'}" data-act="runs" data-arg="${esc(j.name)}">${j.ai.status === 'running' ? '<span class="spinner sm" aria-hidden="true"></span>' : ''}${esc(t('ai.card', {s: t('ai.st.' + j.ai.status), p: j.ai.phase || '…'}))}</button>` : '';
     if (j.pending) return `<div class="job-card" role="button" tabindex="0" data-act="open" data-arg="${esc(j.name)}" style="animation:fade-up var(--dur-3) var(--ease) ${i * 40}ms backwards">
       <div class="stack" style="gap:4px;min-width:0"><span class="eyebrow">${esc(t('ai.pending'))}</span><h4>${esc(j.name)}</h4></div>
       <div class="jc-title">${esc(j.files.join(', ') || t('ai.noFiles'))}</div><div class="row small">${ai || `<span class="chip">${esc(t('ai.notStarted'))}</span>`}</div></div>`;
