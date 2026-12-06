@@ -26,8 +26,14 @@ PHASE_HINTS = (
 )
 
 
-def _scrub(text, key):
-    return text.replace(key, "[key]") if key and text else text
+def _scrub(text, key, extra_key=""):
+    if not text:
+        return text
+    if key:
+        text = text.replace(key, "[key]")
+    if extra_key:
+        text = text.replace(extra_key, "[key]")
+    return text
 
 
 def find_drawings(job_dir):
@@ -62,6 +68,8 @@ def build_command(cfg, skill_dir, job_dir, src_file, drawings=None):
     model = (cfg.get("model") or "").strip()
     thinking = cfg.get("thinking") or "medium"
     env = {"PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"}
+    if cfg.get("typesafe_key"):
+        env["TYPESAFE_API_KEY"] = cfg["typesafe_key"]
 
     if meta["mode"] == "pipeline":
         script = os.path.join(skill_dir, "scripts", "run_terra_pipeline.py")
@@ -111,13 +119,13 @@ def _detect_phase(line):
 USAGE_RE = re.compile(r"^\[USAGE\]\s+in=(\d+)\s+out=(\d+)")
 
 
-def _stream_process(proc, ctx, key):
+def _stream_process(proc, ctx, key, extra_key=""):
     tail = []
 
     def reader():
         assert proc.stdout is not None
         for raw in proc.stdout:
-            line = _scrub(raw.rstrip("\r\n"), key)
+            line = _scrub(raw.rstrip("\r\n"), key, extra_key)
             if not line:
                 continue
             um = USAGE_RE.match(line)
@@ -180,6 +188,7 @@ def run_skill(ctx, cfg, skill_dir):
 
     ctx.on_phase("render")
     key = cfg.get("key") or ""
+    ts_key = cfg.get("typesafe_key") or ""
     src = drawings[0]
     if len(drawings) > 1 and meta["mode"] == "pipeline":
         ctx.log("say", agent="server", text=f"Note: {len(drawings)} drawings in input/; running pipeline on {os.path.basename(src)}.")
@@ -208,13 +217,13 @@ def run_skill(ctx, cfg, skill_dir):
         except OSError:
             pass
 
-    rc, tail, cancelled = _stream_process(proc, ctx, key)
+    rc, tail, cancelled = _stream_process(proc, ctx, key, ts_key)
     if cancelled:
         return "cancelled", "Cancelled by reviewer."
 
     metrics = _collect_metrics(ctx.job, ctx)
     if rc != 0:
-        err = _scrub(tail[-1] if tail else f"exit code {rc}", key)
+        err = _scrub(tail[-1] if tail else f"exit code {rc}", key, ts_key)
         raise RuntimeError(f"{meta['label']} exited with code {rc}: {err}")
 
     cm = os.path.join(ctx.job, "deliver", "connectivity_model.json")

@@ -7,10 +7,12 @@ KnowledgeGraph HTML using assets/knowledge-graph-template.html."""
 from __future__ import annotations
 
 import collections
+import concurrent.futures
 import csv
 import hashlib
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -972,6 +974,114 @@ def assign_line_numbers_and_flow(cleaned: list[dict], kept_pipes: list[dict], co
     return assigned_ln, propagated_flow
 
 
+ALARM_NOTE_TAGS = {"PAH", "PAL", "TAH", "TAL", "LAH", "LAL", "FAH", "FAL", "CRIT", "FF", "GWR", "COR", "PWHT", "LO", "LC"}
+UTILITY_CODES = {"F", "CW", "CWS", "CWR", "MPS", "HPS", "LPS", "CD", "PWD", "WW", "FD", "N2", "IA", "PA"}
+
+
+def _load_typesafe_key() -> str:
+    val = os.environ.get("TYPESAFE_API_KEY", "").strip()
+    if val:
+        return val
+    env_file = Path.home() / ".env"
+    if env_file.is_file():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith("TYPESAFE_API_KEY="):
+                return line.split("=", 1)[1].strip().strip("'\"")
+    return ""
+
+
+def _call_jev(api_key: str, state: str, questions: dict) -> dict:
+    import urllib.request
+    payload = {"model": "jev-latest", "state": state, "questions": questions}
+    req = urllib.request.Request(
+        "https://api.typesafe.ai/v1/systemone",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        res = json.loads(resp.read().decode("utf-8"))
+    u = res.get("usage") or {}
+    print(f"[USAGE] in={int(u.get('input_tokens') or 0)} out={int(u.get('output_tokens') or 0)}", flush=True)
+    return res
+
+
+def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
+    """Step 6g: Zero-LLM-API-call Jev HOLD triage for floating alarm tags, utility boxes, and PSV/valve HOLDs."""
+    api_key = _load_typesafe_key()
+    if not api_key:
+        print("Step 6g Jev HOLD triage: skipped (TYPESAFE_API_KEY not set)", flush=True)
+        return
+
+    candidates = []
+    for it in cleaned:
+        if it.get("status") != "HOLD":
+            continue
+        tag = str(it.get("tag") or "").strip().upper()
+        cat = str(it.get("category") or "")
+        if cat == "instrument" and any(tok in ALARM_NOTE_TAGS for tok in re.split(r"[\s/\-,]+", tag)):
+            candidates.append(("alarm", it))
+        elif cat == "offpage" and any(tok in UTILITY_CODES for tok in re.split(r"[\s/\-,]+", tag)):
+            candidates.append(("utility", it))
+        elif cat == "valve" and ("PSV" in tag or "relief" in str(it.get("type") or "").lower()):
+            candidates.append(("psv", it))
+
+    if not candidates:
+        print("Step 6g Jev HOLD triage: 0 eligible HOLDs", flush=True)
+        return
+
+    def triage_one(pair: tuple[str, dict]) -> dict:
+        kind, it = pair
+        tag = str(it.get("tag") or "").strip()
+        try:
+            if kind == "alarm":
+                res = _call_jev(api_key, f"Item {it['id']} tag='{tag}' category='instrument' hold='{it.get('hold_reason','')}'", {
+                    "is_alarm_or_note": {"type": "noul", "instructions": "Is this floating text an alarm/note annotation (PAH, TAH, CRIT, FF, GWR, COR, PWHT) rather than a standalone physical instrument?"}
+                })
+                score = float((res.get("answers", {}).get("is_alarm_or_note") or {}).get("noul") or 0.0)
+                if score >= 0.75:
+                    it["status"] = "OK"
+                    it["hold_reason"] = ""
+                    it.setdefault("attributes", {})["jev_note"] = f"alarm/note annotation (noul={score:.2f})"
+                    return {"id": it["id"], "kind": kind, "action": "cleared", "score": score}
+                return {"id": it["id"], "kind": kind, "action": "kept", "score": score}
+            if kind == "utility":
+                res = _call_jev(api_key, f"Off-page box {it['id']} tag='{tag}' hold='{it.get('hold_reason','')}'", {
+                    "utility_service": {
+                        "type": "choice",
+                        "criteria": {"Flare": "Flare (F)", "Cooling_Water": "Cooling Water (CW/CWS/CWR)", "Steam": "Steam (HPS/MPS/LPS)", "Condensate": "Condensate (CD)", "Drain": "Drain (PWD/WW/FD)", "Utility_Gas": "Nitrogen/Air (N2/IA/PA)", "Other": "Other"},
+                        "instructions": "Infer the utility service for this square/rectangular off-page destination box."
+                    }
+                })
+                ans = res.get("answers", {}).get("utility_service") or {}
+                conf = float(ans.get("confidence") or 0.0)
+                ch = ans.get("choice") or "Other"
+                if ch != "Other" and conf >= 0.70:
+                    it["status"] = "OK"
+                    it["hold_reason"] = ""
+                    it.setdefault("attributes", {})["utility_service"] = ch
+                    return {"id": it["id"], "kind": kind, "action": "cleared", "choice": ch, "confidence": conf}
+                return {"id": it["id"], "kind": kind, "action": "kept", "choice": ch, "confidence": conf}
+            res = _call_jev(api_key, f"Valve {it['id']} tag='{tag}' type='{it.get('type','')}' hold='{it.get('hold_reason','')}'", {
+                "is_psv": {"type": "noul", "instructions": "Is this PSV / pressure relief valve confirmed by its tag and relief symbol?"}
+            })
+            score = float((res.get("answers", {}).get("is_psv") or {}).get("noul") or 0.0)
+            if score >= 0.75:
+                it["type"] = "safety relief valve"
+                it["status"] = "OK"
+                it["hold_reason"] = ""
+                return {"id": it["id"], "kind": kind, "action": "cleared", "score": score}
+            return {"id": it["id"], "kind": kind, "action": "kept", "score": score}
+        except Exception as e:
+            return {"id": it["id"], "kind": kind, "action": "error", "error": str(e)[:200]}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        results = list(ex.map(triage_one, candidates))
+    cleared = sum(1 for r in results if r["action"] == "cleared")
+    (run / "audit").mkdir(parents=True, exist_ok=True)
+    (run / "audit/jev_hold_resolution.json").write_text(json.dumps({"checked": len(results), "cleared": cleared, "results": results}, indent=2) + "\n")
+    print(f"Step 6g Jev HOLD triage: checked={len(results)} cleared={cleared} kept={len(results)-cleared}", flush=True)
+
+
 def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
     bundle = scripts.parent
     items = json.loads((run / "symbols/items.json").read_text())
@@ -1240,6 +1350,9 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
     conn["signals"] = signals
 
     # Save cleaned items & connections & process line list (bypass lines retained, non-pipe tubes excluded)
+    # 3b. Step 6g: Jev zero-LLM-API-call HOLD triage (when TYPESAFE_API_KEY is available)
+    resolve_holds_with_jev(run, cleaned, conn)
+
     (run / "symbols/items.json").write_text(json.dumps(cleaned, indent=2) + "\n")
     with (run / "symbols/items.csv").open("w", newline="") as f:
         w = csv.writer(f)

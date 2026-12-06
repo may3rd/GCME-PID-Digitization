@@ -560,6 +560,8 @@
  "ai.key": "API key",
  "ai.keySaved": "Key saved for this session (type to replace)",
  "ai.keyNone": "Paste the API key for this provider",
+ "ai.tsKey": "TypeSafe / Jev API key (optional, for HOLD triage)",
+ "ai.tsKeyNone": "Paste TYPESAFE_API_KEY (optional)",
  "ai.model": "Model",
  "ai.modelDefault": "Default for selected backend",
  "ai.listModels": "List models",

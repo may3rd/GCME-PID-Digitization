@@ -16,7 +16,8 @@ export async function aiSettings() {
   try { s = await api('ai/settings'); } catch (e) { toast(e.message, {kind: 'err'}); return null; }
   const read = m => {
     const key = m.querySelector('#ai-key').value.trim();
-    return {provider: m.querySelector('#ai-prov').value, model: m.querySelector('#ai-model').value.trim(), thinking: m.querySelector('#ai-think').value, ...(key ? {key} : {})};
+    const tsKey = m.querySelector('#ai-ts-key').value.trim();
+    return {provider: m.querySelector('#ai-prov').value, model: m.querySelector('#ai-model').value.trim(), thinking: m.querySelector('#ai-think').value, ...(key ? {key} : {}), ...(tsKey ? {typesafeKey: tsKey} : {})};
   };
   const provOf = id => s.providers.find(p => p.id === id);
   const syncKeyField = (m, id, hasKey) => {
@@ -25,12 +26,13 @@ export async function aiSettings() {
     keyRow.hidden = !needsKey; forget.hidden = !needsKey;
     keyIn.placeholder = t(hasKey ? 'ai.keySaved' : 'ai.keyNone');
   };
-  const save = async m => { s = await api('ai/settings', read(m)); m.querySelector('#ai-key').value = ''; syncKeyField(m, s.provider, s.hasKey); return s; };
+  const save = async m => { s = await api('ai/settings', read(m)); m.querySelector('#ai-key').value = ''; m.querySelector('#ai-ts-key').value = ''; m.querySelector('#ai-ts-key').placeholder = t(s.hasTypesafeKey ? 'ai.keySaved' : 'ai.tsKeyNone'); syncKeyField(m, s.provider, s.hasKey); return s; };
   const ok = await dialog({title: t('ai.settings'), text: t('ai.settingsText'),
     body: `${s.secure ? '' : `<div class="banner warn">${icon('warn')}<span>${esc(t('ai.insecure'))}</span></div>`}
       <label class="field"><span>${esc(t('ai.provider'))}</span><select class="select" id="ai-prov">${s.providers.map(p =>
         `<option value="${esc(p.id)}" ${p.id === s.provider ? 'selected' : ''} ${p.ready ? '' : 'disabled'}>${esc(p.label)}${p.ready ? '' : ' · ' + esc(t('ai.soon'))}</option>`).join('')}</select></label>
       <label class="field" id="ai-key-row"><span>${esc(t('ai.key'))}</span><input class="input" id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="${esc(t(s.hasKey ? 'ai.keySaved' : 'ai.keyNone'))}"></label>
+      <label class="field"><span>${esc(t('ai.tsKey'))}</span><input class="input" id="ai-ts-key" type="password" autocomplete="off" spellcheck="false" placeholder="${esc(t(s.hasTypesafeKey ? 'ai.keySaved' : 'ai.tsKeyNone'))}"></label>
       <label class="field"><span>${esc(t('ai.model'))}</span><div class="row"><input class="input" id="ai-model" list="ai-models" value="${esc(s.model)}" placeholder="${esc(t('ai.modelDefault'))}" spellcheck="false"><datalist id="ai-models"></datalist>
         <button class="btn" type="button" id="ai-list">${esc(t('ai.listModels'))}</button></div></label>
       <label class="field"><span>${esc(t('ai.thinking'))}</span><select class="select" id="ai-think">${s.thinkingModes.map(k => `<option value="${k}" ${k === s.thinking ? 'selected' : ''}>${esc(t('ai.think.' + k))}</option>`).join('')}</select></label>
@@ -55,7 +57,7 @@ export async function aiSettings() {
         m.querySelector('#ai-models').innerHTML = ids.map(i => `<option value="${esc(i)}">`).join(''); return t('ai.modelsN', {n: ids.length});
       });
       testBtn.onclick = e => run(e.currentTarget, async () => { resetTest(); await save(m); const r = await api('ai/test', {}); testBtn.classList.add('ok'); return t('ai.testOk', {r: r.reply || 'OK'}); });
-      m.querySelector('#ai-forget').onclick = e => run(e.currentTarget, async () => { s = await api('ai/settings', {key: ''}); m.querySelector('#ai-key').placeholder = t('ai.keyNone'); resetTest(); return t('ai.forgot'); });
+      m.querySelector('#ai-forget').onclick = e => run(e.currentTarget, async () => { s = await api('ai/settings', {key: '', typesafeKey: ''}); m.querySelector('#ai-key').placeholder = t('ai.keyNone'); m.querySelector('#ai-ts-key').placeholder = t('ai.tsKeyNone'); resetTest(); return t('ai.forgot'); });
     }});
   return ok ? s : null;
 }

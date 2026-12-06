@@ -39,9 +39,10 @@ class Run(threading.Thread):
             os.replace(tmp, os.path.join(self.dir, "run.json"))
 
     def scrub(self, v):
-        key = self.cfg.get("key")
         s = v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
-        s = s.replace(key, "[key]") if key else s
+        for k in (self.cfg.get("key"), self.cfg.get("typesafe_key")):
+            if k:
+                s = s.replace(k, "[key]")
         return s if len(s) <= 4000 else s[:4000] + f" [... {len(s) - 4000} more]"
 
     def log(self, kind, **k):
@@ -96,7 +97,8 @@ class Run(threading.Thread):
         except Exception as e:   # provider errors, bugs: the run fails, the server keeps going
             self.info["status"], self.info["error"] = "failed", self.scrub(f"{type(e).__name__}: {e}")
         finally:
-            self.cfg.pop("key", None)   # drop the key as soon as the run ends
+            self.cfg.pop("key", None)   # drop the keys as soon as the run ends
+            self.cfg.pop("typesafe_key", None)
             self.info["ended"] = _now()
             self.save()
             with _lock:
