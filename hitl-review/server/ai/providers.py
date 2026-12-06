@@ -1,87 +1,111 @@
-"""Model providers over plain HTTPS (urllib), one common shape.
+"""Model providers and CLI agent harnesses (stdlib only).
 
-Messages use the Anthropic block shape everywhere: text, image, tool_use {id, name, input},
-tool_result {tool_use_id, content, is_error}. chat() returns {"content": [blocks], "stop": str, "usage": {"in", "out"}}.
-Raw HTTP on purpose: the app is stdlib-only and must talk to several providers. The key lives in cfg["key"] and
-is only ever put in a request header.
+Supports:
+  - Direct pid-digitization API pipelines: OpenRouter, Anthropic, OpenAI, Google Gemini
+  - CLI harnesses: Codex CLI (pipeline), Claude Code CLI (harness), Antigravity CLI (harness)
+  - Scripted mock provider (for selfcheck.py when HITL_AI_MOCK is set)
 """
-import json, time, urllib.error, urllib.request
+import json, os, shutil, socket, subprocess, time, urllib.error, urllib.request
 
-PROVIDERS = [  # ready=False: adapter not built yet (plan phase 6)
-    {"id": "anthropic", "label": "Anthropic (Claude)", "ready": True, "default_model": "claude-opus-5-5"},
-    {"id": "openrouter", "label": "OpenRouter", "ready": True, "default_model": "openai/gpt-6.1-terra"},
-    {"id": "openai", "label": "OpenAI", "ready": False},
-    {"id": "gemini", "label": "Google Gemini", "ready": False},
-    {"id": "openai_compat", "label": "OpenAI-compatible URL", "ready": False},
+PROVIDERS = [
+    {"id": "openrouter",  "label": "OpenRouter API (pid-digitization)",    "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "openai/gpt-6.1-terra"},
+    {"id": "codex",       "label": "Codex CLI (pid-digitization)",         "mode": "pipeline", "needs_key": False, "ready": True,  "default_model": "", "cli": "codex"},
+    {"id": "anthropic",   "label": "Anthropic API (pid-digitization)",     "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "claude-opus-5-5"},
+    {"id": "openai",      "label": "OpenAI API (pid-digitization)",        "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "gpt-5.4"},
+    {"id": "gemini",      "label": "Google Gemini API (pid-digitization)", "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "gemini-2.5-pro"},
+    {"id": "claude_cli",  "label": "Claude Code CLI harness",              "mode": "harness",  "needs_key": False, "ready": True,  "default_model": "", "cli": "claude"},
+    {"id": "antigravity", "label": "Antigravity CLI harness",              "mode": "harness",  "needs_key": False, "ready": True,  "default_model": "", "cli": "agy"},
 ]
 THINKING = ("off", "low", "medium", "high")
 ANTHROPIC = "https://api.anthropic.com/v1/"
-VERSION = "2026-10-21"
 OPENROUTER = "https://openrouter.ai/api/v1/"
+RETRY = (429, 500, 502, 503, 504, 529)
 
 
-class ProviderError(RuntimeError):   # RuntimeError: the API layer reports it as a 400 with the message
-    def __init__(self, msg, code=0):
+class ProviderError(RuntimeError):
+    def __init__(self, msg, code=None):
         super().__init__(msg)
         self.code = code
 
 
+def provider_list():
+    """Return providers with live availability (`ready`) for CLI harnesses."""
+    out = []
+    for p in PROVIDERS:
+        item = dict(p)
+        if item.get("cli"):
+            item["ready"] = bool(shutil.which(item["cli"]))
+        out.append(item)
+    return out
+
+
+def get_provider(pid):
+    return next((p for p in provider_list() if p["id"] == pid), None)
+
+
 def _http(url, headers, body=None, timeout=600):
-    """One JSON request. Retries 429 / 5xx / network errors with backoff; other errors raise ProviderError."""
     data = None if body is None else json.dumps(body).encode("utf-8")
-    for attempt in range(5):
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", **headers}, method="POST" if body is not None else "GET")
+    for wait in (0, 2, 6, 15, 30):
+        if wait:
+            time.sleep(wait)
         try:
-            req = urllib.request.Request(url, data=data, headers={**headers, "content-type": "application/json"}, method="POST" if data else "GET")
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return json.loads(r.read())
+                return json.loads(r.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             raw = e.read().decode("utf-8", "replace")
+            if e.code in RETRY and wait < 30:
+                continue
             try:
-                msg = json.loads(raw).get("error", {}).get("message") or raw
-            except (ValueError, AttributeError):
+                msg = (json.loads(raw).get("error") or {}).get("message") or raw
+            except ValueError:
                 msg = raw
-            if e.code in (429, 500, 502, 503, 504, 529) and attempt < 4:
-                time.sleep(min(60, float(e.headers.get("retry-after") or 2 ** attempt * 2)))
+            raise ProviderError(f"Provider HTTP {e.code}: {msg[:400]}", e.code) from None
+        except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as e:
+            if wait < 30:
                 continue
-            raise ProviderError({401: "The API key was rejected.", 403: "The API key is not allowed to use this."}.get(e.code, f"{e.code}: {msg[:400]}"), e.code)
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-            if attempt < 4:
-                time.sleep(2 ** attempt * 2)
-                continue
-            raise ProviderError(f"Could not reach the provider: {e}")
+            raise ProviderError(f"Could not reach provider: {e}") from None
 
 
-def _anthropic_headers(cfg):
-    return {"x-api-key": cfg["key"], "anthropic-version": VERSION}
+# ---------- Anthropic ----------
+def _anth_headers(cfg):
+    return {"x-api-key": cfg["key"], "anthropic-version": "2023-06-01"}
+
+
+def _anth_thinking(cfg):
+    t, m = cfg.get("thinking") or "medium", cfg.get("model") or ""
+    if t == "off":
+        return {}
+    if any(x in m for x in ("4-6", "4-7", "5-5", "opus-4-6", "sonnet-4-6")):
+        return {"thinking": {"type": "adaptive"}, "output_config": {"effort": t}}
+    return {"thinking": {"type": "enabled", "budget_tokens": {"low": 2048, "medium": 6000, "high": 12000}[t]}}
 
 
 def _anthropic_chat(cfg, system, messages, tools, max_tokens):
-    body = {"model": cfg["model"], "max_tokens": max_tokens, "system": system, "messages": messages, **({"tools": tools} if tools else {}),
-            "cache_control": {"type": "ephemeral"},   # the agent loop resends a growing prefix: cache it
-            "thinking": {"type": "adaptive"},
-            # thinking cannot be switched off on current Claude models; "off" asks for the least effort instead
-            "output_config": {"effort": {"off": "low"}.get(cfg.get("thinking"), cfg.get("thinking") or "medium")}}
-    try:
-        r = _http(ANTHROPIC + "messages", _anthropic_headers(cfg), body)
-    except ProviderError as e:   # older models reject adaptive thinking / effort: send the plain request once
-        if e.code != 400 or not any(w in str(e) for w in ("thinking", "effort", "output_config")):
-            raise
-        body.pop("thinking")
-        body.pop("output_config")
-        r = _http(ANTHROPIC + "messages", _anthropic_headers(cfg), body)
-    u = r.get("usage", {})
-    return {"content": r.get("content", []), "stop": r.get("stop_reason"),
-            "usage": {"in": u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0), "out": u.get("output_tokens", 0)}}
+    body = {"model": cfg["model"], "max_tokens": max_tokens,
+            "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            "messages": messages, **_anth_thinking(cfg)}
+    if tools:
+        body["tools"] = tools
+    r = _http(ANTHROPIC + "messages", _anth_headers(cfg), body)
+    u = r.get("usage") or {}
+    return {"content": r.get("content") or [], "stop": r.get("stop_reason") or "end_turn",
+            "usage": {"in": u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0),
+                      "out": u.get("output_tokens", 0)}}
 
 
-# ---------- OpenRouter (OpenAI chat-completions shape)
+def _anthropic_models(cfg):
+    return [m["id"] for m in _http(ANTHROPIC + "models?limit=100", _anth_headers(cfg)).get("data", [])]
+
+
+# ---------- OpenRouter (OpenAI Chat Completions wire) ----------
 def _or_headers(cfg):
     return {"Authorization": "Bearer " + cfg["key"], "X-Title": "HITL-Review"}
 
 
 def _or_messages(system, messages):
-    """Common blocks -> chat-completions messages. Tool results become `tool` messages; images a tool returned follow in
-    one user message, because tool messages carry text only. An assistant turn is replayed exactly as the provider sent it
+    """Translate the internal Anthropic-shaped message history to OpenRouter's Chat Completions format.
+    Assistant turns that came from OpenRouter replay their verbatim response message
     (the `openai_message` block), so reasoning details stay attached to their tool calls."""
     out = [{"role": "system", "content": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]}]
     img = lambda b: {"type": "image_url", "image_url": {"url": "data:%s;base64,%s" % (b["source"]["media_type"], b["source"]["data"])}}
@@ -139,10 +163,43 @@ def _or_chat(cfg, system, messages, tools, max_tokens):
 
 
 def _or_models(cfg):
-    """Every model the key can list, unfiltered: the operator picks (a model without tools or image input fails at run time)."""
     return sorted(m["id"] for m in _http(OPENROUTER + "models", _or_headers(cfg)).get("data", []))
 
 
+# ---------- OpenAI / Gemini lightweight API pings & model lists ----------
+def _openai_chat(cfg, system, messages, tools, max_tokens):
+    body = {"model": cfg["model"], "messages": [{"role": "system", "content": system}, {"role": "user", "content": "ping"}]}
+    r = _http("https://api.openai.com/v1/chat/completions", {"Authorization": "Bearer " + cfg["key"]}, body)
+    ch = (r.get("choices") or [{}])[0]
+    msg = ch.get("message") or {}
+    u = r.get("usage") or {}
+    return {"content": [{"type": "text", "text": msg.get("content") or ""}], "stop": "end_turn",
+            "usage": {"in": u.get("prompt_tokens", 0), "out": u.get("completion_tokens", 0)}}
+
+
+def _openai_models(cfg):
+    r = _http("https://api.openai.com/v1/models", {"Authorization": "Bearer " + cfg["key"]})
+    return sorted(m["id"] for m in (r.get("data") or []) if any(k in m["id"] for k in ("gpt-", "o3", "o4", "codex")))
+
+
+def _gemini_chat(cfg, system, messages, tools, max_tokens):
+    m = (cfg["model"] or "gemini-2.5-pro").removeprefix("models/")
+    body = {"contents": [{"parts": [{"text": system + "\n\nping"}]}]}
+    r = _http(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={cfg['key']}", {}, body)
+    parts = (r.get("candidates") or [{}])[0].get("content", {}).get("parts") or []
+    txt = "\n".join(p.get("text", "") for p in parts if "text" in p)
+    u = r.get("usageMetadata") or {}
+    return {"content": [{"type": "text", "text": txt}], "stop": "end_turn",
+            "usage": {"in": u.get("promptTokenCount", 0), "out": u.get("candidatesTokenCount", 0)}}
+
+
+def _gemini_models(cfg):
+    r = _http(f"https://generativelanguage.googleapis.com/v1beta/models?key={cfg['key']}", {})
+    return sorted(m["name"].removeprefix("models/") for m in (r.get("models") or [])
+                  if "generateContent" in (m.get("supportedGenerationMethods") or []))
+
+
+# ---------- Scripted mock (tests) ----------
 def _mock_chat(cfg, system, messages, tools, max_tokens):
     """Scripted stand-in for tests: cfg["script"] is a list of content-block lists, used in order."""
     content = cfg["script"].pop(0) if cfg.get("script") else [{"type": "text", "text": "done"}]
@@ -155,17 +212,46 @@ def chat(cfg, system, messages, tools, max_tokens=16000):
         return _anthropic_chat(cfg, system, messages, tools, max_tokens)
     if p == "openrouter":
         return _or_chat(cfg, system, messages, tools, max_tokens)
+    if p == "openai":
+        return _openai_chat(cfg, system, messages, tools, max_tokens)
+    if p == "gemini":
+        return _gemini_chat(cfg, system, messages, tools, max_tokens)
     if p == "mock":
         return _mock_chat(cfg, system, messages, tools, max_tokens)
-    raise ProviderError(f"The {p} provider is not available yet.")
+    raise ValueError(f"Provider {p!r} is not available yet.")
+
+
+def test_connection(cfg):
+    """Verify either an API provider (ping) or a CLI harness (--version)."""
+    p = cfg.get("provider")
+    meta = get_provider(p)
+    if meta and meta.get("cli"):
+        exe = shutil.which(meta["cli"])
+        if not exe:
+            raise RuntimeError(f"CLI tool '{meta['cli']}' was not found on PATH.")
+        out = subprocess.run([exe, "--version"], capture_output=True, text=True, encoding="utf-8", timeout=10)
+        ver = (out.stdout or out.stderr or "").strip().splitlines()
+        return {"ok": True, "reply": f"{meta['cli']} ready ({ver[0] if ver else exe})", "usage": {}}
+    r = chat(cfg, "Reply with the single word OK.", [{"role": "user", "content": [{"type": "text", "text": "ping"}]}], [], max_tokens=2000)
+    return {"ok": True, "reply": " ".join(x.get("text", "") for x in r["content"] if x.get("type") == "text")[:200], "usage": r["usage"]}
 
 
 def models(cfg):
-    """Model ids the key can use."""
-    if cfg.get("provider") == "anthropic":
-        return [m["id"] for m in _http(ANTHROPIC + "models?limit=100", _anthropic_headers(cfg)).get("data", [])]
-    if cfg.get("provider") == "openrouter":
+    p = cfg.get("provider")
+    if p == "anthropic":
+        return _anthropic_models(cfg)
+    if p == "openrouter":
         return _or_models(cfg)
-    if cfg.get("provider") == "mock":
+    if p == "openai":
+        return _openai_models(cfg)
+    if p == "gemini":
+        return _gemini_models(cfg)
+    if p == "codex":
+        return ["gpt-5.4", "gpt-5.3-codex"]
+    if p == "claude_cli":
+        return ["opus", "sonnet"]
+    if p == "antigravity":
+        return []
+    if p == "mock":
         return ["mock-1"]
-    raise ProviderError(f"The {cfg.get('provider')} provider is not available yet.")
+    raise ValueError(f"Provider {p!r} is not available yet.")

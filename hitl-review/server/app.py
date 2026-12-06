@@ -53,16 +53,17 @@ AI = {}   # session token -> {provider, model, thinking, key}: each user's AI se
 def ai_cfg(tok):
     for t in [t for t in AI if t not in auth._sessions]:   # signed out or expired: forget the key
         AI.pop(t, None)
-    return AI.setdefault(tok, {"provider": "openrouter", "model": "openai/gpt-6.1-terra", "thinking": "medium", "key": ""})
+    return AI.setdefault(tok, {"provider": "openrouter", "model": "openai/gpt-6.1-terra", "thinking": "high", "key": ""})
 
 
 def ai_ready(c):
     """Settings usable for a call. The scripted mock provider exists only when HITL_AI_MOCK names a script file (tests)."""
     if c["provider"] == "mock" and os.environ.get("HITL_AI_MOCK"):
         return {**c, "script": json.load(open(os.environ["HITL_AI_MOCK"], encoding="utf-8"))}
-    if not any(p["id"] == c["provider"] and p["ready"] for p in providers.PROVIDERS):
-        raise HttpError(400, "This provider is not available yet.")
-    if not c["key"] or not c["model"]:
+    meta = providers.get_provider(c["provider"])
+    if not meta or not meta["ready"]:
+        raise HttpError(400, "This provider is not available on this server yet.")
+    if meta.get("needs_key", True) and (not c["key"] or not c["model"]):
         raise HttpError(400, "Enter an API key and pick a model in AI settings first.")
     return dict(c)
 
@@ -396,7 +397,7 @@ class H(SimpleHTTPRequestHandler):
                     c["key"] = b["key"].strip()
             if p == ["ai", "settings"]:
                 return {"provider": c["provider"], "model": c["model"], "thinking": c["thinking"], "hasKey": bool(c["key"]),
-                        "providers": providers.PROVIDERS, "thinkingModes": providers.THINKING, "secure": bool(CFG.get("tls_cert")) or self.client_address[0] in ("127.0.0.1", "::1")}
+                        "providers": providers.provider_list(), "thinkingModes": providers.THINKING, "secure": bool(CFG.get("tls_cert")) or self.client_address[0] in ("127.0.0.1", "::1")}
             if G and p == ["ai", "models"]:
                 return providers.models(ai_ready(c))
             if P and p == ["ai", "new"]:
@@ -417,8 +418,7 @@ class H(SimpleHTTPRequestHandler):
                 self.body_read = True
                 return {"ok": True}
             if P and p == ["ai", "test"]:
-                r = providers.chat(ai_ready(c), "Reply with the single word OK.", [{"role": "user", "content": [{"type": "text", "text": "ping"}]}], [], max_tokens=2000)
-                return {"ok": True, "reply": " ".join(x.get("text", "") for x in r["content"] if x.get("type") == "text")[:200], "usage": r["usage"]}
+                return providers.test_connection(ai_ready(c))
             raise HttpError(404, "Not found")
 
         if len(p) >= 2 and p[0] == "job":

@@ -16,10 +16,10 @@ from pathlib import Path
 from PIL import Image
 
 from run_terra_pipeline import (
-    call_codex,
-    call_openrouter,
+    PROVIDER_ENV_VARS,
+    call_vision_provider,
     clip_end_at_bbox,
-    load_openrouter_key,
+    load_provider_key,
     norm_tag,
     parse_line_fields,
     pt_poly_proj,
@@ -143,7 +143,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
     clusters = cluster_items(floating, dist_thresh=540.0, max_clusters=6)
     rec_dir = run / "audit/recovery"
     rec_dir.mkdir(parents=True, exist_ok=True)
-    api_key = load_openrouter_key() if provider == "openrouter" else ""
+    api_key = load_provider_key(provider) if provider in PROVIDER_ENV_VARS else ""
 
     crop_jobs = []
     pad = 300
@@ -177,10 +177,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
 
     def run_cluster(cj: dict) -> dict:
         prompt = build_cluster_prompt(cj["size"][0], cj["size"][1], cj["targets"])
-        if provider == "openrouter":
-            res = call_openrouter(api_key, prompt, cj["path"], high_reasoning=True, model=model or "openai/gpt-6.1-terra")
-        else:
-            res = call_codex(prompt, cj["path"], high_reasoning=True, model=model)
+        res = call_vision_provider(provider, api_key, prompt, cj["path"], high_reasoning=True, model=model)
         return {"job": cj, "parsed": res["parsed"], "usage": res["usage"], "elapsed_s": res["elapsed_s"]}
 
     t0 = time.perf_counter()
@@ -436,7 +433,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Rule R23 Pass 3 zoomed 300 DPI recovery for floating valves & instruments.")
     ap.add_argument("run_dir", type=Path)
-    ap.add_argument("--provider", choices=("openrouter", "codex"), default="openrouter")
+    ap.add_argument("--provider", choices=("openrouter", "codex", "anthropic", "openai", "gemini"), default="openrouter")
     ap.add_argument("--model", type=str, default="")
     args = ap.parse_args()
     recover_floating_for_run(args.run_dir.resolve(), provider=args.provider, model=args.model)

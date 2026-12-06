@@ -5,7 +5,7 @@ log; log text is scrubbed of the key in case a tool echoes it.
 """
 import datetime, glob, json, os, subprocess, sys, threading
 
-from . import agent
+from . import agent, skill_runner
 
 ACTIVE = {}            # job folder -> Run (only while its thread is alive)
 _lock = threading.Lock()
@@ -83,9 +83,14 @@ class Run(threading.Thread):
 
     def run(self):
         try:
-            self.render()
-            self.info["report"] = self.scrub(agent.run_agent(self.ctx, self.info["task"]))
-            self.info["status"] = "done"
+            if self.cfg["provider"] == "mock":
+                self.render()
+                self.info["report"] = self.scrub(agent.run_agent(self.ctx, self.info["task"]))
+                self.info["status"] = "done"
+            else:
+                status, report = skill_runner.run_skill(self.ctx, self.cfg, self.ctx.skill)
+                self.info["status"] = status
+                self.info["report"] = self.scrub(report)
         except agent.Stop as e:
             self.info["status"], self.info["error"] = e.reason, e.detail
         except Exception as e:   # provider errors, bugs: the run fails, the server keeps going

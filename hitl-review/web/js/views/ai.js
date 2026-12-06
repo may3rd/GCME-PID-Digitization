@@ -18,13 +18,20 @@ export async function aiSettings() {
     const key = m.querySelector('#ai-key').value.trim();
     return {provider: m.querySelector('#ai-prov').value, model: m.querySelector('#ai-model').value.trim(), thinking: m.querySelector('#ai-think').value, ...(key ? {key} : {})};
   };
-  const save = async m => { s = await api('ai/settings', read(m)); m.querySelector('#ai-key').value = ''; m.querySelector('#ai-key').placeholder = t(s.hasKey ? 'ai.keySaved' : 'ai.keyNone'); return s; };
+  const provOf = id => s.providers.find(p => p.id === id);
+  const syncKeyField = (m, id, hasKey) => {
+    const p = provOf(id), keyRow = m.querySelector('#ai-key-row'), keyIn = m.querySelector('#ai-key'), forget = m.querySelector('#ai-forget');
+    const needsKey = !p || p.needs_key !== false;
+    keyRow.hidden = !needsKey; forget.hidden = !needsKey;
+    keyIn.placeholder = t(hasKey ? 'ai.keySaved' : 'ai.keyNone');
+  };
+  const save = async m => { s = await api('ai/settings', read(m)); m.querySelector('#ai-key').value = ''; syncKeyField(m, s.provider, s.hasKey); return s; };
   const ok = await dialog({title: t('ai.settings'), text: t('ai.settingsText'),
     body: `${s.secure ? '' : `<div class="banner warn">${icon('warn')}<span>${esc(t('ai.insecure'))}</span></div>`}
       <label class="field"><span>${esc(t('ai.provider'))}</span><select class="select" id="ai-prov">${s.providers.map(p =>
         `<option value="${esc(p.id)}" ${p.id === s.provider ? 'selected' : ''} ${p.ready ? '' : 'disabled'}>${esc(p.label)}${p.ready ? '' : ' · ' + esc(t('ai.soon'))}</option>`).join('')}</select></label>
-      <label class="field"><span>${esc(t('ai.key'))}</span><input class="input" id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="${esc(t(s.hasKey ? 'ai.keySaved' : 'ai.keyNone'))}"></label>
-      <label class="field"><span>${esc(t('ai.model'))}</span><div class="row"><input class="input" id="ai-model" list="ai-models" value="${esc(s.model)}" spellcheck="false"><datalist id="ai-models"></datalist>
+      <label class="field" id="ai-key-row"><span>${esc(t('ai.key'))}</span><input class="input" id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="${esc(t(s.hasKey ? 'ai.keySaved' : 'ai.keyNone'))}"></label>
+      <label class="field"><span>${esc(t('ai.model'))}</span><div class="row"><input class="input" id="ai-model" list="ai-models" value="${esc(s.model)}" placeholder="${esc(t('ai.modelDefault'))}" spellcheck="false"><datalist id="ai-models"></datalist>
         <button class="btn" type="button" id="ai-list">${esc(t('ai.listModels'))}</button></div></label>
       <label class="field"><span>${esc(t('ai.thinking'))}</span><select class="select" id="ai-think">${s.thinkingModes.map(k => `<option value="${k}" ${k === s.thinking ? 'selected' : ''}>${esc(t('ai.think.' + k))}</option>`).join('')}</select></label>
       <div class="row"><button class="btn" type="button" id="ai-test">${icon('play')}${esc(t('ai.test'))}</button><button class="btn ghost" type="button" id="ai-forget">${esc(t('ai.forget'))}</button>
@@ -33,9 +40,10 @@ export async function aiSettings() {
     actions: [{label: t('common.cancel'), value: null}, {label: t('common.save'), value: true, kind: 'primary'}],
     validate: async (_, m) => { try { await save(m); return true; } catch (e) { m.querySelector('#ai-msg').textContent = e.message; return false; } },
     onOpen: m => {
+      syncKeyField(m, s.provider, s.hasKey);
       m.querySelector('#ai-prov').onchange = e => {   // another provider: its own key and model
-        m.querySelector('#ai-model').value = s.providers.find(p => p.id === e.target.value)?.default_model || '';
-        m.querySelector('#ai-models').innerHTML = ''; m.querySelector('#ai-key').placeholder = t('ai.keyNone');
+        m.querySelector('#ai-model').value = provOf(e.target.value)?.default_model || '';
+        m.querySelector('#ai-models').innerHTML = ''; syncKeyField(m, e.target.value, false);
       };
       const msg = m.querySelector('#ai-msg'), run = async (b, fn) => { b.disabled = true; msg.textContent = '…'; try { msg.textContent = await fn(); } catch (e) { msg.textContent = e.message; } b.disabled = false; };
       m.querySelector('#ai-list').onclick = e => run(e.currentTarget, async () => {
@@ -47,15 +55,20 @@ export async function aiSettings() {
     }});
   return ok ? s : null;
 }
-async function ready() {   // settings with a key, asking for them when missing
+async function ready() {   // settings ready to run (API key for API providers, or installed CLI harness)
   let s = await api('ai/settings');
-  const usable = x => x && (x.hasKey || x.provider === 'mock');
+  const usable = x => {
+    if (!x) return false;
+    if (x.provider === 'mock') return true;
+    const p = (x.providers || []).find(q => q.id === x.provider);
+    return Boolean(p && p.ready && (p.needs_key === false || x.hasKey));
+  };
   if (!usable(s)) s = await aiSettings();
   return usable(s) ? s : null;
 }
 const limitsHtml = s => `<div class="row"><label class="field grow"><span>${esc(t('ai.maxTurns'))}</span><input class="input" id="ai-turns" type="number" min="1" max="5000" value="400"></label>
     <label class="field grow"><span>${esc(t('ai.maxTokens'))}</span><input class="input" id="ai-tokens" type="number" min="1" max="500" value="20"></label></div>
-  <div class="banner info">${icon('info')}<span>${esc(t('ai.costNote', {m: s.model}))}</span></div>`;
+  <div class="banner info">${icon('info')}<span>${esc(t('ai.costNote', {m: s.model || s.provider}))}</span></div>`;
 const limitsOf = m => ({max_turns: +m.querySelector('#ai-turns').value || 400, max_tokens: Math.round((+m.querySelector('#ai-tokens').value || 20) * 1e6)});
 
 // ---------- new digitization: drawings in, one job (or one per drawing), run started

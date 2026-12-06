@@ -561,6 +561,7 @@
  "ai.keySaved": "Key saved for this session (type to replace)",
  "ai.keyNone": "Paste the API key for this provider",
  "ai.model": "Model",
+ "ai.modelDefault": "Default for selected backend",
  "ai.listModels": "List models",
  "ai.modelsN": "{n} models found: pick one in the Model box",
  "ai.thinking": "Thinking mode",

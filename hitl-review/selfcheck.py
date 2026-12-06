@@ -121,6 +121,21 @@ def ai_unit():
                   "OpenRouter: an image from a tool follows its tool message as a user image")
         finally:
             AP._http = real
+        # Skill runner command building: API pipeline key goes in env only, CLI harnesses are keyless
+        from ai import skill_runner as SR
+        src_pdf = os.path.join(job, "input", "p.pdf")
+        argv, env_ov, stdin_txt = SR.build_command({"provider": "openrouter", "model": "openai/gpt-6.1-terra", "thinking": "high", "key": KEY}, SKILL, job, src_pdf)
+        check("run_terra_pipeline.py" in argv[4] and "--provider" in argv and "openrouter" in argv and env_ov.get("OPENROUTER_API_KEY") == KEY and KEY not in " ".join(argv) and stdin_txt is None,
+              "skill_runner: OpenRouter pipeline runs run_terra_pipeline.py with key in env only")
+        argv_cx, env_cx, _ = SR.build_command({"provider": "codex", "model": "", "thinking": "high", "key": ""}, SKILL, job, src_pdf)
+        check("codex" in argv_cx and "OPENROUTER_API_KEY" not in env_cx and AP.get_provider("codex")["needs_key"] is False,
+              "skill_runner: Codex CLI pipeline runs keyless")
+        argv_cl, _, stdin_cl = SR.build_command({"provider": "claude_cli", "model": "opus", "thinking": "high", "key": ""}, SKILL, job, src_pdf)
+        argv_ag, _, stdin_ag = SR.build_command({"provider": "antigravity", "model": "", "thinking": "high", "key": ""}, SKILL, job, src_pdf)
+        check("-p" in argv_cl and "--model" in argv_cl and "SKILL.md" in stdin_cl and "-p" in argv_ag and "--effort" in argv_ag and "SKILL.md" in stdin_ag,
+              "skill_runner: Claude Code and Antigravity CLI harnesses pass SKILL.md prompt")
+        check("[key]" in SR._scrub(f"err {KEY}", KEY) and KEY not in SR._scrub(f"err {KEY}", KEY),
+              "skill_runner: API key scrubbed from subprocess output")
     finally:
         shutil.rmtree(job, ignore_errors=True)
 

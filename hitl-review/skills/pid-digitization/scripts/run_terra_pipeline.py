@@ -9,6 +9,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -44,13 +45,31 @@ def _extract_json_block(txt: str) -> dict:
         raise
 
 
-def load_openrouter_key() -> str:
+PROVIDER_ENV_VARS = {
+    "openrouter": "OPENROUTER_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "openai": "OPENAI_API_KEY",
+    "gemini": "GEMINI_API_KEY",
+}
+
+
+def load_provider_key(provider: str) -> str:
+    env_var = PROVIDER_ENV_VARS.get(provider)
+    if not env_var:
+        return ""
+    val = os.environ.get(env_var, "").strip()
+    if val:
+        return val
     env_file = Path.home() / ".env"
     if env_file.is_file():
-        for line in env_file.read_text().splitlines():
-            if line.strip().startswith("OPENROUTER_API_KEY="):
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith(env_var + "="):
                 return line.split("=", 1)[1].strip().strip("'\"")
-    raise RuntimeError("OPENROUTER_API_KEY not found in ~/.env")
+    raise RuntimeError(f"{env_var} not found in environment or ~/.env")
+
+
+def load_openrouter_key() -> str:
+    return load_provider_key("openrouter")
 
 
 def call_openrouter(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "openai/gpt-6.1-terra") -> dict:
@@ -73,6 +92,91 @@ def call_openrouter(api_key: str, prompt: str, img_path: Path, high_reasoning: b
     dt = round(time.perf_counter() - t0, 2)
     txt = data["choices"][0]["message"]["content"].strip()
     return {"parsed": _extract_json_block(txt), "usage": data.get("usage", {}), "elapsed_s": dt}
+
+
+def call_anthropic(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "claude-opus-5-5") -> dict:
+    b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+    payload = {
+        "model": model or "claude-opus-5-5",
+        "max_tokens": 16000,
+        "messages": [{
+            "role": "user",
+            "content": [
+                {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": b64}},
+                {"type": "text", "text": prompt},
+            ],
+        }],
+    }
+    if high_reasoning:
+        payload["thinking"] = {"type": "adaptive"}
+        payload["output_config"] = {"effort": "high"}
+    else:
+        payload["temperature"] = 0
+    req = urllib.request.Request(
+        "https://api.anthropic.com/v1/messages",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"x-api-key": api_key, "anthropic-version": "2023-06-01", "Content-Type": "application/json"},
+    )
+    t0 = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    dt = round(time.perf_counter() - t0, 2)
+    txt = "\n".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text").strip()
+    return {"parsed": _extract_json_block(txt), "usage": data.get("usage", {}), "elapsed_s": dt}
+
+
+def call_openai(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "gpt-5.4") -> dict:
+    b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+    payload = {
+        "model": model or "gpt-5.4",
+        "messages": [{"role": "user", "content": [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}],
+    }
+    if high_reasoning:
+        payload["reasoning_effort"] = "high"
+    req = urllib.request.Request(
+        "https://api.openai.com/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+    )
+    t0 = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    dt = round(time.perf_counter() - t0, 2)
+    txt = data["choices"][0]["message"]["content"].strip()
+    return {"parsed": _extract_json_block(txt), "usage": data.get("usage", {}), "elapsed_s": dt}
+
+
+def call_gemini(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "gemini-2.5-pro") -> dict:
+    b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+    m = (model or "gemini-2.5-pro").removeprefix("models/")
+    payload = {
+        "contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": "image/png", "data": b64}}]}],
+        "generationConfig": {"temperature": 0},
+    }
+    req = urllib.request.Request(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    t0 = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    dt = round(time.perf_counter() - t0, 2)
+    parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+    txt = "\n".join(p.get("text", "") for p in parts if "text" in p).strip()
+    return {"parsed": _extract_json_block(txt), "usage": data.get("usageMetadata", {}), "elapsed_s": dt}
+
+
+def call_vision_provider(provider: str, api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
+    if provider == "openrouter":
+        return call_openrouter(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "openai/gpt-6.1-terra")
+    if provider == "anthropic":
+        return call_anthropic(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "claude-opus-5-5")
+    if provider == "openai":
+        return call_openai(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "gpt-5.4")
+    if provider == "gemini":
+        return call_gemini(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "gemini-2.5-pro")
+    return call_codex(prompt, img_path, high_reasoning=high_reasoning, model=model)
 
 
 def call_codex(prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
@@ -396,7 +500,7 @@ def main() -> None:
     parser.add_argument("run_dir", type=Path)
     parser.add_argument("--drawing-no", type=str, default="")
     parser.add_argument("--revision", type=str, default="Z1")
-    parser.add_argument("--provider", choices=("codex", "openrouter"), default="openrouter", help="Vision backend (openrouter or codex subscription)")
+    parser.add_argument("--provider", choices=("codex", "openrouter", "anthropic", "openai", "gemini"), default="openrouter", help="Vision backend (openrouter, codex, anthropic, openai, gemini)")
     parser.add_argument("--symbol-reasoning", choices=("high", "default"), default="high", help="Reasoning effort for tile symbol detection")
     parser.add_argument("--model", type=str, default="", help="Optional model override")
     args = parser.parse_args()
@@ -406,13 +510,11 @@ def main() -> None:
     refs = bundle / "references"
     dexpi = bundle / "dexpi"
     run = args.run_dir.resolve()
-    api_key = load_openrouter_key() if args.provider == "openrouter" else ""
+    api_key = load_provider_key(args.provider) if args.provider in PROVIDER_ENV_VARS else ""
     metrics = []
 
     def call_model(prompt: str, img_path: Path, high_reasoning: bool = False) -> dict:
-        if args.provider == "openrouter":
-            return call_openrouter(api_key, prompt, img_path, high_reasoning=high_reasoning, model=args.model or "openai/gpt-6.1-terra")
-        return call_codex(prompt, img_path, high_reasoning=high_reasoning, model=args.model)
+        return call_vision_provider(args.provider, api_key, prompt, img_path, high_reasoning=high_reasoning, model=args.model)
 
     # Step 1: prep.py (uncropped HITL-Review tiles & preview)
     t0 = time.perf_counter()
