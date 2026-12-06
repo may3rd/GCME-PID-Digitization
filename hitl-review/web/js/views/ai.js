@@ -163,8 +163,8 @@ async function show(id) {
 }
 function head() {
   const r = cur, live = r?.status === 'running';
-  $('#ar-k').innerHTML = !r ? '' : [['ai.k.status', `<span class="chip ${ST[r.status] || ''}">${esc(t('ai.st.' + r.status))}</span>`], ['ai.k.phase', esc(r.phase || '—')],
-    ['ai.k.turns', `${num(r.usage.turns)} / ${num(r.limits.max_turns)}`], ['ai.k.tokens', `${num(r.usage.in + r.usage.out)}`], ['ai.k.model', esc(r.model)]]
+  $('#ar-k').innerHTML = !r ? '' : [['ai.k.status', `<span class="chip ${ST[r.status] || ''}${live ? ' running' : ''}">${live ? '<span class="dot-run" aria-hidden="true"></span>' : ''}${esc(t('ai.st.' + r.status))}</span>`], ['ai.k.phase', esc(r.phase || '—')],
+    ['ai.k.turns', `${num(r.usage.turns)} / ${num(r.limits.max_turns)}`], ['ai.k.tokens', `${num(r.usage.in + r.usage.out)}`], ['ai.k.model', esc(r.model || r.provider)]]
     .map(([k, v]) => `<div class="kpi"><span class="k-l">${esc(t(k))}</span><span class="k-v sm">${v}</span></div>`).join('');
   $('#ar-err').textContent = r ? [r.error, r.status !== 'running' && r.started ? t('ai.by', {who: r.name, when: ago(r.started)}) : ''].filter(Boolean).join(' · ') : '';
   $('#ar-n').textContent = r ? t('ai.lines', {n: $('#ar-log').children.length}) : '';

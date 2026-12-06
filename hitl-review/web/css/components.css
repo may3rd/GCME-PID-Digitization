@@ -34,6 +34,10 @@
 .chip.click { cursor: pointer; transition: background var(--dur-1) var(--ease); }
 .chip.click:hover { background: var(--surface-3); }
 .chip.st-open { color: var(--st-open); background: var(--st-open-soft); }
+.chip.running { gap: 6px; padding: 0 10px; box-shadow: 0 0 0 0 color-mix(in srgb, var(--st-open) 45%, transparent); animation: chip-pulse 1.8s ease-out infinite; }
+.chip.running .dot-run { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: dot-blink 1.1s ease-in-out infinite; }
+@keyframes chip-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--st-open) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 8px transparent; } }
+@keyframes dot-blink { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
 .chip.st-defer { color: var(--st-defer); background: var(--st-defer-soft); }
 .chip.st-accept, .chip.st-infer, .chip.st-ok, .chip.st-done { color: var(--st-done); background: var(--st-done-soft); }
 .chip.st-reject { color: var(--st-reject); background: var(--st-reject-soft); }

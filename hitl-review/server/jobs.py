@@ -266,6 +266,16 @@ def _build(job, name, src):
     for e in signals:
         if e.get("path_px"):
             shapes.append({"id": e["id"], "t": "sig", "pts": pairs(e["path_px"]), "sheet": nsheet.get(end(e, "source", "from"), s0)})
+    # Scale lower-DPI (e.g. 300 dpi) model coordinates onto the 600 dpi review sheet when needed (never double-scale)
+    dpi = int(meta.get("dpi") or 600)
+    coord_scale = (600 // dpi) if dpi in (150, 200, 300) and (600 % dpi == 0) else 1
+    if coord_scale > 1 and shapes and sheets:
+        max_x = max((p[0] for s in shapes for p in s["pts"]), default=0)
+        if max_x > (sheets[0]["w"] / coord_scale) * 1.05:
+            coord_scale = 1
+        else:
+            for s in shapes:
+                s["pts"] = [[p[0] * coord_scale, p[1] * coord_scale] for p in s["pts"]]
     centre = {s["id"]: [sum(p[0] for p in s["pts"]) // len(s["pts"]), sum(p[1] for p in s["pts"]) // len(s["pts"])] for s in shapes}
     ssheet = {s["id"]: s["sheet"] for s in shapes}
     esrc = {e.get("id"): end(e, "source", "from") for e in edges}
@@ -277,8 +287,8 @@ def _build(job, name, src):
         if ref not in allids and ref.split("/")[0] in allids:  # hold on a port of an object ("<id>/<port>") -> the object
             ref, r = ref.split("/")[0], {**r, "reason": "[%s] %s" % (ref.split("/", 1)[1], r.get("reason", ""))}
         loc = pairs(r.get("location") or r.get("location_px_600dpi") or "")  # plugin hold lists write location_px_600dpi ([x0,y0,x1,y1] or [x,y])
-        xy = [int(float(r["x_px"])), int(float(r["y_px"]))] if r.get("x_px") and r.get("y_px") else centre.get(ref) or centre.get(esrc.get(ref)) \
-            or ([sum(p[0] for p in loc) // len(loc), sum(p[1] for p in loc) // len(loc)] if loc else None) or next((centre[n] for n in runs.get(ref, []) if n in centre), None)
+        xy = [int(float(r["x_px"])) * coord_scale, int(float(r["y_px"])) * coord_scale] if r.get("x_px") and r.get("y_px") else centre.get(ref) or centre.get(esrc.get(ref)) \
+            or ([sum(p[0] for p in loc) * coord_scale // len(loc), sum(p[1] for p in loc) * coord_scale // len(loc)] if loc else None) or next((centre[n] for n in runs.get(ref, []) if n in centre), None)
         sh = str(r.get("sheet") or "")
         cat = r.get("category") or r.get("source", "")
         holds.append({"id": f"H{i:03d}", "category": cat, "ref": ref, "xy": xy, "reason": r.get("reason", ""), "source": r.get("source", ""), "fp": fingerprint(ref, cat, r.get("reason", "")),

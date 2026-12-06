@@ -169,14 +169,20 @@ def call_gemini(api_key: str, prompt: str, img_path: Path, high_reasoning: bool 
 
 def call_vision_provider(provider: str, api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
     if provider == "openrouter":
-        return call_openrouter(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "openai/gpt-6.1-terra")
-    if provider == "anthropic":
-        return call_anthropic(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "claude-opus-5-5")
-    if provider == "openai":
-        return call_openai(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "gpt-5.4")
-    if provider == "gemini":
-        return call_gemini(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "gemini-2.5-pro")
-    return call_codex(prompt, img_path, high_reasoning=high_reasoning, model=model)
+        res = call_openrouter(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "openai/gpt-6.1-terra")
+    elif provider == "anthropic":
+        res = call_anthropic(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "claude-opus-5-5")
+    elif provider == "openai":
+        res = call_openai(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "gpt-5.4")
+    elif provider == "gemini":
+        res = call_gemini(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "gemini-2.5-pro")
+    else:
+        res = call_codex(prompt, img_path, high_reasoning=high_reasoning, model=model)
+    u = res.get("usage") or {}
+    in_tok = int(u.get("prompt_tokens") or u.get("input_tokens") or u.get("promptTokenCount") or 0)
+    out_tok = int(u.get("completion_tokens") or u.get("output_tokens") or u.get("candidatesTokenCount") or 0)
+    print(f"[USAGE] in={in_tok} out={out_tok}", flush=True)
+    return res
 
 
 def call_codex(prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:

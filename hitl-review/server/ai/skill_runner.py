@@ -108,6 +108,9 @@ def _detect_phase(line):
     return None
 
 
+USAGE_RE = re.compile(r"^\[USAGE\]\s+in=(\d+)\s+out=(\d+)")
+
+
 def _stream_process(proc, ctx, key):
     tail = []
 
@@ -116,6 +119,13 @@ def _stream_process(proc, ctx, key):
         for raw in proc.stdout:
             line = _scrub(raw.rstrip("\r\n"), key)
             if not line:
+                continue
+            um = USAGE_RE.match(line)
+            if um:
+                ctx.usage["turns"] = ctx.usage.get("turns", 0) + 1
+                ctx.usage["in"] = ctx.usage.get("in", 0) + int(um.group(1))
+                ctx.usage["out"] = ctx.usage.get("out", 0) + int(um.group(2))
+                ctx.log("usage", **ctx.usage)
                 continue
             ph = _detect_phase(line)
             if ph:
