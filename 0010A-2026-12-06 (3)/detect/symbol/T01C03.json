@@ -1,0 +1,819 @@
+{
+  "prompt_version": "symbol-v1",
+  "tile_id": "T01C03",
+  "origin_px": [2400, 0],
+  "dpi": 300,
+  "detections": [
+    {
+      "local_id": "S001",
+      "class_candidate": "instrument",
+      "bbox_sheet_px": [2403, 343, 2494, 435],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Circle with horizontal division inside square."
+    },
+    {
+      "local_id": "S002",
+      "class_candidate": "instrument_tag_text",
+      "bbox_sheet_px": [2419, 355, 2478, 422],
+      "raw_text": "PDI\n1004",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two-line text inside instrument mark."
+    },
+    {
+      "local_id": "S003",
+      "class_candidate": "signal_arrow",
+      "bbox_sheet_px": [2493, 380, 2517, 398],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Filled left-pointing arrow on signal line."
+    },
+    {
+      "local_id": "S004",
+      "class_candidate": "text",
+      "bbox_sheet_px": [2528, 354, 2587, 375],
+      "raw_text": "PDAH",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text above signal line."
+    },
+    {
+      "local_id": "S005",
+      "class_candidate": "instrument",
+      "bbox_sheet_px": [2596, 343, 2688, 435],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Circle inside square."
+    },
+    {
+      "local_id": "S006",
+      "class_candidate": "instrument_tag_text",
+      "bbox_sheet_px": [2615, 355, 2671, 422],
+      "raw_text": "PDY\n1004",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two-line text inside instrument mark."
+    },
+    {
+      "local_id": "S007",
+      "class_candidate": "uncertain_symbol",
+      "bbox_sheet_px": [2657, 313, 2688, 345],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Triangle in a small square has ambiguous function.",
+      "edge_clipped": false,
+      "visual_evidence": "Outlined triangle in square above instrument."
+    },
+    {
+      "local_id": "S008",
+      "class_candidate": "signal_arrow",
+      "bbox_sheet_px": [2686, 380, 2711, 398],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Filled left-pointing arrow on signal line."
+    },
+    {
+      "local_id": "S009",
+      "class_candidate": "signal_arrow",
+      "bbox_sheet_px": [2633, 434, 2651, 457],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Filled upward arrow on vertical signal line."
+    },
+    {
+      "local_id": "S010",
+      "class_candidate": "off_page_connector",
+      "bbox_sheet_px": [3640, 373, 3835, 405],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Long outlined connector with pointed left end."
+    },
+    {
+      "local_id": "S011",
+      "class_candidate": "connector_text",
+      "bbox_sheet_px": [3704, 378, 3805, 400],
+      "raw_text": "21-0013",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text inside connector."
+    },
+    {
+      "local_id": "S012",
+      "class_candidate": "drawing_text",
+      "bbox_sheet_px": [3637, 316, 3829, 366],
+      "raw_text": "FROM PRESSURE\nCONTROLLER",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two-line text above connector."
+    },
+    {
+      "local_id": "S013",
+      "class_candidate": "drawing_reference_text",
+      "bbox_sheet_px": [2998, 535, 3420, 615],
+      "raw_text": "SEE DWG 14780-8120-25-21-0010\nFOR BENZENE COLUMN\nUPPER SECTION",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Three-line drawing reference above column."
+    },
+    {
+      "local_id": "S014",
+      "class_candidate": "column_vessel",
+      "bbox_sheet_px": [3030, 660, 3243, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Vessel continues beyond bottom edge; internal details overlap its outline.",
+      "edge_clipped": true,
+      "visual_evidence": "Tall vertical vessel outline with broken upper end and internal horizontal lines."
+    },
+    {
+      "local_id": "S015",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3122, 715, 3150, 736],
+      "raw_text": "26",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Number inside vessel."
+    },
+    {
+      "local_id": "S016",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3121, 789, 3151, 810],
+      "raw_text": "30",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Number above horizontal internal line."
+    },
+    {
+      "local_id": "S017",
+      "class_candidate": "uncertain_symbol",
+      "bbox_sheet_px": [3052, 836, 3099, 884],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Circular vessel detail cannot be classified confidently.",
+      "edge_clipped": false,
+      "visual_evidence": "Outlined circle inside vessel with leader."
+    },
+    {
+      "local_id": "S018",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3089, 823, 3117, 843],
+      "raw_text": "EM",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Short label near circular detail."
+    },
+    {
+      "local_id": "S019",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [3133, 833, 3209, 856],
+      "raw_text": "24” ID",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Dimension text adjacent to circular detail."
+    },
+    {
+      "local_id": "S020",
+      "class_candidate": "flow_arrow",
+      "bbox_sheet_px": [2432, 880, 2452, 899],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Filled right-pointing arrow on heavy horizontal line."
+    },
+    {
+      "local_id": "S021",
+      "class_candidate": "uncertain_inline_symbol",
+      "bbox_sheet_px": [2998, 858, 3019, 899],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Small inline mark is ambiguous at this resolution.",
+      "edge_clipped": false,
+      "visual_evidence": "Short vertical strokes and small circle at end of heavy line."
+    },
+    {
+      "local_id": "S022",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3165, 880, 3182, 900],
+      "raw_text": "EI",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Short text adjacent to horizontal internal line."
+    },
+    {
+      "local_id": "S023",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3125, 893, 3149, 915],
+      "raw_text": "31",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Number inside vessel."
+    },
+    {
+      "local_id": "S024",
+      "class_candidate": "drawing_text",
+      "bbox_sheet_px": [2871, 946, 3016, 968],
+      "raw_text": "DISTRIBUTOR",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text with leader to internal line."
+    },
+    {
+      "local_id": "S025",
+      "class_candidate": "drawing_reference_text",
+      "bbox_sheet_px": [3318, 953, 3758, 1005],
+      "raw_text": "FOR BENZENE COLUMN REBOILER\nSEE DWG 14780-8120-25-21-0010B",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two-line drawing reference to right of vessel."
+    },
+    {
+      "local_id": "S026",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3121, 1013, 3152, 1035],
+      "raw_text": "60",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Number above vessel internal line."
+    },
+    {
+      "local_id": "S027",
+      "class_candidate": "instrument",
+      "bbox_sheet_px": [2880, 1038, 2973, 1130],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Circular instrument mark connected to vessel."
+    },
+    {
+      "local_id": "S028",
+      "class_candidate": "instrument_tag_text",
+      "bbox_sheet_px": [2899, 1051, 2957, 1118],
+      "raw_text": "PI\n1009",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two-line text in instrument circle."
+    },
+    {
+      "local_id": "S029",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [2973, 1042, 3001, 1065],
+      "raw_text": "2”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Size text with leader to connection."
+    },
+    {
+      "local_id": "S030",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3033, 1073, 3062, 1095],
+      "raw_text": "FJ1",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Short label beside vessel connection."
+    },
+    {
+      "local_id": "S031",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3095, 1055, 3114, 1077],
+      "raw_text": "FI",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Short text beside broken horizontal line."
+    },
+    {
+      "local_id": "S032",
+      "class_candidate": "drawing_text",
+      "bbox_sheet_px": [3637, 1057, 3818, 1080],
+      "raw_text": "FROM REBOILER",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text at right end of broken horizontal line."
+    },
+    {
+      "local_id": "S033",
+      "class_candidate": "instrument",
+      "bbox_sheet_px": [2731, 1142, 2824, 1235],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Circle with horizontal division inside square."
+    },
+    {
+      "local_id": "S034",
+      "class_candidate": "instrument_tag_text",
+      "bbox_sheet_px": [2748, 1155, 2806, 1223],
+      "raw_text": "PI\n1002",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two-line text in instrument mark."
+    },
+    {
+      "local_id": "S035",
+      "class_candidate": "instrument",
+      "bbox_sheet_px": [2880, 1142, 2973, 1235],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Circular instrument mark on horizontal connection."
+    },
+    {
+      "local_id": "S036",
+      "class_candidate": "instrument_tag_text",
+      "bbox_sheet_px": [2898, 1155, 2957, 1223],
+      "raw_text": "PT\n1002",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two-line text in instrument circle."
+    },
+    {
+      "local_id": "S037",
+      "class_candidate": "text",
+      "bbox_sheet_px": [2970, 1139, 2996, 1161],
+      "raw_text": "FF",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Short text above instrument connection."
+    },
+    {
+      "local_id": "S038",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [2973, 1205, 3001, 1228],
+      "raw_text": "2”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Size text with leader to connection."
+    },
+    {
+      "local_id": "S039",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3033, 1178, 3066, 1201],
+      "raw_text": "FJ2",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Short label by vessel connection."
+    },
+    {
+      "local_id": "S040",
+      "class_candidate": "level_text",
+      "bbox_sheet_px": [3070, 1156, 3227, 1225],
+      "raw_text": "HLL 1590 mm\nNLL 1050 mm\nLLL 510 mm",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Three lines of level text inside vessel."
+    },
+    {
+      "local_id": "S041",
+      "class_candidate": "drawing_reference_text",
+      "bbox_sheet_px": [2532, 1245, 2788, 1297],
+      "raw_text": "SEE STD DWGS 8-121\nAND 8-139",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two-line note with leader."
+    },
+    {
+      "local_id": "S042",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [2850, 1298, 2883, 1317],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangles on horizontal line."
+    },
+    {
+      "local_id": "S043",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [2870, 1267, 2904, 1294],
+      "raw_text": "¾”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Fractional size text with leader near valve."
+    },
+    {
+      "local_id": "S044",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [2972, 1266, 3001, 1290],
+      "raw_text": "2”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Size text with leader to vessel connection."
+    },
+    {
+      "local_id": "S045",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3044, 1280, 3080, 1303],
+      "raw_text": "FN1",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Short label by connection."
+    },
+    {
+      "local_id": "S046",
+      "class_candidate": "drawing_text",
+      "bbox_sheet_px": [3101, 1312, 3188, 1336],
+      "raw_text": "BAFFLE",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text with leaders toward vessel internal details."
+    },
+    {
+      "local_id": "S047",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3044, 1340, 3077, 1362],
+      "raw_text": "FL1",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Short text by vessel connection."
+    },
+    {
+      "local_id": "S048",
+      "class_candidate": "spec_or_insulation_break",
+      "bbox_sheet_px": [3294, 1323, 3320, 1337],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Opposing mark may indicate a break, but its exact class is ambiguous.",
+      "edge_clipped": false,
+      "visual_evidence": "Small opposing black triangles on horizontal line."
+    },
+    {
+      "local_id": "S049",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3241, 1304, 3299, 1326],
+      "raw_text": "B2A1",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text left of opposing mark."
+    },
+    {
+      "local_id": "S050",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3319, 1304, 3378, 1326],
+      "raw_text": "MS12",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text right of opposing mark."
+    },
+    {
+      "local_id": "S051",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [2850, 1343, 2883, 1363],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangles on horizontal line."
+    },
+    {
+      "local_id": "S052",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [2977, 1328, 3011, 1348],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangles on horizontal connection."
+    },
+    {
+      "local_id": "S053",
+      "class_candidate": "text",
+      "bbox_sheet_px": [2982, 1347, 3005, 1365],
+      "raw_text": "LO",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Small text below valve."
+    },
+    {
+      "local_id": "S054",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [2934, 1355, 2964, 1380],
+      "raw_text": "2”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Size text with leader near connection."
+    },
+    {
+      "local_id": "S055",
+      "class_candidate": "instrument",
+      "bbox_sheet_px": [2587, 1389, 2681, 1482],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Circular instrument mark near lower edge."
+    },
+    {
+      "local_id": "S056",
+      "class_candidate": "instrument_tag_text",
+      "bbox_sheet_px": [2609, 1402, 2661, 1469],
+      "raw_text": "LT\n1001",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two-line text inside circle."
+    },
+    {
+      "local_id": "S057",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [2522, 1356, 2579, 1379],
+      "raw_text": "1800",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Number with leader toward instrument."
+    },
+    {
+      "local_id": "S058",
+      "class_candidate": "text",
+      "bbox_sheet_px": [2677, 1386, 2704, 1409],
+      "raw_text": "FF",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Short text near instrument."
+    },
+    {
+      "local_id": "S059",
+      "class_candidate": "text",
+      "bbox_sheet_px": [2675, 1457, 2707, 1480],
+      "raw_text": "DP",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Short text near instrument."
+    },
+    {
+      "local_id": "S060",
+      "class_candidate": "text",
+      "bbox_sheet_px": [2503, 1410, 2549, 1431],
+      "raw_text": "LAH",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text above horizontal signal line."
+    },
+    {
+      "local_id": "S061",
+      "class_candidate": "text",
+      "bbox_sheet_px": [2504, 1441, 2547, 1463],
+      "raw_text": "LAL",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text beside horizontal line."
+    },
+    {
+      "local_id": "S062",
+      "class_candidate": "instrument",
+      "bbox_sheet_px": [2731, 1366, 2825, 1460],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Circular instrument mark with several lines of text."
+    },
+    {
+      "local_id": "S063",
+      "class_candidate": "instrument_tag_text",
+      "bbox_sheet_px": [2748, 1372, 2806, 1453],
+      "raw_text": "LG-\nR\n1003\nA/B/C",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Stacked text inside circle."
+    },
+    {
+      "local_id": "S064",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [2852, 1397, 2885, 1425],
+      "raw_text": "¾”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Fractional size text with leaders."
+    },
+    {
+      "local_id": "S065",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [2947, 1400, 2975, 1424],
+      "raw_text": "3”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Size text with leader to vertical line."
+    },
+    {
+      "local_id": "S066",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [2850, 1463, 2883, 1482],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangles on lower horizontal line."
+    },
+    {
+      "local_id": "S067",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [2977, 1477, 3011, 1497],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangles on lower horizontal connection."
+    },
+    {
+      "local_id": "S068",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [2934, 1446, 2964, 1471],
+      "raw_text": "2”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Size text with leader near lower connection."
+    },
+    {
+      "local_id": "S069",
+      "class_candidate": "text",
+      "bbox_sheet_px": [2983, 1458, 3005, 1478],
+      "raw_text": "LO",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Small text above lower valve."
+    },
+    {
+      "local_id": "S070",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3033, 1468, 3067, 1490],
+      "raw_text": "FL2",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Short label by lower vessel connection."
+    },
+    {
+      "local_id": "S071",
+      "class_candidate": "uncertain_symbol",
+      "bbox_sheet_px": [3112, 1463, 3160, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Circular detail is clipped by the bottom edge and its function is ambiguous.",
+      "edge_clipped": true,
+      "visual_evidence": "Upper portion of a circular vessel detail."
+    },
+    {
+      "local_id": "S072",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [3133, 1430, 3210, 1455],
+      "raw_text": "24” ID",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Dimension text with leader to circular detail."
+    },
+    {
+      "local_id": "S073",
+      "class_candidate": "text",
+      "bbox_sheet_px": [3151, 1451, 3180, 1475],
+      "raw_text": "FM",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Short text next to circular detail."
+    },
+    {
+      "local_id": "S074",
+      "class_candidate": "drawing_text",
+      "bbox_sheet_px": [3348, 1423, 3543, 1476],
+      "raw_text": "BLANKOFF WHEN\nNOT IN USE",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two-line note with leader toward lower connection."
+    },
+    {
+      "local_id": "S075",
+      "class_candidate": "uncertain_inline_symbol",
+      "bbox_sheet_px": [3294, 1477, 3318, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Mark is partially clipped by bottom edge and overlaps a leader.",
+      "edge_clipped": true,
+      "visual_evidence": "Small circles and dark mark on vertical line."
+    },
+    {
+      "local_id": "S076",
+      "class_candidate": "drawing_text",
+      "bbox_sheet_px": [2468, 1485, 2517, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Text is clipped by bottom edge.",
+      "edge_clipped": true,
+      "visual_evidence": "Upper portions of letters at bottom edge."
+    },
+    {
+      "local_id": "S077",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [2548, 1467, 2575, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Rotated dimension text is clipped by bottom edge.",
+      "edge_clipped": true,
+      "visual_evidence": "Partial vertical number near bottom edge."
+    },
+    {
+      "local_id": "S078",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [2791, 1481, 2825, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Fractional size text is clipped by bottom edge.",
+      "edge_clipped": true,
+      "visual_evidence": "Partial size annotation at bottom edge."
+    },
+    {
+      "local_id": "S079",
+      "class_candidate": "dimension_text",
+      "bbox_sheet_px": [3051, 1482, 3080, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Size text is clipped by bottom edge and overlaps nearby linework.",
+      "edge_clipped": true,
+      "visual_evidence": "Partial annotation at bottom edge."
+    },
+    {
+      "local_id": "S080",
+      "class_candidate": "line_number_text",
+      "bbox_sheet_px": [3507, 1490, 3855, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Only upper portions of text are visible at bottom edge.",
+      "edge_clipped": true,
+      "visual_evidence": "Long partial text string along bottom edge."
+    },
+    {
+      "local_id": "S081",
+      "class_candidate": "uncertain_symbol",
+      "bbox_sheet_px": [3858, 1487, 3900, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Only a corner is visible at the bottom and right edges.",
+      "edge_clipped": true,
+      "visual_evidence": "Partial rectangular outline at bottom-right corner."
+    }
+  ],
+  "coverage_note": "The bottom edge clips the vessel, annotations and additional linework. Dense overlapping leaders and small inline marks near the lower vessel connections require exact-tile overlay review. The upper portion is otherwise largely blank."
+}

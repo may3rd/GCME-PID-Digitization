@@ -1,0 +1,23 @@
+{
+  "job": "0010A-2026-12-06",
+  "sheets": 1,
+  "dpi": 300,
+  "dpi_basis": "render",
+  "tiling": {
+    "tile_px": 1500,
+    "overlap_px": 300,
+    "tiles": 12
+  },
+  "text_layer": {
+    "s01": {
+      "lines": 0,
+      "aligned": 0,
+      "px": [
+        4963,
+        3509
+      ]
+    }
+  },
+  "drawing_no": "14780-8120-25-21-0010A",
+  "revision": "Z1"
+}

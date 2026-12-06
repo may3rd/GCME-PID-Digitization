@@ -1,0 +1,17 @@
+id,category,affected_id,reason
+HOLD-PIPE-P03,pipe_identity,P03,Unlabeled pipe run.
+HOLD-PIPE-P06,pipe_identity,P06,Unlabeled pipe run.
+HOLD-PIPE-P12,pipe_identity,P12,Unlabeled pipe run.
+HOLD-PIPE-P13,pipe_identity,P13,Unlabeled pipe run.
+HOLD-PIPE-P14,pipe_identity,P14,Unlabeled pipe run.
+HOLD-FLOW-P22,pipe_flow,P22,No explicit flow direction shown; connection is marked blankoff when not in use.
+HOLD-PIPE-P23,pipe_identity,P23,Unlabeled pipe run.
+HOLD-FLOW-P23,pipe_flow,P23,Valved small-bore branch from the S12 connection; no flow direction shown.
+HOLD-PIPE-P24,pipe_identity,P24,Unlabeled pipe run.
+HOLD-FLOW-P24,pipe_flow,P24,Valved small-bore branch from the 051003 line; no flow direction shown.
+HOLD-PIPE-P25,pipe_identity,P25,Unlabeled pipe run.
+HOLD-FLOW-P25,pipe_flow,P25,Valved small-bore branch from the 010008 line; no flow direction shown.
+HOLD-PIPE-P26,pipe_identity,P26,Unlabeled pipe run.
+HOLD-FLOW-P26,pipe_flow,P26,Valved small-bore branch from the purge line; no flow direction shown.
+HOLD-PIPE-P27,pipe_identity,P27,Unlabeled pipe run.
+HOLD-FLOW-P27,pipe_flow,P27,Valved branch terminating at a blankoff; no flow direction shown.

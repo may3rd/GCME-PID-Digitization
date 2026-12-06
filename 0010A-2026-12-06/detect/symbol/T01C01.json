@@ -1,0 +1,539 @@
+{
+  "prompt_version": "symbol-v1",
+  "tile_id": "T01C01",
+  "origin_px": [0, 0],
+  "dpi": 300,
+  "detections": [
+    {
+      "local_id": "S001",
+      "class_candidate": "drawing_text",
+      "bbox_sheet_px": [14, 804, 339, 855],
+      "raw_text": "FROM TRANSALKYLATION\nREACTOR EFFLUENT HEATER",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two lines of text above the left connector."
+    },
+    {
+      "local_id": "S002",
+      "class_candidate": "off_page_connector",
+      "bbox_sheet_px": [15, 873, 211, 906],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Outlined right-pointing connector on the horizontal line."
+    },
+    {
+      "local_id": "S003",
+      "class_candidate": "connector_label",
+      "bbox_sheet_px": [40, 879, 157, 900],
+      "raw_text": "21-0009A",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text inside the left connector."
+    },
+    {
+      "local_id": "S004",
+      "class_candidate": "reducer",
+      "bbox_sheet_px": [326, 877, 352, 903],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Tapered inline mark on the horizontal line."
+    },
+    {
+      "local_id": "S005",
+      "class_candidate": "size_label",
+      "bbox_sheet_px": [308, 904, 385, 927],
+      "raw_text": "8”X12”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Size text below the horizontal reducer."
+    },
+    {
+      "local_id": "S006",
+      "class_candidate": "line_number_label",
+      "bbox_sheet_px": [401, 846, 723, 869],
+      "raw_text": "8”-PT-21-009013-B1A1-H",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text with a leader above the left horizontal line."
+    },
+    {
+      "local_id": "S007",
+      "class_candidate": "flow_arrow",
+      "bbox_sheet_px": [715, 879, 737, 898],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Filled right-pointing arrow on the upper line."
+    },
+    {
+      "local_id": "S008",
+      "class_candidate": "line_number_label",
+      "bbox_sheet_px": [885, 852, 1221, 875],
+      "raw_text": "12”-PT-21-009013-B1A1-H",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text above the upper horizontal line."
+    },
+    {
+      "local_id": "S009",
+      "class_candidate": "reducer",
+      "bbox_sheet_px": [385, 921, 409, 947],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Tapered inline mark on the vertical branch."
+    },
+    {
+      "local_id": "S010",
+      "class_candidate": "size_label",
+      "bbox_sheet_px": [412, 920, 500, 944],
+      "raw_text": "12”X10”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text alongside the upper vertical reducer."
+    },
+    {
+      "local_id": "S011",
+      "class_candidate": "line_number_label",
+      "bbox_sheet_px": [358, 967, 384, 1285],
+      "raw_text": "10”-PT-21-007001-B1A1-H",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Vertical text beside the main vertical line."
+    },
+    {
+      "local_id": "S012",
+      "class_candidate": "flow_arrow",
+      "bbox_sheet_px": [389, 1009, 405, 1030],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Filled upward-pointing arrow on the main vertical line."
+    },
+    {
+      "local_id": "S013",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [426, 1052, 457, 1070],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangles on the upper small horizontal branch."
+    },
+    {
+      "local_id": "S014",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [462, 1074, 481, 1108],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangles on the short vertical branch."
+    },
+    {
+      "local_id": "S015",
+      "class_candidate": "uncertain_inline_device",
+      "bbox_sheet_px": [492, 1051, 543, 1071],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Small inline mark overlaps a leader and its exact type is ambiguous.",
+      "edge_clipped": false,
+      "visual_evidence": "Sloped and vertical strokes on the upper small horizontal branch."
+    },
+    {
+      "local_id": "S016",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [554, 1052, 587, 1070],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangles on the upper small horizontal branch."
+    },
+    {
+      "local_id": "S017",
+      "class_candidate": "uncertain_actuator_or_fitting",
+      "bbox_sheet_px": [543, 1021, 554, 1058],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Small stem and circular marks are ambiguous.",
+      "edge_clipped": false,
+      "visual_evidence": "Short vertical stem with two small circular marks."
+    },
+    {
+      "local_id": "S018",
+      "class_candidate": "size_label",
+      "bbox_sheet_px": [511, 1077, 558, 1101],
+      "raw_text": "¾”P",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Small text beside a leader to the upper branch."
+    },
+    {
+      "local_id": "S019",
+      "class_candidate": "flow_arrow",
+      "bbox_sheet_px": [715, 1052, 741, 1070],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Filled left-pointing arrow on the upper small horizontal branch."
+    },
+    {
+      "local_id": "S020",
+      "class_candidate": "drawing_text",
+      "bbox_sheet_px": [413, 1098, 441, 1220],
+      "raw_text": "(2 PHASE)",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Vertical parenthesized text beside the branch."
+    },
+    {
+      "local_id": "S021",
+      "class_candidate": "drawing_text",
+      "bbox_sheet_px": [1280, 1103, 1404, 1154],
+      "raw_text": "NORMALLY\nNO FLOW",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two-line note with a leader to the right vertical line."
+    },
+    {
+      "local_id": "S022",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [500, 1262, 533, 1281],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangles on the middle horizontal branch."
+    },
+    {
+      "local_id": "S023",
+      "class_candidate": "flow_arrow",
+      "bbox_sheet_px": [605, 1262, 630, 1280],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Filled left-pointing arrow on the middle branch."
+    },
+    {
+      "local_id": "S024",
+      "class_candidate": "flow_arrow",
+      "bbox_sheet_px": [1215, 1263, 1233, 1288],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Filled upward-pointing arrow on the right vertical line."
+    },
+    {
+      "local_id": "S025",
+      "class_candidate": "dimension_label",
+      "bbox_sheet_px": [436, 1291, 475, 1312],
+      "raw_text": "MIN",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text above a short dimension line."
+    },
+    {
+      "local_id": "S026",
+      "class_candidate": "drawing_text",
+      "bbox_sheet_px": [35, 1310, 295, 1392],
+      "raw_text": "LOCATE ON PLATFORM\nAS CLOSE TO INLET\nNOZZLE AS POSSIBLE",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Three-line note at lower left."
+    },
+    {
+      "local_id": "S027",
+      "class_candidate": "flow_arrow",
+      "bbox_sheet_px": [389, 1318, 405, 1340],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Filled upward-pointing arrow on the lower main vertical line."
+    },
+    {
+      "local_id": "S028",
+      "class_candidate": "reducer",
+      "bbox_sheet_px": [385, 1371, 409, 1399],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Tapered inline mark on the lower main vertical line."
+    },
+    {
+      "local_id": "S029",
+      "class_candidate": "size_label",
+      "bbox_sheet_px": [307, 1372, 384, 1396],
+      "raw_text": "8”X10”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text to the left of the lower vertical reducer."
+    },
+    {
+      "local_id": "S030",
+      "class_candidate": "instrument_bubble",
+      "bbox_sheet_px": [253, 1397, 346, 1491],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Circular instrument outline at lower left."
+    },
+    {
+      "local_id": "S031",
+      "class_candidate": "instrument_label",
+      "bbox_sheet_px": [273, 1409, 326, 1478],
+      "raw_text": "PV\n1001",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Two lines of text inside the instrument circle."
+    },
+    {
+      "local_id": "S032",
+      "class_candidate": "drawing_text",
+      "bbox_sheet_px": [337, 1397, 364, 1418],
+      "raw_text": "FF",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Small text just above and right of the instrument bubble."
+    },
+    {
+      "local_id": "S033",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [388, 1412, 407, 1448],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangles on the lower vertical line."
+    },
+    {
+      "local_id": "S034",
+      "class_candidate": "size_label",
+      "bbox_sheet_px": [408, 1417, 435, 1441],
+      "raw_text": "8”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text beside the lower vertical valve."
+    },
+    {
+      "local_id": "S035",
+      "class_candidate": "reducer",
+      "bbox_sheet_px": [384, 1457, 410, 1485],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Tapered inline mark below the lower vertical valve."
+    },
+    {
+      "local_id": "S036",
+      "class_candidate": "reducer",
+      "bbox_sheet_px": [446, 1435, 471, 1462],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Tapered inline mark on the adjacent vertical branch."
+    },
+    {
+      "local_id": "S037",
+      "class_candidate": "size_label",
+      "bbox_sheet_px": [471, 1380, 497, 1459],
+      "raw_text": "6”X10”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Vertical size text beside the adjacent branch."
+    },
+    {
+      "local_id": "S038",
+      "class_candidate": "specification_label",
+      "bbox_sheet_px": [502, 1400, 525, 1457],
+      "raw_text": "B1A1",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Vertical text beside horizontal break marks."
+    },
+    {
+      "local_id": "S039",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [449, 1463, 467, 1496],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Valve mark overlaps other small strokes near the bottom edge.",
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangular strokes on the adjacent vertical branch."
+    },
+    {
+      "local_id": "S040",
+      "class_candidate": "size_label",
+      "bbox_sheet_px": [471, 1471, 503, 1497],
+      "raw_text": "6”",
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Text to the right of the lower branch valve."
+    },
+    {
+      "local_id": "S041",
+      "class_candidate": "specification_label",
+      "bbox_sheet_px": [502, 1475, 525, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Vertical text is clipped by the bottom edge.",
+      "edge_clipped": true,
+      "visual_evidence": "Partial vertical characters below the break marks."
+    },
+    {
+      "local_id": "S042",
+      "class_candidate": "line_number_label",
+      "bbox_sheet_px": [806, 1251, 831, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Vertical line label continues beyond the bottom edge.",
+      "edge_clipped": true,
+      "visual_evidence": "Vertical text including 41-003105-B1A1-NI beside the middle branch."
+    },
+    {
+      "local_id": "S043",
+      "class_candidate": "line_number_label",
+      "bbox_sheet_px": [1261, 1406, 1500, 1432],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Line label is clipped at the right edge.",
+      "edge_clipped": true,
+      "visual_evidence": "Text beginning 2”-PT-21-010008- above the lower right branch."
+    },
+    {
+      "local_id": "S044",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [1269, 1463, 1303, 1482],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangles on the lower right horizontal branch."
+    },
+    {
+      "local_id": "S045",
+      "class_candidate": "uncertain_actuator_or_fitting",
+      "bbox_sheet_px": [1302, 1432, 1315, 1470],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Small stem and circular marks are ambiguous.",
+      "edge_clipped": false,
+      "visual_evidence": "Short vertical stem with small circular marks above the lower right branch."
+    },
+    {
+      "local_id": "S046",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [1341, 1463, 1375, 1482],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Opposed triangles on the lower right horizontal branch."
+    },
+    {
+      "local_id": "S047",
+      "class_candidate": "flow_arrow",
+      "bbox_sheet_px": [1456, 1463, 1481, 1481],
+      "raw_text": null,
+      "status": "CANDIDATE",
+      "hold_reason": null,
+      "edge_clipped": false,
+      "visual_evidence": "Filled left-pointing arrow on the lower right branch."
+    },
+    {
+      "local_id": "S048",
+      "class_candidate": "drawing_text",
+      "bbox_sheet_px": [1374, 1478, 1499, 1500],
+      "raw_text": "(2 PHASE)",
+      "status": "HOLD",
+      "hold_reason": "Text is close to and partly clipped by the bottom edge.",
+      "edge_clipped": true,
+      "visual_evidence": "Parenthesized text below the lower right branch."
+    },
+    {
+      "local_id": "S049",
+      "class_candidate": "valve",
+      "bbox_sheet_px": [1319, 1484, 1338, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Only the upper portion is visible at the bottom edge.",
+      "edge_clipped": true,
+      "visual_evidence": "Partial triangular mark on a short vertical branch."
+    },
+    {
+      "local_id": "S050",
+      "class_candidate": "size_label",
+      "bbox_sheet_px": [1245, 1487, 1294, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Text is clipped by the bottom edge.",
+      "edge_clipped": true,
+      "visual_evidence": "Partial small size text below the lower right branch."
+    },
+    {
+      "local_id": "S051",
+      "class_candidate": "uncertain_symbol",
+      "bbox_sheet_px": [345, 1487, 369, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Only a small curved portion is visible at the bottom edge.",
+      "edge_clipped": true,
+      "visual_evidence": "Partial curved outline near a line from the instrument bubble."
+    },
+    {
+      "local_id": "S052",
+      "class_candidate": "uncertain_symbol",
+      "bbox_sheet_px": [388, 1493, 407, 1500],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Mark is mostly outside the bottom edge.",
+      "edge_clipped": true,
+      "visual_evidence": "Partial angled outline on the lower main vertical line."
+    },
+    {
+      "local_id": "S053",
+      "class_candidate": "specification_break",
+      "bbox_sheet_px": [510, 1450, 550, 1480],
+      "raw_text": null,
+      "status": "HOLD",
+      "hold_reason": "Small break marks overlap nearby annotation and their exact meaning is uncertain.",
+      "edge_clipped": false,
+      "visual_evidence": "Horizontal line and opposing filled triangular marks beside vertical specification text."
+    }
+  ],
+  "coverage_note": "The upper portion of the tile is blank. Small marks and text around the bottom edge are clipped or crowded; the lower right branch and lower central vertical lines continue outside the tile."
+}

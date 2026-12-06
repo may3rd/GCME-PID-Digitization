@@ -1,0 +1,25 @@
+﻿id,sheet,tag,type,status,hold_reason,confidence,type_basis,bbox_px,source_tile,category,size_as_drawn,line_id,line_no,attributes
+s01-I025,01,,reducer,OK,,0.9,terra_detection,"[972, 1994, 1024, 2046]",T01C01,reducer,,,,{}
+s01-I032,01,,reducer,OK,,0.9,terra_detection,"[1090, 2082, 1138, 2134]",T01C01,reducer,,,,{}
+s01-I073,01,,spec_break,HOLD,Small paired mark overlaps a vertical line; exact classification is uncertain.,0.9,terra_detection,"[6906, 2884, 6964, 2920]",T01C04,spec_break,,,,{}
+s01-I084,01,,reducer,OK,,0.9,terra_detection,"[1086, 2982, 1140, 3038]",T01C01,reducer,,,,{}
+s01-I103,01,,reducer,OK,,0.9,terra_detection,"[1212, 3110, 1262, 3164]",T01C01,reducer,,,,{}
+s01-I108,01,,reducer,HOLD,Mark is clipped by the top edge.,0.9,terra_detection,"[1088, 3154, 1140, 3210]",T01C01,reducer,,,,{}
+s01-I135,01,,reducer,OK,,0.9,terra_detection,"[3536, 3220, 3590, 3270]",T02C02,reducer,,,,{}
+s01-I158,01,,reducer,OK,,0.9,terra_detection,"[2742, 3308, 2794, 3366]",T02C01,reducer,,,,{}
+s01-I168,01,,reducer,OK,,0.9,terra_detection,"[3712, 3412, 3766, 3464]",T02C02,reducer,,,,{}
+s01-I204,01,,reducer,OK,,0.9,terra_detection,"[1770, 3750, 1822, 3802]",T02C01,reducer,,,,{}
+s01-I213,01,,reducer,OK,,0.9,terra_detection,"[7190, 3830, 7246, 3884]",T02C03,reducer,,,,{}
+s01-I224,01,,reducer,OK,,0.9,terra_detection,"[1884, 3894, 1936, 3948]",T02C01,reducer,,,,{}
+s01-I246,01,,reducer,OK,,0.9,terra_detection,"[4654, 4018, 4704, 4074]",T02C02,reducer,,,,{}
+s01-I247,01,,reducer,OK,,0.9,terra_detection,"[5250, 4016, 5304, 4074]",T02C02,reducer,,,,{}
+s01-I249,01,,reducer,OK,,0.9,terra_detection,"[1884, 4048, 1936, 4102]",T02C01,reducer,,,,{}
+s01-I252,01,,spec_break,HOLD,Paired flange and specification break marks overlap annotation.,0.9,terra_detection,"[4606, 4066, 4658, 4186]",T02C02,spec_break,,,,{}
+s01-I253,01,,spec_break,HOLD,Paired flange and specification break marks overlap annotation.; Small inline marks overlap pressure labels and leader lines.,0.9,terra_detection,"[5308, 4062, 5362, 4186]",T02C02,spec_break,,,,{}
+s01-I257,01,,spec_break,HOLD,Small pipe marks overlap class-change leaders.,0.9,terra_detection,"[5248, 4110, 5310, 4170]",T03C03,spec_break,,,,{}
+s01-I269,01,,reducer,OK,,0.9,terra_detection,"[1770, 4196, 1822, 4250]",T02C01,reducer,,,,{}
+s01-I284,01,,spec_break,HOLD,Paired flange and specification break marks overlap annotation.,0.9,terra_detection,"[4608, 4328, 4658, 4442]",T02C02,spec_break,,,,{}
+s01-I286,01,,spec_break,HOLD,Paired flange and specification break marks overlap annotation.; Small marks overlap adjacent lines.,0.9,terra_detection,"[5248, 4328, 5362, 4442]",T02C02,spec_break,,,,{}
+s01-I298,01,,inline_flow_element,HOLD,Exact inline element type is not visually certain.,0.9,terra_detection,"[1890, 4450, 1932, 4494]",T02C01,special,,,,{}
+s01-I300,01,,reducer,OK,,0.9,terra_detection,"[4654, 4462, 4704, 4520]",T02C02,reducer,,,,{}
+s01-I301,01,,reducer,OK,,0.9,terra_detection,"[5250, 4460, 5304, 4520]",T02C02,reducer,,,,{}

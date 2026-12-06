@@ -1,0 +1,9011 @@
+[
+  {
+    "id": "LINE-0001",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          2493,
+          388.0
+        ],
+        [
+          2597,
+          388.0
+        ]
+      ],
+      [
+        [
+          2597,
+          388.0
+        ],
+        [
+          2494,
+          388.0
+        ]
+      ],
+      [
+        [
+          2597,
+          388.0
+        ],
+        [
+          2494,
+          388.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid with open-circle interruptions",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L001"
+      },
+      {
+        "tile_id": "T01C03",
+        "local_id": "L002"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L001"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/solid with open-circle interruptions"
+  },
+  {
+    "id": "LINE-0002",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          2688,
+          388.0
+        ],
+        [
+          2700,
+          388.0
+        ]
+      ],
+      [
+        [
+          3640,
+          388.0
+        ],
+        [
+          2688,
+          388.0
+        ]
+      ],
+      [
+        [
+          3640,
+          388.0
+        ],
+        [
+          2688,
+          388.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Only a short arrowed fragment is visible at the tile edge.",
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L002"
+      },
+      {
+        "tile_id": "T01C03",
+        "local_id": "L001"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L002"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/solid"
+  },
+  {
+    "id": "LINE-0003",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          2642.0,
+          434
+        ],
+        [
+          2642.0,
+          882
+        ]
+      ],
+      [
+        [
+          2642.0,
+          897
+        ],
+        [
+          2642.0,
+          1188.0
+        ],
+        [
+          2680,
+          1188.0
+        ]
+      ],
+      [
+        [
+          2642.0,
+          434
+        ],
+        [
+          2642.0,
+          882
+        ]
+      ],
+      [
+        [
+          2642.0,
+          897
+        ],
+        [
+          2642.0,
+          1188.0
+        ],
+        [
+          2732,
+          1188.0
+        ]
+      ],
+      [
+        [
+          2642.0,
+          434
+        ],
+        [
+          2642.0,
+          882
+        ]
+      ],
+      [
+        [
+          2642.0,
+          905
+        ],
+        [
+          2642.0,
+          1188.0
+        ],
+        [
+          2732,
+          1188.0
+        ]
+      ]
+    ],
+    "stroke_style": "interrupted with open circles",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Lower endpoint is interrupted at a crossing with the heavy horizontal line; no connection dot is visible.; Upper endpoint is interrupted at a crossing; the right-hand end stops before an open-circle mark near the edge.; The vertical path is interrupted at the thick horizontal pipe; no connection is visible.; Upper endpoint is interrupted at the thick horizontal pipe; no connection is visible.; Vertical path is interrupted by the heavy horizontal line; connection at the crossing is not visible.; Upper endpoint is interrupted by a crossing; no junction is visible there.",
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L003"
+      },
+      {
+        "tile_id": "T01C02",
+        "local_id": "L004"
+      },
+      {
+        "tile_id": "T01C03",
+        "local_id": "L003"
+      },
+      {
+        "tile_id": "T01C03",
+        "local_id": "L004"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L003"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L004"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/interrupted with open circles"
+  },
+  {
+    "id": "LINE-0004",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          3031,
+          739.0
+        ],
+        [
+          3241,
+          739.0
+        ]
+      ],
+      [
+        [
+          3031,
+          739.0
+        ],
+        [
+          3240,
+          739.0
+        ]
+      ]
+    ],
+    "stroke_style": "dash-dot",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L007"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L008"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/dash-dot"
+  },
+  {
+    "id": "LINE-0005",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          3031,
+          814.0
+        ],
+        [
+          3225.0,
+          814.0
+        ],
+        [
+          3225.0,
+          829
+        ]
+      ],
+      [
+        [
+          3217.0,
+          829
+        ],
+        [
+          3217.0,
+          844.0
+        ],
+        [
+          3241,
+          844.0
+        ]
+      ],
+      [
+        [
+          3031,
+          814.0
+        ],
+        [
+          3225.0,
+          814.0
+        ],
+        [
+          3225.0,
+          830
+        ]
+      ],
+      [
+        [
+          3217.0,
+          830
+        ],
+        [
+          3217.0,
+          844.0
+        ],
+        [
+          3240,
+          844.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "The relationship of this offset segment to the adjacent internal line is not visible.",
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L008"
+      },
+      {
+        "tile_id": "T01C03",
+        "local_id": "L009"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L009"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L010"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0006",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3128,
+          844
+        ],
+        [
+          3118,
+          844
+        ],
+        [
+          3098,
+          859
+        ]
+      ],
+      [
+        [
+          3128,
+          845
+        ],
+        [
+          3118,
+          845
+        ],
+        [
+          3098,
+          859
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L013"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L014"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0007",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          402,
+          859
+        ],
+        [
+          320,
+          870
+        ],
+        [
+          282,
+          887
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C01",
+        "local_id": "L030"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0012",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          1754,
+          886.0
+        ],
+        [
+          1774,
+          886.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L006"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0014",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          2433,
+          886.0
+        ],
+        [
+          2453,
+          886.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L007"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0016",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          3008.0,
+          889
+        ],
+        [
+          3008.0,
+          867
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "The small open-circle-topped mark and its relationship to the inline device are uncertain.",
+    "source_records": [
+      {
+        "tile_id": "T01C04",
+        "local_id": "L007"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0017",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          3031,
+          889.0
+        ],
+        [
+          3158,
+          889.0
+        ]
+      ],
+      [
+        [
+          3031,
+          889.0
+        ],
+        [
+          3158,
+          889.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "The line overlaps the inlet and distributor leader region; its exact role is uncertain.; Whether this interior mark is a pipe continuation or equipment detail is uncertain.",
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L052"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L011"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0018",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          3031,
+          919.0
+        ],
+        [
+          3241,
+          919.0
+        ]
+      ],
+      [
+        [
+          3031,
+          919.0
+        ],
+        [
+          3240,
+          919.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L010"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L012"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0020",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3015,
+          956.0
+        ],
+        [
+          3060,
+          956.0
+        ],
+        [
+          3083,
+          889
+        ]
+      ],
+      [
+        [
+          3014,
+          956.0
+        ],
+        [
+          3060,
+          956.0
+        ],
+        [
+          3083,
+          890
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L012"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L015"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0025",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          3031,
+          1038.0
+        ],
+        [
+          3241,
+          1038.0
+        ]
+      ],
+      [
+        [
+          3031,
+          1038.0
+        ],
+        [
+          3240,
+          1038.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L011"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L013"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0026",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          524,
+          1054
+        ],
+        [
+          494,
+          1069
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Leader overlaps closely spaced inline marks and its exact endpoint is uncertain.",
+    "source_records": [
+      {
+        "tile_id": "T01C01",
+        "local_id": "L043"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0027",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3002,
+          1054
+        ],
+        [
+          3009,
+          1054
+        ],
+        [
+          3016,
+          1076
+        ]
+      ],
+      [
+        [
+          3001,
+          1054
+        ],
+        [
+          3009,
+          1054
+        ],
+        [
+          3016,
+          1077
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L017"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L020"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0034",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          3118,
+          1068.0
+        ],
+        [
+          3241,
+          1068.0
+        ]
+      ],
+      [
+        [
+          3241,
+          1068.0
+        ],
+        [
+          3625,
+          1068.0
+        ]
+      ],
+      [
+        [
+          3120,
+          1068.0
+        ],
+        [
+          3240,
+          1068.0
+        ]
+      ],
+      [
+        [
+          3240,
+          1068.0
+        ],
+        [
+          3628,
+          1068.0
+        ]
+      ]
+    ],
+    "stroke_style": "dash-dot",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Chain line crosses the equipment boundary without clear connection evidence.; Relationship to the column and reboiler reference is not clear from the chain-line marking.; The dash-dot mark reaches a column boundary; continuation across it is not assumed.; The dash-dot path meets a column boundary and its class is uncertain.",
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L014"
+      },
+      {
+        "tile_id": "T01C03",
+        "local_id": "L015"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L016"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L017"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/dash-dot"
+  },
+  {
+    "id": "LINE-0035",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2971,
+          1083.0
+        ],
+        [
+          3031,
+          1083.0
+        ]
+      ],
+      [
+        [
+          2971,
+          1083.0
+        ],
+        [
+          3016,
+          1083.0
+        ]
+      ],
+      [
+        [
+          3016,
+          1083.0
+        ],
+        [
+          3031,
+          1083.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L016"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L018"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L019"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0036",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          508,
+          1090
+        ],
+        [
+          501,
+          1090
+        ],
+        [
+          480,
+          1105
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C01",
+        "local_id": "L032"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0037",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          1276,
+          1113.0
+        ],
+        [
+          1262,
+          1113.0
+        ],
+        [
+          1225,
+          1136
+        ]
+      ],
+      [
+        [
+          1276,
+          1113.0
+        ],
+        [
+          1261,
+          1113.0
+        ],
+        [
+          1224,
+          1136
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C01",
+        "local_id": "L031"
+      },
+      {
+        "tile_id": "T01C02",
+        "local_id": "L009"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0038",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          2822,
+          1188.0
+        ],
+        [
+          2845,
+          1188.0
+        ]
+      ],
+      [
+        [
+          2858,
+          1188.0
+        ],
+        [
+          2881,
+          1188.0
+        ]
+      ],
+      [
+        [
+          2822,
+          1188.0
+        ],
+        [
+          2845,
+          1188.0
+        ]
+      ],
+      [
+        [
+          2858,
+          1188.0
+        ],
+        [
+          2881,
+          1188.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "A visible gap separates this segment from the segment approaching PT 1002.; A visible gap separates this segment from the segment leaving PI 1002.; A visible gap separates this segment from the segment to PT 1002.; A visible gap separates this segment from the line leaving PI 1002.",
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L018"
+      },
+      {
+        "tile_id": "T01C03",
+        "local_id": "L019"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L021"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L022"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/solid"
+  },
+  {
+    "id": "LINE-0039",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2971,
+          1188.0
+        ],
+        [
+          3031,
+          1188.0
+        ]
+      ],
+      [
+        [
+          2971,
+          1188.0
+        ],
+        [
+          3016,
+          1188.0
+        ]
+      ],
+      [
+        [
+          3016,
+          1188.0
+        ],
+        [
+          3031,
+          1188.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L020"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L023"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L024"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0040",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          1187.0,
+          1200
+        ],
+        [
+          1187.0,
+          1720
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Long thin mark may be a drawing boundary rather than a path.",
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L081"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0041",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3001,
+          1218
+        ],
+        [
+          3009,
+          1218
+        ],
+        [
+          3016,
+          1196
+        ]
+      ],
+      [
+        [
+          3001,
+          1218
+        ],
+        [
+          3009,
+          1218
+        ],
+        [
+          3016,
+          1196
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L021"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L025"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0042",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          2127,
+          1233.0
+        ],
+        [
+          1687.0,
+          1233.0
+        ],
+        [
+          1687.0,
+          1442
+        ]
+      ],
+      [
+        [
+          1687.0,
+          1442
+        ],
+        [
+          1687.0,
+          1233.0
+        ],
+        [
+          2127,
+          1233.0
+        ]
+      ]
+    ],
+    "stroke_style": "dashed",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L019"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L043"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/dashed"
+  },
+  {
+    "id": "LINE-0043",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          2217,
+          1233.0
+        ],
+        [
+          2344.0,
+          1233.0
+        ],
+        [
+          2344.0,
+          1389
+        ]
+      ],
+      [
+        [
+          2217,
+          1233.0
+        ],
+        [
+          2277,
+          1233.0
+        ]
+      ],
+      [
+        [
+          2344.0,
+          1323
+        ],
+        [
+          2344.0,
+          1389
+        ]
+      ]
+    ],
+    "stroke_style": "interrupted with open circles",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L022"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L044"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L046"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/interrupted with open circles"
+  },
+  {
+    "id": "LINE-0044",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          2292,
+          1233.0
+        ],
+        [
+          2344.0,
+          1233.0
+        ],
+        [
+          2344.0,
+          1301
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L045"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/solid"
+  },
+  {
+    "id": "LINE-0047",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2870,
+          1277
+        ],
+        [
+          2859,
+          1277
+        ],
+        [
+          2852,
+          1300
+        ]
+      ],
+      [
+        [
+          2868,
+          1278
+        ],
+        [
+          2860,
+          1278
+        ],
+        [
+          2852,
+          1301
+        ]
+      ],
+      [
+        [
+          2865,
+          1277
+        ],
+        [
+          2851.0,
+          1277
+        ],
+        [
+          2851.0,
+          1301
+        ]
+      ],
+      [
+        [
+          2867,
+          1278
+        ],
+        [
+          2859,
+          1278
+        ],
+        [
+          2852,
+          1302
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L024"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L030"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L022"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L086"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0048",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3002,
+          1277
+        ],
+        [
+          3009,
+          1277
+        ],
+        [
+          3016,
+          1300
+        ]
+      ],
+      [
+        [
+          3001,
+          1278
+        ],
+        [
+          3009,
+          1278
+        ],
+        [
+          3016,
+          1301
+        ]
+      ],
+      [
+        [
+          3001,
+          1277
+        ],
+        [
+          3007,
+          1277
+        ],
+        [
+          3016,
+          1303
+        ]
+      ],
+      [
+        [
+          3001,
+          1278
+        ],
+        [
+          3010,
+          1278
+        ],
+        [
+          3017,
+          1302
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L025"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L031"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L023"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L085"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0049",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          404,
+          1278
+        ],
+        [
+          411.0,
+          1286
+        ],
+        [
+          411.0,
+          1324
+        ]
+      ],
+      [
+        [
+          411.0,
+          1325
+        ],
+        [
+          411.0,
+          1287
+        ],
+        [
+          403,
+          1278
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "The upper end is close to the heavy pipe and may be obscured.",
+    "source_records": [
+      {
+        "tile_id": "T01C01",
+        "local_id": "L035"
+      },
+      {
+        "tile_id": "T02C01",
+        "local_id": "L023"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0050",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2672,
+          1285.0
+        ],
+        [
+          2777,
+          1285.0
+        ],
+        [
+          2799,
+          1352
+        ]
+      ],
+      [
+        [
+          2672,
+          1285.0
+        ],
+        [
+          2777,
+          1285.0
+        ],
+        [
+          2799,
+          1352
+        ]
+      ],
+      [
+        [
+          2672,
+          1285.0
+        ],
+        [
+          2777,
+          1285.0
+        ],
+        [
+          2799,
+          1352
+        ]
+      ],
+      [
+        [
+          2672,
+          1285.0
+        ],
+        [
+          2777,
+          1285.0
+        ],
+        [
+          2799,
+          1352
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L026"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L029"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L015"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L077"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0052",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          501.0,
+          1286
+        ],
+        [
+          501.0,
+          1324
+        ]
+      ],
+      [
+        [
+          501.0,
+          1286
+        ],
+        [
+          501.0,
+          1325
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C01",
+        "local_id": "L036"
+      },
+      {
+        "tile_id": "T02C01",
+        "local_id": "L024"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0053",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          1224.0,
+          1287
+        ],
+        [
+          1224.0,
+          1265
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L010"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0054",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2882,
+          1307.0
+        ],
+        [
+          3031,
+          1307.0
+        ]
+      ],
+      [
+        [
+          2882,
+          1307.0
+        ],
+        [
+          3016,
+          1307.0
+        ]
+      ],
+      [
+        [
+          3016,
+          1307.0
+        ],
+        [
+          3031,
+          1307.0
+        ]
+      ],
+      [
+        [
+          2882,
+          1307.0
+        ],
+        [
+          3030,
+          1307.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L023"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L027"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L028"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L002"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0056",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          2172.0,
+          1308
+        ],
+        [
+          2172.0,
+          1367
+        ]
+      ],
+      [
+        [
+          2172.0,
+          1308
+        ],
+        [
+          2172.0,
+          1331
+        ]
+      ],
+      [
+        [
+          2172.0,
+          1344
+        ],
+        [
+          2172.0,
+          1367
+        ]
+      ]
+    ],
+    "stroke_style": "dashed",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "The vertical connection is interrupted; its precise signal style is uncertain.; A visible gap separates this segment from the instrument below.",
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L023"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L047"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L048"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/dashed"
+  },
+  {
+    "id": "LINE-0057",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          412,
+          1316.0
+        ],
+        [
+          501,
+          1316.0
+        ]
+      ],
+      [
+        [
+          412,
+          1316.0
+        ],
+        [
+          501,
+          1316.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C01",
+        "local_id": "L034"
+      },
+      {
+        "tile_id": "T02C01",
+        "local_id": "L022"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0058",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3099,
+          1322.0
+        ],
+        [
+          3082,
+          1322.0
+        ],
+        [
+          3046,
+          1308
+        ]
+      ],
+      [
+        [
+          3100,
+          1322.0
+        ],
+        [
+          3086,
+          1322.0
+        ],
+        [
+          3047,
+          1308
+        ]
+      ],
+      [
+        [
+          3099,
+          1322.0
+        ],
+        [
+          3083,
+          1322.0
+        ],
+        [
+          3046,
+          1308
+        ]
+      ],
+      [
+        [
+          3099,
+          1322.0
+        ],
+        [
+          3084,
+          1322.0
+        ],
+        [
+          3046,
+          1308
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L045"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L049"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L030"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L078"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0059",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          1769,
+          1323
+        ],
+        [
+          1761,
+          1323
+        ],
+        [
+          1702,
+          1496
+        ]
+      ],
+      [
+        [
+          1769,
+          1323
+        ],
+        [
+          1761,
+          1323
+        ],
+        [
+          1702,
+          1495
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Arrow tip and adjacent equipment are very close to the tile edge.",
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L021"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L093"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0060",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3082,
+          1323
+        ],
+        [
+          3046,
+          1338
+        ]
+      ],
+      [
+        [
+          3086,
+          1323
+        ],
+        [
+          3047,
+          1338
+        ]
+      ],
+      [
+        [
+          3083,
+          1323
+        ],
+        [
+          3046,
+          1339
+        ]
+      ],
+      [
+        [
+          3084,
+          1324
+        ],
+        [
+          3046,
+          1338
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L046"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L050"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L031"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L079"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0061",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          3241,
+          1330.0
+        ],
+        [
+          3368,
+          1330.0
+        ]
+      ],
+      [
+        [
+          3247,
+          1330.0
+        ],
+        [
+          3367,
+          1330.0
+        ]
+      ],
+      [
+        [
+          3247,
+          1330.0
+        ],
+        [
+          3367,
+          1330.0
+        ]
+      ],
+      [
+        [
+          3247,
+          1330.0
+        ],
+        [
+          3307,
+          1330.0
+        ]
+      ],
+      [
+        [
+          3307,
+          1330.0
+        ],
+        [
+          3367,
+          1330.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "The line is crowded by B2A1 and MS12 annotations and opposing arrowheads.; The line has opposed arrowheads around the vertical mark and may be a designation or dimension mark.; Annotation line and designation-break marker are close together.",
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L047"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L051"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L033"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L089"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L090"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0063",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          3307.0,
+          1330
+        ],
+        [
+          3307.0,
+          1517
+        ]
+      ],
+      [
+        [
+          3307.0,
+          1330
+        ],
+        [
+          3307.0,
+          1508
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Guide overlaps the blankoff leader near its lower end.",
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L034"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L091"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0064",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          3009,
+          1337.0
+        ],
+        [
+          3031,
+          1337.0
+        ]
+      ],
+      [
+        [
+          3008,
+          1338
+        ],
+        [
+          3016,
+          1338
+        ]
+      ],
+      [
+        [
+          3016,
+          1337.0
+        ],
+        [
+          3031,
+          1337.0
+        ]
+      ],
+      [
+        [
+          3009,
+          1337.0
+        ],
+        [
+          3030,
+          1337.0
+        ]
+      ],
+      [
+        [
+          3009,
+          1337.0
+        ],
+        [
+          3031,
+          1337.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L030"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L035"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L036"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L008"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L008"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0065",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2882,
+          1352.0
+        ],
+        [
+          2912,
+          1352.0
+        ]
+      ],
+      [
+        [
+          2882,
+          1352.0
+        ],
+        [
+          2912,
+          1352.0
+        ]
+      ],
+      [
+        [
+          2882,
+          1352.0
+        ],
+        [
+          2911,
+          1352.0
+        ]
+      ],
+      [
+        [
+          2882,
+          1352.0
+        ],
+        [
+          2912,
+          1352.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        2912,
+        1352
+      ],
+      [
+        2912,
+        1353
+      ],
+      [
+        2911,
+        1353
+      ],
+      [
+        2912,
+        1352
+      ]
+    ],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L028"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L033"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L006"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L006"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0066",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2911.0,
+          1352
+        ],
+        [
+          2911.0,
+          1337.0
+        ],
+        [
+          2979,
+          1337.0
+        ]
+      ],
+      [
+        [
+          2911.0,
+          1352
+        ],
+        [
+          2911.0,
+          1472
+        ]
+      ],
+      [
+        [
+          2911.0,
+          1472
+        ],
+        [
+          2911.0,
+          1487.0
+        ],
+        [
+          2979,
+          1487.0
+        ]
+      ],
+      [
+        [
+          2911.0,
+          1353
+        ],
+        [
+          2911.0,
+          1337.0
+        ],
+        [
+          2978,
+          1337.0
+        ]
+      ],
+      [
+        [
+          2911.0,
+          1353
+        ],
+        [
+          2911.0,
+          1473
+        ]
+      ],
+      [
+        [
+          2911.0,
+          1473
+        ],
+        [
+          2911.0,
+          1487.0
+        ],
+        [
+          2978,
+          1487.0
+        ]
+      ],
+      [
+        [
+          2911.0,
+          1353
+        ],
+        [
+          2911.0,
+          1337.0
+        ],
+        [
+          2978,
+          1337.0
+        ]
+      ],
+      [
+        [
+          2911.0,
+          1353
+        ],
+        [
+          2911.0,
+          1472
+        ]
+      ],
+      [
+        [
+          2911.0,
+          1472
+        ],
+        [
+          2911.0,
+          1487.0
+        ],
+        [
+          2978,
+          1487.0
+        ]
+      ],
+      [
+        [
+          2911.0,
+          1352
+        ],
+        [
+          2911.0,
+          1337.0
+        ],
+        [
+          2978,
+          1337.0
+        ]
+      ],
+      [
+        [
+          2911.0,
+          1352
+        ],
+        [
+          2911.0,
+          1472
+        ]
+      ],
+      [
+        [
+          2911.0,
+          1472
+        ],
+        [
+          2911.0,
+          1487.0
+        ],
+        [
+          2978,
+          1487.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        2912,
+        1352
+      ],
+      [
+        2912,
+        1352
+      ],
+      [
+        2912,
+        1472
+      ],
+      [
+        2912,
+        1472
+      ],
+      [
+        2912,
+        1353
+      ],
+      [
+        2912,
+        1353
+      ],
+      [
+        2912,
+        1473
+      ],
+      [
+        2912,
+        1473
+      ],
+      [
+        2911,
+        1353
+      ],
+      [
+        2911,
+        1353
+      ],
+      [
+        2911,
+        1472
+      ],
+      [
+        2911,
+        1472
+      ],
+      [
+        2912,
+        1352
+      ],
+      [
+        2912,
+        1352
+      ],
+      [
+        2912,
+        1472
+      ],
+      [
+        2912,
+        1472
+      ]
+    ],
+    "status": "HOLD",
+    "hold_reason": "The short bend near the lower junction is crowded by other marks and the tile edge.",
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L029"
+      },
+      {
+        "tile_id": "T01C03",
+        "local_id": "L031"
+      },
+      {
+        "tile_id": "T01C03",
+        "local_id": "L034"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L034"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L037"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L040"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L007"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L009"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L012"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L007"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L009"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L012"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0068",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2582,
+          1367
+        ],
+        [
+          2590,
+          1367
+        ],
+        [
+          2605,
+          1401
+        ]
+      ],
+      [
+        [
+          2582,
+          1368
+        ],
+        [
+          2590,
+          1368
+        ],
+        [
+          2605,
+          1400
+        ]
+      ],
+      [
+        [
+          2582,
+          1367
+        ],
+        [
+          2589,
+          1367
+        ],
+        [
+          2606,
+          1401
+        ]
+      ],
+      [
+        [
+          2582,
+          1367
+        ],
+        [
+          2590,
+          1367
+        ],
+        [
+          2605,
+          1400
+        ]
+      ],
+      [
+        [
+          2582,
+          1367
+        ],
+        [
+          2591,
+          1367
+        ],
+        [
+          2605,
+          1401
+        ]
+      ],
+      [
+        [
+          2582,
+          1367
+        ],
+        [
+          2590,
+          1367
+        ],
+        [
+          2606,
+          1401
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L028"
+      },
+      {
+        "tile_id": "T01C03",
+        "local_id": "L041"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L043"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L098"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L016"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L083"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0069",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2777.0,
+          1367
+        ],
+        [
+          2777.0,
+          1352.0
+        ],
+        [
+          2851,
+          1352.0
+        ]
+      ],
+      [
+        [
+          2777.0,
+          1368
+        ],
+        [
+          2777.0,
+          1352.0
+        ],
+        [
+          2851,
+          1352.0
+        ]
+      ],
+      [
+        [
+          2777.0,
+          1367
+        ],
+        [
+          2777.0,
+          1352.0
+        ],
+        [
+          2851,
+          1352.0
+        ]
+      ],
+      [
+        [
+          2777.0,
+          1367
+        ],
+        [
+          2777.0,
+          1352.0
+        ],
+        [
+          2851,
+          1352.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L027"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L032"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L005"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L005"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0070",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2963,
+          1367
+        ],
+        [
+          2971,
+          1367
+        ],
+        [
+          2979,
+          1345
+        ]
+      ],
+      [
+        [
+          2964,
+          1367
+        ],
+        [
+          2978.0,
+          1367
+        ],
+        [
+          2978.0,
+          1345
+        ]
+      ],
+      [
+        [
+          2963,
+          1368
+        ],
+        [
+          2971,
+          1368
+        ],
+        [
+          2979,
+          1345
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L039"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L046"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L027"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0071",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2942,
+          1374.0
+        ],
+        [
+          2930,
+          1374.0
+        ],
+        [
+          2912,
+          1395
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L026"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0072",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          2657.0,
+          1390
+        ],
+        [
+          2657.0,
+          1369.0
+        ],
+        [
+          2708.0,
+          1369.0
+        ],
+        [
+          2708.0,
+          1500
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "The stepped outline near FF and DP may be an instrument enclosure rather than a connection path.",
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L051"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0073",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2657.0,
+          1390
+        ],
+        [
+          2657.0,
+          1369.0
+        ],
+        [
+          2708.0,
+          1369.0
+        ],
+        [
+          2708.0,
+          1516.0
+        ],
+        [
+          2851,
+          1516.0
+        ]
+      ],
+      [
+        [
+          2657.0,
+          1391
+        ],
+        [
+          2657.0,
+          1369.0
+        ],
+        [
+          2708.0,
+          1369.0
+        ],
+        [
+          2708.0,
+          1516.0
+        ],
+        [
+          2851,
+          1516.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Instrument connection and line classification need overlay review.",
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L003"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L003"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0075",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2589,
+          1392.0
+        ],
+        [
+          2612.0,
+          1392.0
+        ],
+        [
+          2612.0,
+          1307.0
+        ],
+        [
+          2851,
+          1307.0
+        ]
+      ],
+      [
+        [
+          2612.0,
+          1391
+        ],
+        [
+          2612.0,
+          1307.0
+        ],
+        [
+          2851,
+          1307.0
+        ]
+      ],
+      [
+        [
+          2612.0,
+          1394
+        ],
+        [
+          2612.0,
+          1307.0
+        ],
+        [
+          2851,
+          1307.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "The lower connection near the instrument boundary is crowded and its exact endpoint is uncertain.",
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L022"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L026"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L001"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0079",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          528.0,
+          1405
+        ],
+        [
+          528.0,
+          1465
+        ]
+      ],
+      [
+        [
+          528.0,
+          1465
+        ],
+        [
+          528.0,
+          1499
+        ]
+      ],
+      [
+        [
+          528.0,
+          1405
+        ],
+        [
+          528.0,
+          1524
+        ]
+      ],
+      [
+        [
+          528.0,
+          1525
+        ],
+        [
+          528.0,
+          1464
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Lower dimension annotation is close to the tile boundary and other marks.; Dimension line continues beyond the bottom edge.; Small arrowed annotation at top is clipped and partially overlaps text.",
+    "source_records": [
+      {
+        "tile_id": "T01C01",
+        "local_id": "L037"
+      },
+      {
+        "tile_id": "T01C01",
+        "local_id": "L039"
+      },
+      {
+        "tile_id": "T02C01",
+        "local_id": "L026"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L068"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0080",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2844,
+          1413
+        ],
+        [
+          2836,
+          1413
+        ],
+        [
+          2851,
+          1362
+        ]
+      ],
+      [
+        [
+          2845,
+          1413
+        ],
+        [
+          2837,
+          1413
+        ],
+        [
+          2852,
+          1361
+        ]
+      ],
+      [
+        [
+          2845,
+          1413
+        ],
+        [
+          2836,
+          1413
+        ],
+        [
+          2851,
+          1361
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L037"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L044"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L024"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0081",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2889,
+          1413
+        ],
+        [
+          2896,
+          1413
+        ],
+        [
+          2882,
+          1463
+        ]
+      ],
+      [
+        [
+          2889,
+          1413
+        ],
+        [
+          2897,
+          1413
+        ],
+        [
+          2882,
+          1465
+        ]
+      ],
+      [
+        [
+          2889,
+          1412
+        ],
+        [
+          2897,
+          1412
+        ],
+        [
+          2882,
+          1465
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L038"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L045"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L025"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0082",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2940,
+          1413
+        ],
+        [
+          2931,
+          1413
+        ],
+        [
+          2912,
+          1427
+        ]
+      ],
+      [
+        [
+          2940,
+          1413
+        ],
+        [
+          2932,
+          1413
+        ],
+        [
+          2912,
+          1427
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L036"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L047"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0084",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          1262,
+          1421
+        ],
+        [
+          1252,
+          1421
+        ],
+        [
+          1234,
+          1472
+        ]
+      ],
+      [
+        [
+          1261,
+          1420
+        ],
+        [
+          1252,
+          1420
+        ],
+        [
+          1234,
+          1471
+        ]
+      ],
+      [
+        [
+          1261,
+          1421
+        ],
+        [
+          1251,
+          1421
+        ],
+        [
+          1235,
+          1472
+        ]
+      ],
+      [
+        [
+          1257,
+          1421
+        ],
+        [
+          1252,
+          1421
+        ],
+        [
+          1235,
+          1472
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C01",
+        "local_id": "L033"
+      },
+      {
+        "tile_id": "T01C02",
+        "local_id": "L013"
+      },
+      {
+        "tile_id": "T02C01",
+        "local_id": "L072"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L092"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0085",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          2389,
+          1434.0
+        ],
+        [
+          2590,
+          1434.0
+        ]
+      ],
+      [
+        [
+          2389,
+          1434.0
+        ],
+        [
+          2588,
+          1434.0
+        ]
+      ],
+      [
+        [
+          2400,
+          1434.0
+        ],
+        [
+          2589,
+          1434.0
+        ]
+      ]
+    ],
+    "stroke_style": "dashed",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Line is interrupted by annotations and may comprise separate segments.; Line class and connection at instrument boundary are uncertain.",
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L026"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L051"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L014"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/dashed"
+  },
+  {
+    "id": "LINE-0086",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          2400,
+          1434.0
+        ],
+        [
+          2589,
+          1434.0
+        ]
+      ],
+      [
+        [
+          2472,
+          1434.0
+        ],
+        [
+          2557,
+          1434.0
+        ]
+      ],
+      [
+        [
+          2553,
+          1442.0
+        ],
+        [
+          2590,
+          1442.0
+        ]
+      ]
+    ],
+    "stroke_style": "dashed",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "The dashed line is partly obscured by level annotations and its connection to the instrument is uncertain.; The mark is adjacent to alarm text and separated from the left-edge segment by a gap.",
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L042"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L057"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L019"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/dashed"
+  },
+  {
+    "id": "LINE-0087",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          2430,
+          1434.0
+        ],
+        [
+          2458,
+          1434.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "The path continues beyond the left edge and its relationship to the LAH annotation is unclear.",
+    "source_records": [
+      {
+        "tile_id": "T01C04",
+        "local_id": "L056"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0088",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3344,
+          1434.0
+        ],
+        [
+          3329,
+          1434.0
+        ],
+        [
+          3310,
+          1500
+        ]
+      ],
+      [
+        [
+          3345,
+          1434.0
+        ],
+        [
+          3330,
+          1434.0
+        ],
+        [
+          3310,
+          1499
+        ]
+      ],
+      [
+        [
+          3345,
+          1434.0
+        ],
+        [
+          3328,
+          1434.0
+        ],
+        [
+          3309,
+          1508
+        ]
+      ],
+      [
+        [
+          3344,
+          1434.0
+        ],
+        [
+          3329,
+          1434.0
+        ],
+        [
+          3307,
+          1510
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Leader tip is clipped at the bottom edge.; The leader endpoint is clipped at the bottom edge.",
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L049"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L054"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L041"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L075"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0089",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          2575.0,
+          1444
+        ],
+        [
+          2575.0,
+          1500
+        ]
+      ],
+      [
+        [
+          2575.0,
+          1443
+        ],
+        [
+          2575.0,
+          1499
+        ]
+      ],
+      [
+        [
+          2575.0,
+          1443
+        ],
+        [
+          2575.0,
+          1531
+        ]
+      ],
+      [
+        [
+          2575.0,
+          1443
+        ],
+        [
+          2575.0,
+          1531
+        ]
+      ],
+      [
+        [
+          2575.0,
+          1442
+        ],
+        [
+          2575.0,
+          1531
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Likely dimension mark is clipped at the bottom edge.",
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L044"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L059"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L103"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L018"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L082"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0091",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3128,
+          1445
+        ],
+        [
+          3126.0,
+          1445
+        ],
+        [
+          3126.0,
+          1466
+        ]
+      ],
+      [
+        [
+          3132,
+          1444
+        ],
+        [
+          3126.0,
+          1444
+        ],
+        [
+          3126.0,
+          1467
+        ]
+      ],
+      [
+        [
+          3128,
+          1442
+        ],
+        [
+          3123.0,
+          1442
+        ],
+        [
+          3123.0,
+          1465
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L050"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L055"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L032"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0093",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2102,
+          1449
+        ],
+        [
+          2166,
+          1489
+        ],
+        [
+          2166,
+          1500
+        ]
+      ],
+      [
+        [
+          2172.0,
+          1458
+        ],
+        [
+          2172.0,
+          1500
+        ]
+      ],
+      [
+        [
+          2172.0,
+          1457
+        ],
+        [
+          2172.0,
+          1494
+        ]
+      ],
+      [
+        [
+          2103,
+          1448
+        ],
+        [
+          2167,
+          1490
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "The lower connection is clipped and its endpoint cannot be verified.; Connection continues beyond the bottom edge.",
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L024"
+      },
+      {
+        "tile_id": "T01C02",
+        "local_id": "L025"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L049"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L050"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0095",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2777.0,
+          1458
+        ],
+        [
+          2777.0,
+          1472.0
+        ],
+        [
+          2851,
+          1472.0
+        ]
+      ],
+      [
+        [
+          2777.0,
+          1457
+        ],
+        [
+          2777.0,
+          1472.0
+        ],
+        [
+          2851,
+          1472.0
+        ]
+      ],
+      [
+        [
+          2777.0,
+          1458
+        ],
+        [
+          2777.0,
+          1472.0
+        ],
+        [
+          2851,
+          1472.0
+        ]
+      ],
+      [
+        [
+          2777.0,
+          1458
+        ],
+        [
+          2777.0,
+          1472.0
+        ],
+        [
+          2851,
+          1472.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L032"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L038"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L010"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L010"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0099",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          2575.0,
+          1464
+        ],
+        [
+          2575.0,
+          1531
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T03C02",
+        "local_id": "L102"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0102",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          440,
+          1465.0
+        ],
+        [
+          550,
+          1465.0
+        ]
+      ],
+      [
+        [
+          481,
+          1465.0
+        ],
+        [
+          550,
+          1465.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Line overlaps lower piping and dimension arrows; crossings are not assumed connected.",
+    "source_records": [
+      {
+        "tile_id": "T01C01",
+        "local_id": "L038"
+      },
+      {
+        "tile_id": "T02C01",
+        "local_id": "L025"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0103",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2963,
+          1467
+        ],
+        [
+          2971,
+          1467
+        ],
+        [
+          2979,
+          1480
+        ]
+      ],
+      [
+        [
+          2964,
+          1457
+        ],
+        [
+          2978.0,
+          1457
+        ],
+        [
+          2978.0,
+          1480
+        ]
+      ],
+      [
+        [
+          2963,
+          1456
+        ],
+        [
+          2971,
+          1456
+        ],
+        [
+          2979,
+          1480
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L040"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L048"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L028"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0109",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          1479,
+          1472.0
+        ],
+        [
+          1458,
+          1472.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L018"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0110",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2882,
+          1472.0
+        ],
+        [
+          2912,
+          1472.0
+        ]
+      ],
+      [
+        [
+          2882,
+          1472.0
+        ],
+        [
+          2912,
+          1472.0
+        ]
+      ],
+      [
+        [
+          2882,
+          1472.0
+        ],
+        [
+          2911,
+          1472.0
+        ]
+      ],
+      [
+        [
+          2882,
+          1472.0
+        ],
+        [
+          2912,
+          1472.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        2912,
+        1472
+      ],
+      [
+        2912,
+        1473
+      ],
+      [
+        2911,
+        1472
+      ],
+      [
+        2912,
+        1472
+      ]
+    ],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L033"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L039"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L011"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L011"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0113",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          331,
+          1475
+        ],
+        [
+          345,
+          1489
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "The destination symbol is only partly visible at the bottom edge.",
+    "source_records": [
+      {
+        "tile_id": "T01C01",
+        "local_id": "L040"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0114",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          332,
+          1475
+        ],
+        [
+          346,
+          1489
+        ]
+      ],
+      [
+        [
+          333,
+          1476
+        ],
+        [
+          345,
+          1488
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Endpoint near valve actuator is not visibly connected.; The associated instrument and connection are clipped at the top.",
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L021"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L069"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0115",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          3009,
+          1487.0
+        ],
+        [
+          3031,
+          1487.0
+        ]
+      ],
+      [
+        [
+          3008,
+          1487
+        ],
+        [
+          3016,
+          1487
+        ]
+      ],
+      [
+        [
+          3016,
+          1487.0
+        ],
+        [
+          3031,
+          1487.0
+        ]
+      ],
+      [
+        [
+          3009,
+          1487.0
+        ],
+        [
+          3030,
+          1487.0
+        ]
+      ],
+      [
+        [
+          3009,
+          1487.0
+        ],
+        [
+          3031,
+          1487.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T01C03",
+        "local_id": "L035"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L041"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L042"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L013"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L013"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0117",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          2469,
+          1494.0
+        ],
+        [
+          2538,
+          1494.0
+        ],
+        [
+          2550,
+          1464
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Leader or dimension-related mark is clipped at the top edge.",
+    "source_records": [
+      {
+        "tile_id": "T03C03",
+        "local_id": "L001"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0118",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2503,
+          1494.0
+        ],
+        [
+          2538,
+          1494.0
+        ],
+        [
+          2555,
+          1442
+        ]
+      ],
+      [
+        [
+          2513,
+          1494.0
+        ],
+        [
+          2538,
+          1494.0
+        ],
+        [
+          2555,
+          1444
+        ]
+      ],
+      [
+        [
+          2502,
+          1494.0
+        ],
+        [
+          2538,
+          1494.0
+        ],
+        [
+          2555,
+          1443
+        ]
+      ],
+      [
+        [
+          2514,
+          1494.0
+        ],
+        [
+          2539,
+          1494.0
+        ],
+        [
+          2555,
+          1443
+        ]
+      ],
+      [
+        [
+          2514,
+          1494.0
+        ],
+        [
+          2538,
+          1494.0
+        ],
+        [
+          2556,
+          1443
+        ]
+      ],
+      [
+        [
+          2516,
+          1494.0
+        ],
+        [
+          2538,
+          1494.0
+        ],
+        [
+          2557,
+          1441
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Lower leader and text are partially clipped and overlap a dense region.; Leader and nearby dimension marks are crowded at the bottom edge.",
+    "source_records": [
+      {
+        "tile_id": "T01C02",
+        "local_id": "L029"
+      },
+      {
+        "tile_id": "T01C03",
+        "local_id": "L043"
+      },
+      {
+        "tile_id": "T01C04",
+        "local_id": "L058"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L099"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L017"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L084"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0120",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2533,
+          1495
+        ],
+        [
+          2538,
+          1495
+        ],
+        [
+          2549,
+          1464
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T03C02",
+        "local_id": "L100"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0121",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2822,
+          1495
+        ],
+        [
+          2831,
+          1495
+        ],
+        [
+          2851,
+          1509
+        ]
+      ],
+      [
+        [
+          2821,
+          1495
+        ],
+        [
+          2829,
+          1495
+        ],
+        [
+          2851,
+          1508
+        ]
+      ],
+      [
+        [
+          2821,
+          1496
+        ],
+        [
+          2852,
+          1509
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L029"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L087"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L011"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0122",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3046,
+          1497
+        ],
+        [
+          3035,
+          1497
+        ],
+        [
+          3017,
+          1510
+        ]
+      ],
+      [
+        [
+          3063,
+          1485.0
+        ],
+        [
+          3047,
+          1485.0
+        ],
+        [
+          3017,
+          1510
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C04",
+        "local_id": "L088"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L012"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0130",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          1293,
+          1501
+        ],
+        [
+          1303,
+          1501
+        ],
+        [
+          1320,
+          1517
+        ]
+      ],
+      [
+        [
+          1291,
+          1502.0
+        ],
+        [
+          1304,
+          1502.0
+        ],
+        [
+          1320,
+          1517
+        ]
+      ],
+      [
+        [
+          1290,
+          1504
+        ],
+        [
+          1300,
+          1504
+        ],
+        [
+          1320,
+          1516
+        ]
+      ],
+      [
+        [
+          1292,
+          1503
+        ],
+        [
+          1301,
+          1503
+        ],
+        [
+          1320,
+          1517
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L073"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L107"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L055"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L090"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0136",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2882,
+          1516.0
+        ],
+        [
+          3030,
+          1516.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L004"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0143",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          2561,
+          1531.0
+        ],
+        [
+          2700,
+          1531.0
+        ]
+      ],
+      [
+        [
+          2554,
+          1531.0
+        ],
+        [
+          3031,
+          1531.0
+        ]
+      ],
+      [
+        [
+          2584,
+          1531.0
+        ],
+        [
+          3029,
+          1531.0
+        ]
+      ],
+      [
+        [
+          2568,
+          1531.0
+        ],
+        [
+          2700,
+          1531.0
+        ]
+      ],
+      [
+        [
+          2575.0,
+          1464
+        ],
+        [
+          2575.0,
+          1531.0
+        ],
+        [
+          3030,
+          1531.0
+        ]
+      ],
+      [
+        [
+          2568,
+          1531.0
+        ],
+        [
+          3030,
+          1531.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Dimension extension line may overlap vessel boundary.; Partial top-edge dimension or leader lacks full context.; Dimension and equipment boundary lines overlap in this region.; Long thin line may be a dimension or equipment reference rather than a pipe.",
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L104"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L020"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L080"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L101"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L002"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L007"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0144",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          2807.0,
+          1532
+        ],
+        [
+          2807.0,
+          2085
+        ]
+      ],
+      [
+        [
+          2807.0,
+          1532
+        ],
+        [
+          2807.0,
+          2085
+        ]
+      ],
+      [
+        [
+          2807.0,
+          1532
+        ],
+        [
+          2807.0,
+          2085
+        ]
+      ],
+      [
+        [
+          2807.0,
+          1531
+        ],
+        [
+          2807.0,
+          2085
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L021"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L081"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L003"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L008"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0145",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          1931,
+          1539
+        ],
+        [
+          1920,
+          1539
+        ],
+        [
+          1897,
+          1555
+        ]
+      ],
+      [
+        [
+          1926,
+          1541
+        ],
+        [
+          1917,
+          1541
+        ],
+        [
+          1896,
+          1555
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L111"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L086"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0146",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          1467,
+          1544
+        ],
+        [
+          1476,
+          1544
+        ],
+        [
+          1492,
+          1554
+        ]
+      ],
+      [
+        [
+          1463,
+          1540
+        ],
+        [
+          1474,
+          1545
+        ],
+        [
+          1494,
+          1555
+        ]
+      ],
+      [
+        [
+          1464,
+          1546
+        ],
+        [
+          1473,
+          1546
+        ],
+        [
+          1492,
+          1555
+        ]
+      ],
+      [
+        [
+          1466,
+          1541
+        ],
+        [
+          1475,
+          1541
+        ],
+        [
+          1492,
+          1554
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Target device is clipped by right edge.; Leader points toward a device clipped by the right edge.",
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L074"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L108"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L067"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L085"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0151",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          1685,
+          1561.0
+        ],
+        [
+          1697,
+          1561.0
+        ],
+        [
+          1718,
+          1547
+        ]
+      ],
+      [
+        [
+          1688,
+          1561
+        ],
+        [
+          1698,
+          1561
+        ],
+        [
+          1717,
+          1547
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L109"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L088"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0154",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3361,
+          1572
+        ],
+        [
+          3351,
+          1572
+        ],
+        [
+          3331,
+          1563
+        ]
+      ],
+      [
+        [
+          3359,
+          1576.0
+        ],
+        [
+          3344,
+          1576.0
+        ],
+        [
+          3331,
+          1562
+        ]
+      ],
+      [
+        [
+          3360,
+          1576
+        ],
+        [
+          3351,
+          1576
+        ],
+        [
+          3329,
+          1562
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L040"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L076"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L019"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0155",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          1827,
+          1574.0
+        ],
+        [
+          1842,
+          1574.0
+        ],
+        [
+          1860,
+          1553
+        ]
+      ],
+      [
+        [
+          1825,
+          1580
+        ],
+        [
+          1836,
+          1580
+        ],
+        [
+          1860,
+          1555
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L110"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L087"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0163",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          2411,
+          1616.0
+        ],
+        [
+          2436,
+          1616.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L096"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0164",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          839,
+          1630
+        ],
+        [
+          832,
+          1630
+        ],
+        [
+          795,
+          1653
+        ]
+      ],
+      [
+        [
+          840,
+          1631
+        ],
+        [
+          832,
+          1631
+        ],
+        [
+          795,
+          1653
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L027"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L041"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0167",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          951,
+          1661.0
+        ],
+        [
+          967,
+          1661.0
+        ],
+        [
+          942,
+          1728
+        ]
+      ],
+      [
+        [
+          951,
+          1661.0
+        ],
+        [
+          967,
+          1661.0
+        ],
+        [
+          943,
+          1728
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L028"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L042"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0168",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          1283.0,
+          1663
+        ],
+        [
+          1283.0,
+          1712
+        ]
+      ],
+      [
+        [
+          1283.0,
+          1663
+        ],
+        [
+          1283.0,
+          1713
+        ]
+      ],
+      [
+        [
+          1283.0,
+          1663
+        ],
+        [
+          1283.0,
+          1713
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Small vertical mark crosses dimension-style annotation.",
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L077"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L062"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L094"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0169",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2660,
+          1664.0
+        ],
+        [
+          2672,
+          1664.0
+        ],
+        [
+          2479,
+          1853
+        ]
+      ],
+      [
+        [
+          2652,
+          1664.0
+        ],
+        [
+          2672,
+          1664.0
+        ],
+        [
+          2479,
+          1854
+        ]
+      ],
+      [
+        [
+          2671,
+          1665
+        ],
+        [
+          2479,
+          1854
+        ]
+      ],
+      [
+        [
+          2665,
+          1664
+        ],
+        [
+          2672,
+          1664
+        ],
+        [
+          2479,
+          1854
+        ]
+      ],
+      [
+        [
+          2655,
+          1664.0
+        ],
+        [
+          2672,
+          1664.0
+        ],
+        [
+          2479,
+          1855
+        ]
+      ],
+      [
+        [
+          2657,
+          1664.0
+        ],
+        [
+          2672,
+          1664.0
+        ],
+        [
+          2479,
+          1855
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L096"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L092"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L073"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L080"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L076"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L062"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0170",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          1866.0,
+          1667
+        ],
+        [
+          1866.0,
+          1883.0
+        ],
+        [
+          1836,
+          1883.0
+        ]
+      ],
+      [
+        [
+          1866.0,
+          1667
+        ],
+        [
+          1866.0,
+          1883.0
+        ],
+        [
+          1835,
+          1883.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        1866,
+        1667
+      ],
+      [
+        1866,
+        1667
+      ]
+    ],
+    "status": "HOLD",
+    "hold_reason": "Connection at analyzer instrument boundary is partly obscured.; The thin connection's process or instrument class is uncertain.",
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L036"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L035"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0171",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          1964,
+          1681
+        ],
+        [
+          1955,
+          1681
+        ],
+        [
+          1940,
+          1666
+        ]
+      ],
+      [
+        [
+          1964,
+          1681
+        ],
+        [
+          1956,
+          1681
+        ],
+        [
+          1941,
+          1667
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L112"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L089"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0172",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          3399,
+          1692.0
+        ],
+        [
+          3418,
+          1692.0
+        ]
+      ],
+      [
+        [
+          3431,
+          1692.0
+        ],
+        [
+          3451,
+          1692.0
+        ]
+      ],
+      [
+        [
+          3398,
+          1692.0
+        ],
+        [
+          3418,
+          1692.0
+        ]
+      ],
+      [
+        [
+          3431,
+          1692.0
+        ],
+        [
+          3450,
+          1692.0
+        ]
+      ],
+      [
+        [
+          3398,
+          1692.0
+        ],
+        [
+          3418,
+          1692.0
+        ]
+      ],
+      [
+        [
+          3431,
+          1692.0
+        ],
+        [
+          3450,
+          1692.0
+        ]
+      ],
+      [
+        [
+          3398,
+          1692.0
+        ],
+        [
+          3450,
+          1692.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Signal path is broken before the next instrument.; Signal path is broken before this segment.; Instrument line has a visible gap before TT.; Broken instrument connection; no continuation inferred across gap.; Broken instrument connection with intervening gap.",
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L054"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L055"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L039"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L040"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L049"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L050"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L029"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/solid"
+  },
+  {
+    "id": "LINE-0173",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          3541,
+          1692.0
+        ],
+        [
+          3561,
+          1692.0
+        ]
+      ],
+      [
+        [
+          3574,
+          1692.0
+        ],
+        [
+          3595,
+          1692.0
+        ]
+      ],
+      [
+        [
+          3540,
+          1692.0
+        ],
+        [
+          3561,
+          1692.0
+        ]
+      ],
+      [
+        [
+          3575,
+          1692.0
+        ],
+        [
+          3595,
+          1692.0
+        ]
+      ],
+      [
+        [
+          3540,
+          1692.0
+        ],
+        [
+          3561,
+          1692.0
+        ]
+      ],
+      [
+        [
+          3575,
+          1692.0
+        ],
+        [
+          3595,
+          1692.0
+        ]
+      ],
+      [
+        [
+          3540,
+          1692.0
+        ],
+        [
+          3595,
+          1692.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Signal path has a visible gap.; Visible gap interrupts line to TI.; Broken instrument connection with intervening gap.",
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L056"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L057"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L041"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L042"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L051"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L052"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L030"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/solid"
+  },
+  {
+    "id": "LINE-0174",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          1249,
+          1695.0
+        ],
+        [
+          1318,
+          1695.0
+        ]
+      ],
+      [
+        [
+          1249,
+          1695.0
+        ],
+        [
+          1318,
+          1695.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Small dimension-style line and arrow marks are adjacent to text.",
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L076"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L061"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0175",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          1249,
+          1695.0
+        ],
+        [
+          1283,
+          1695.0
+        ],
+        [
+          1318,
+          1695.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Opposed arrow marks meet the vertical reference line; exact segmentation is uncertain.",
+    "source_records": [
+      {
+        "tile_id": "T03C02",
+        "local_id": "L095"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0177",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          158.0,
+          1727
+        ],
+        [
+          158.0,
+          1510.0
+        ],
+        [
+          345,
+          1510.0
+        ]
+      ],
+      [
+        [
+          344,
+          1510.0
+        ],
+        [
+          158.0,
+          1510.0
+        ],
+        [
+          158.0,
+          1727
+        ]
+      ]
+    ],
+    "stroke_style": "dashed",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L020"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L009"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/dashed"
+  },
+  {
+    "id": "LINE-0180",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          1187.0,
+          1736
+        ],
+        [
+          1187.0,
+          2700
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Long thin mark may be a drawing boundary rather than a path; upper endpoint is a crossing gap.",
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L082"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0181",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          3353.0,
+          1738
+        ],
+        [
+          3353.0,
+          1808
+        ]
+      ],
+      [
+        [
+          3353.0,
+          1737
+        ],
+        [
+          3353.0,
+          1808
+        ]
+      ],
+      [
+        [
+          3353.0,
+          1737
+        ],
+        [
+          3353.0,
+          1808
+        ]
+      ],
+      [
+        [
+          3353.0,
+          1738
+        ],
+        [
+          3353.0,
+          1808
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        3353,
+        1808
+      ],
+      [
+        3353,
+        1808
+      ],
+      [
+        3353,
+        1808
+      ],
+      [
+        3353,
+        1808
+      ]
+    ],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L053"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L022"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L048"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L028"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0182",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          397,
+          1742.0
+        ],
+        [
+          441,
+          1742.0
+        ]
+      ],
+      [
+        [
+          397,
+          1742.0
+        ],
+        [
+          441,
+          1742.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        397,
+        1742
+      ],
+      [
+        397,
+        1742
+      ]
+    ],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L017"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L013"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0183",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          1313.0,
+          1743
+        ],
+        [
+          1313.0,
+          1781
+        ]
+      ],
+      [
+        [
+          1313.0,
+          1742
+        ],
+        [
+          1313.0,
+          1781
+        ]
+      ],
+      [
+        [
+          1313.0,
+          1742
+        ],
+        [
+          1313.0,
+          1777
+        ]
+      ],
+      [
+        [
+          1313.0,
+          1743
+        ],
+        [
+          1313.0,
+          1779
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L079"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L101"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L063"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L091"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0185",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          1500,
+          1758
+        ],
+        [
+          1490,
+          1758
+        ],
+        [
+          1478,
+          1838
+        ]
+      ],
+      [
+        [
+          1497,
+          1758
+        ],
+        [
+          1490,
+          1758
+        ],
+        [
+          1478,
+          1838
+        ]
+      ],
+      [
+        [
+          1500,
+          1758
+        ],
+        [
+          1490,
+          1758
+        ],
+        [
+          1478,
+          1838
+        ]
+      ],
+      [
+        [
+          1497,
+          1758
+        ],
+        [
+          1490,
+          1758
+        ],
+        [
+          1478,
+          1838
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Leader begins at the right edge and its source note is clipped.",
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L075"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L094"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L066"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L078"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0186",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3411,
+          1764.0
+        ],
+        [
+          3396,
+          1764.0
+        ],
+        [
+          3385,
+          1806
+        ]
+      ],
+      [
+        [
+          3412,
+          1764.0
+        ],
+        [
+          3397,
+          1764.0
+        ],
+        [
+          3384,
+          1806
+        ]
+      ],
+      [
+        [
+          3412,
+          1764.0
+        ],
+        [
+          3396,
+          1764.0
+        ],
+        [
+          3383,
+          1807
+        ]
+      ],
+      [
+        [
+          3411,
+          1764.0
+        ],
+        [
+          3397,
+          1764.0
+        ],
+        [
+          3386,
+          1808
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L079"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L072"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L063"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L040"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0189",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          202,
+          1771.0
+        ],
+        [
+          263,
+          1771.0
+        ]
+      ],
+      [
+        [
+          202,
+          1771.0
+        ],
+        [
+          226,
+          1771.0
+        ]
+      ],
+      [
+        [
+          239,
+          1771.0
+        ],
+        [
+          262,
+          1771.0
+        ]
+      ]
+    ],
+    "stroke_style": "dashed",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Connection has a visible gap before the next segment.; Connection has a visible gap before the preceding segment.",
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L019"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L010"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L011"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/dashed"
+  },
+  {
+    "id": "LINE-0190",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          352,
+          1771.0
+        ],
+        [
+          397,
+          1771.0
+        ]
+      ],
+      [
+        [
+          352,
+          1771.0
+        ],
+        [
+          397,
+          1771.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        397,
+        1772
+      ],
+      [
+        397,
+        1772
+      ]
+    ],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L018"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L012"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0191",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          1313,
+          1773.0
+        ],
+        [
+          1388,
+          1773.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T03C02",
+        "local_id": "L093"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0192",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          1314,
+          1773.0
+        ],
+        [
+          1388,
+          1773.0
+        ]
+      ],
+      [
+        [
+          1313,
+          1773.0
+        ],
+        [
+          1388,
+          1773.0
+        ]
+      ],
+      [
+        [
+          1314,
+          1773.0
+        ],
+        [
+          1388,
+          1773.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L078"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L100"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L065"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0193",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2180.0,
+          1773
+        ],
+        [
+          2180.0,
+          1818
+        ]
+      ],
+      [
+        [
+          2180.0,
+          1773
+        ],
+        [
+          2180.0,
+          1818
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        2180,
+        1818
+      ],
+      [
+        2180,
+        1818
+      ]
+    ],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L070"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L044"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0194",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2479.0,
+          1773
+        ],
+        [
+          2479.0,
+          1818
+        ]
+      ],
+      [
+        [
+          2479.0,
+          1773
+        ],
+        [
+          2479.0,
+          1818
+        ]
+      ],
+      [
+        [
+          2479.0,
+          1773
+        ],
+        [
+          2479.0,
+          1818
+        ]
+      ],
+      [
+        [
+          2479.0,
+          1773
+        ],
+        [
+          2479.0,
+          1818
+        ]
+      ],
+      [
+        [
+          2479.0,
+          1773
+        ],
+        [
+          2479.0,
+          1818
+        ]
+      ],
+      [
+        [
+          2479.0,
+          1773
+        ],
+        [
+          2479.0,
+          1818
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        2479,
+        1818
+      ],
+      [
+        2479,
+        1818
+      ],
+      [
+        2479,
+        1818
+      ],
+      [
+        2479,
+        1818
+      ],
+      [
+        2479,
+        1818
+      ],
+      [
+        2479,
+        1818
+      ]
+    ],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L071"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L083"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L063"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L045"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L064"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L051"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0195",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          1387.0,
+          1781
+        ],
+        [
+          1387.0,
+          1745
+        ],
+        [
+          1397,
+          1736
+        ]
+      ],
+      [
+        [
+          1388.0,
+          1742
+        ],
+        [
+          1388.0,
+          1781
+        ]
+      ],
+      [
+        [
+          1388.0,
+          1742
+        ],
+        [
+          1388.0,
+          1777
+        ]
+      ],
+      [
+        [
+          1387.0,
+          1743
+        ],
+        [
+          1387.0,
+          1779
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L080"
+      },
+      {
+        "tile_id": "T02C02",
+        "local_id": "L102"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L064"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L092"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0196",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          3258,
+          1805.0
+        ],
+        [
+          3288,
+          1805.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L097"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0200",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          2971,
+          1809.0
+        ],
+        [
+          3023,
+          1809.0
+        ]
+      ],
+      [
+        [
+          2971,
+          1809.0
+        ],
+        [
+          2990,
+          1809.0
+        ]
+      ],
+      [
+        [
+          2971,
+          1809.0
+        ],
+        [
+          2983,
+          1809.0
+        ]
+      ],
+      [
+        [
+          3004,
+          1809.0
+        ],
+        [
+          3023,
+          1809.0
+        ]
+      ],
+      [
+        [
+          2971,
+          1809.0
+        ],
+        [
+          2990,
+          1809.0
+        ]
+      ],
+      [
+        [
+          3004,
+          1809.0
+        ],
+        [
+          3023,
+          1809.0
+        ]
+      ]
+    ],
+    "stroke_style": "dashed",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Dashed signal connection and junction at vertical line are not fully clear.; Gap before FI boundary; junction evidence at vertical line is small.; Short broken instrument connection; junction at vertical line is not clearly marked.; Separated from adjacent segment by a gap.; No junction dot visible and a gap separates this mark from FI bubble.; Visible gap separates this mark from the line to its left.",
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L049"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L037"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L058"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L059"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L033"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L034"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/dashed"
+  },
+  {
+    "id": "LINE-0201",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          1767,
+          1815.0
+        ],
+        [
+          1790.0,
+          1815.0
+        ],
+        [
+          1790.0,
+          1838
+        ]
+      ],
+      [
+        [
+          1765,
+          1815.0
+        ],
+        [
+          1783,
+          1815.0
+        ],
+        [
+          1790,
+          1838
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L095"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L079"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0211",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          2971.0,
+          1838
+        ],
+        [
+          2971.0,
+          1801
+        ]
+      ],
+      [
+        [
+          2971.0,
+          1787
+        ],
+        [
+          2971.0,
+          1749
+        ]
+      ],
+      [
+        [
+          2971.0,
+          1839
+        ],
+        [
+          2971.0,
+          1802
+        ]
+      ],
+      [
+        [
+          2971.0,
+          1749
+        ],
+        [
+          2971.0,
+          1788
+        ]
+      ],
+      [
+        [
+          2971.0,
+          1838
+        ],
+        [
+          2971.0,
+          1799
+        ]
+      ],
+      [
+        [
+          2971.0,
+          1787
+        ],
+        [
+          2971.0,
+          1749
+        ]
+      ],
+      [
+        [
+          2971.0,
+          1749
+        ],
+        [
+          2971.0,
+          1787
+        ]
+      ],
+      [
+        [
+          2971.0,
+          1801
+        ],
+        [
+          2971.0,
+          1838
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Signal line has a visible gap above.; Visible gap separates this segment from the lower line.; Small gaps interrupt the instrument connection.; Lower endpoint is interrupted by a gap.; Instrument line ends at a visible gap below FI 1003A.; Gap separates this segment from the lower instrument line.; Connection has a visible gap below this segment.; Upper end is separated by a visible gap.",
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L047"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L048"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L036"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L038"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L056"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L057"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L031"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L032"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/solid"
+  },
+  {
+    "id": "LINE-0213",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          847,
+          1858
+        ],
+        [
+          858,
+          1847
+        ]
+      ],
+      [
+        [
+          847,
+          1857
+        ],
+        [
+          858,
+          1846
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Small diagonal mark between valve actuator and FV bubble has an uncertain attachment.",
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L050"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L070"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0214",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          3396.0,
+          1858
+        ],
+        [
+          3396.0,
+          1894
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L098"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0215",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3142,
+          1861
+        ],
+        [
+          3128,
+          1966
+        ]
+      ],
+      [
+        [
+          3143,
+          1861
+        ],
+        [
+          3128,
+          1965
+        ]
+      ],
+      [
+        [
+          3142,
+          1860
+        ],
+        [
+          3128,
+          1965
+        ]
+      ],
+      [
+        [
+          3142,
+          1862
+        ],
+        [
+          3128,
+          1965
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Leader appears to share a bend with the instrument annotation leader, but the connection is crowded.",
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L081"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L071"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L061"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L038"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0216",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3149,
+          1861
+        ],
+        [
+          3142,
+          1861
+        ],
+        [
+          3106,
+          1840
+        ]
+      ],
+      [
+        [
+          3150,
+          1861
+        ],
+        [
+          3143,
+          1861
+        ],
+        [
+          3105,
+          1838
+        ]
+      ],
+      [
+        [
+          3150,
+          1860
+        ],
+        [
+          3142,
+          1860
+        ],
+        [
+          3105,
+          1838
+        ]
+      ],
+      [
+        [
+          3142,
+          1862
+        ],
+        [
+          3105,
+          1839
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L080"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L070"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L060"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L037"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0218",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          847,
+          1879.0
+        ],
+        [
+          1064.0,
+          1879.0
+        ],
+        [
+          1064.0,
+          2070
+        ]
+      ],
+      [
+        [
+          846,
+          1879.0
+        ],
+        [
+          1064.0,
+          1879.0
+        ],
+        [
+          1064.0,
+          2070
+        ]
+      ]
+    ],
+    "stroke_style": "dashed",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L049"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L035"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/dashed"
+  },
+  {
+    "id": "LINE-0219",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          1523,
+          1883.0
+        ],
+        [
+          1603,
+          1883.0
+        ]
+      ],
+      [
+        [
+          1523,
+          1883.0
+        ],
+        [
+          1554,
+          1883.0
+        ]
+      ],
+      [
+        [
+          1567,
+          1883.0
+        ],
+        [
+          1603,
+          1883.0
+        ]
+      ]
+    ],
+    "stroke_style": "dashed",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Dashed instrument connection overlaps instrument symbol boundaries.; Line disappears at analyzer enclosure and appears interrupted.; Connection style and interruption near enclosure are unclear.",
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L105"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L096"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L097"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/dashed"
+  },
+  {
+    "id": "LINE-0220",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          1693,
+          1883.0
+        ],
+        [
+          1745,
+          1883.0
+        ]
+      ],
+      [
+        [
+          1693,
+          1883
+        ],
+        [
+          1701,
+          1883
+        ]
+      ],
+      [
+        [
+          1715,
+          1883.0
+        ],
+        [
+          1745,
+          1883.0
+        ]
+      ]
+    ],
+    "stroke_style": "dashed",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Visible line stops before the next instrument.; Visible line starts after a gap.",
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L106"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L098"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L099"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/dashed"
+  },
+  {
+    "id": "LINE-0221",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2312,
+          1893.0
+        ],
+        [
+          2282,
+          1893.0
+        ],
+        [
+          2269,
+          1866
+        ]
+      ],
+      [
+        [
+          2312,
+          1893.0
+        ],
+        [
+          2280,
+          1893.0
+        ],
+        [
+          2268,
+          1866
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L113"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L083"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0222",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2346,
+          1893.0
+        ],
+        [
+          2366,
+          1893.0
+        ],
+        [
+          2378,
+          1866
+        ]
+      ],
+      [
+        [
+          2347,
+          1893.0
+        ],
+        [
+          2365,
+          1893.0
+        ],
+        [
+          2378,
+          1866
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L114"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L084"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0227",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2901,
+          1919
+        ],
+        [
+          2963,
+          1958
+        ]
+      ],
+      [
+        [
+          2902,
+          1919
+        ],
+        [
+          2963,
+          1958
+        ]
+      ],
+      [
+        [
+          2901,
+          1919
+        ],
+        [
+          2964,
+          1958
+        ]
+      ],
+      [
+        [
+          2901,
+          1919
+        ],
+        [
+          2963,
+          1958
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Lower endpoint appears separated from the inline element.; Endpoint near inline element is separated or obscured.; Endpoint near flow element is separated from the horizontal line.; Endpoint near the inline element is not visibly connected.",
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L045"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L035"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L055"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L036"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0228",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          2971.0,
+          1928
+        ],
+        [
+          2971.0,
+          1964
+        ]
+      ],
+      [
+        [
+          2971.0,
+          1927
+        ],
+        [
+          2971.0,
+          1964
+        ]
+      ],
+      [
+        [
+          2971.0,
+          1927
+        ],
+        [
+          2971.0,
+          1964
+        ]
+      ],
+      [
+        [
+          2971.0,
+          1928
+        ],
+        [
+          2971.0,
+          1965
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L046"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L034"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L054"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L035"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0233",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          3293,
+          1973.0
+        ],
+        [
+          3332,
+          1973.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L099"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0236",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3205,
+          2010
+        ],
+        [
+          3198,
+          2010
+        ],
+        [
+          3183,
+          1974
+        ]
+      ],
+      [
+        [
+          3205,
+          2010
+        ],
+        [
+          3199,
+          2010
+        ],
+        [
+          3182,
+          1973
+        ]
+      ],
+      [
+        [
+          3205,
+          2011
+        ],
+        [
+          3198,
+          2011
+        ],
+        [
+          3181,
+          1973
+        ]
+      ],
+      [
+        [
+          3205,
+          2010
+        ],
+        [
+          3197,
+          2010
+        ],
+        [
+          3182,
+          1973
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L082"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L069"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L062"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L039"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0237",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3493,
+          2015
+        ],
+        [
+          3500,
+          2015
+        ],
+        [
+          3510,
+          2031
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L078"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0238",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3488,
+          2020
+        ],
+        [
+          3509,
+          2032
+        ]
+      ],
+      [
+        [
+          3494,
+          2017
+        ],
+        [
+          3511,
+          2031
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C04",
+        "local_id": "L092"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L047"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0244",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3599,
+          2080
+        ],
+        [
+          3591,
+          2080
+        ],
+        [
+          3578,
+          2059
+        ]
+      ],
+      [
+        [
+          3599,
+          2080
+        ],
+        [
+          3592,
+          2080
+        ],
+        [
+          3577,
+          2057
+        ]
+      ],
+      [
+        [
+          3603,
+          2079.0
+        ],
+        [
+          3591,
+          2079.0
+        ],
+        [
+          3578,
+          2057
+        ]
+      ],
+      [
+        [
+          3600,
+          2080
+        ],
+        [
+          3592,
+          2080
+        ],
+        [
+          3577,
+          2058
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L077"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L068"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L046"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L050"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0245",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          2747,
+          2085.0
+        ],
+        [
+          2874,
+          2085.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T03C03",
+        "local_id": "L004"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0246",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          810,
+          2108
+        ],
+        [
+          853,
+          2041
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L052"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0247",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          810,
+          2108
+        ],
+        [
+          854,
+          2042
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Lower endpoint is adjacent to the flow element but its exact attachment is unclear.",
+    "source_records": [
+      {
+        "tile_id": "T03C01",
+        "local_id": "L036"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0249",
+    "kind_candidate": "impulse",
+    "polylines_sheet_px": [
+      [
+        [
+          803,
+          2115.0
+        ],
+        [
+          840,
+          2115.0
+        ]
+      ],
+      [
+        [
+          795,
+          2115.0
+        ],
+        [
+          840,
+          2115.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L051"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L037"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:impulse/solid"
+  },
+  {
+    "id": "LINE-0250",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          930,
+          2115.0
+        ],
+        [
+          989,
+          2115.0
+        ]
+      ],
+      [
+        [
+          930,
+          2115.0
+        ],
+        [
+          953,
+          2115.0
+        ]
+      ],
+      [
+        [
+          966,
+          2115.0
+        ],
+        [
+          990,
+          2115.0
+        ]
+      ]
+    ],
+    "stroke_style": "dashed",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "A visible gap separates this mark from the next segment.; A visible gap separates this mark from the preceding segment.",
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L053"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L038"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L039"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/dashed"
+  },
+  {
+    "id": "LINE-0251",
+    "kind_candidate": "signal",
+    "polylines_sheet_px": [
+      [
+        [
+          1019,
+          2115
+        ],
+        [
+          1020,
+          2115
+        ]
+      ],
+      [
+        [
+          1018,
+          2116
+        ],
+        [
+          1020,
+          2116
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Function symbol and controller boundary nearly touch; connection is very short.; Very short connection between adjacent symbol boundaries.",
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L054"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L040"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:signal/solid"
+  },
+  {
+    "id": "LINE-0254",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          930,
+          2212
+        ],
+        [
+          922,
+          2212
+        ],
+        [
+          893,
+          2271
+        ]
+      ],
+      [
+        [
+          930,
+          2211
+        ],
+        [
+          923,
+          2211
+        ],
+        [
+          893,
+          2271
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        893,
+        2271
+      ]
+    ],
+    "status": "HOLD",
+    "hold_reason": "Leader ends at a dot on an irregular surrounding mark; its intended association is unclear.",
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L055"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L043"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0255",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2509,
+          2226
+        ],
+        [
+          2502,
+          2226
+        ],
+        [
+          2479,
+          2241
+        ]
+      ],
+      [
+        [
+          2509,
+          2227
+        ],
+        [
+          2501,
+          2227
+        ],
+        [
+          2480,
+          2240
+        ]
+      ],
+      [
+        [
+          2509,
+          2227
+        ],
+        [
+          2501,
+          2227
+        ],
+        [
+          2479,
+          2241
+        ]
+      ],
+      [
+        [
+          2508,
+          2226
+        ],
+        [
+          2501,
+          2226
+        ],
+        [
+          2479,
+          2241
+        ]
+      ],
+      [
+        [
+          2509,
+          2226
+        ],
+        [
+          2503,
+          2226
+        ],
+        [
+          2479,
+          2241
+        ]
+      ],
+      [
+        [
+          2509,
+          2227
+        ],
+        [
+          2501,
+          2227
+        ],
+        [
+          2479,
+          2241
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L097"
+      },
+      {
+        "tile_id": "T02C03",
+        "local_id": "L093"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L074"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L081"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L077"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L063"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0259",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          3517.0,
+          2256
+        ],
+        [
+          3517.0,
+          2406
+        ]
+      ],
+      [
+        [
+          3517.0,
+          2256
+        ],
+        [
+          3517.0,
+          2406
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        3525,
+        2329
+      ],
+      [
+        3524,
+        2330
+      ]
+    ],
+    "status": "HOLD",
+    "hold_reason": "Relationship of the adjacent free-draining line to the drain is unclear.; Closely spaced with drain line; exact role of filled mark is uncertain.",
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L074"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L047"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0260",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          3517.0,
+          2256
+        ],
+        [
+          3517.0,
+          2404
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        3524,
+        2330
+      ]
+    ],
+    "status": "HOLD",
+    "hold_reason": "Parallel arrow line and black mark may overlap the annotation leader.",
+    "source_records": [
+      {
+        "tile_id": "T03C03",
+        "local_id": "L044"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0261",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          893,
+          2267.0
+        ],
+        [
+          878,
+          2267.0
+        ],
+        [
+          856,
+          2248.0
+        ],
+        [
+          840,
+          2247.0
+        ],
+        [
+          825,
+          2247.0
+        ],
+        [
+          806,
+          2254
+        ],
+        [
+          784,
+          2267
+        ],
+        [
+          759,
+          2286
+        ],
+        [
+          740,
+          2303
+        ],
+        [
+          739,
+          2314
+        ],
+        [
+          750,
+          2325
+        ],
+        [
+          770,
+          2339
+        ],
+        [
+          790,
+          2345.0
+        ],
+        [
+          812,
+          2345.0
+        ],
+        [
+          835,
+          2355
+        ],
+        [
+          880,
+          2347
+        ],
+        [
+          920,
+          2338.0
+        ],
+        [
+          932,
+          2338.0
+        ],
+        [
+          944.0,
+          2321
+        ],
+        [
+          945.0,
+          2303
+        ],
+        [
+          945.0,
+          2286
+        ],
+        [
+          939,
+          2276.0
+        ],
+        [
+          923,
+          2274.0
+        ],
+        [
+          893,
+          2274.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        893,
+        2271
+      ]
+    ],
+    "status": "HOLD",
+    "hold_reason": "Irregular enclosing mark is crowded by pipe and leader; its class is uncertain.",
+    "source_records": [
+      {
+        "tile_id": "T03C01",
+        "local_id": "L045"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  },
+  {
+    "id": "LINE-0264",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3562,
+          2300
+        ],
+        [
+          3554,
+          2300
+        ],
+        [
+          3526,
+          2329
+        ]
+      ],
+      [
+        [
+          3554,
+          2300
+        ],
+        [
+          3548,
+          2300
+        ],
+        [
+          3524,
+          2329
+        ]
+      ],
+      [
+        [
+          3559,
+          2300
+        ],
+        [
+          3554,
+          2300
+        ],
+        [
+          3524,
+          2330
+        ]
+      ],
+      [
+        [
+          3562,
+          2300
+        ],
+        [
+          3554,
+          2300
+        ],
+        [
+          3524,
+          2330
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [
+      [
+        3525,
+        2329
+      ],
+      [
+        3524,
+        2329
+      ],
+      [
+        3524,
+        2330
+      ],
+      [
+        3524,
+        2330
+      ]
+    ],
+    "status": "HOLD",
+    "hold_reason": "Endpoint resembles a filled dot on an adjacent annotation line.; Leader tip overlaps a black mark beside the drain line.",
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L075"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L066"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L043"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L048"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0265",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          870,
+          2302
+        ],
+        [
+          861,
+          2302
+        ],
+        [
+          840,
+          2287
+        ]
+      ],
+      [
+        [
+          870,
+          2302
+        ],
+        [
+          861,
+          2302
+        ],
+        [
+          839,
+          2287
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C01",
+        "local_id": "L056"
+      },
+      {
+        "tile_id": "T03C01",
+        "local_id": "L044"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0269",
+    "kind_candidate": "arrow",
+    "polylines_sheet_px": [
+      [
+        [
+          2685,
+          2321.0
+        ],
+        [
+          2649,
+          2321.0
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L100"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:arrow/solid"
+  },
+  {
+    "id": "LINE-0272",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          3554,
+          2433
+        ],
+        [
+          3544,
+          2433
+        ],
+        [
+          3518,
+          2412
+        ]
+      ],
+      [
+        [
+          3554,
+          2433
+        ],
+        [
+          3546,
+          2433
+        ],
+        [
+          3517,
+          2411
+        ]
+      ],
+      [
+        [
+          3555,
+          2432
+        ],
+        [
+          3546,
+          2432
+        ],
+        [
+          3517,
+          2411
+        ]
+      ],
+      [
+        [
+          3555,
+          2433
+        ],
+        [
+          3548,
+          2433
+        ],
+        [
+          3517,
+          2411
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L076"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L067"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L045"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L049"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0273",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2881,
+          2590.0
+        ],
+        [
+          2861,
+          2590.0
+        ],
+        [
+          2844,
+          2651
+        ]
+      ],
+      [
+        [
+          2880,
+          2590.0
+        ],
+        [
+          2861,
+          2590.0
+        ],
+        [
+          2844,
+          2651
+        ]
+      ],
+      [
+        [
+          2881,
+          2590.0
+        ],
+        [
+          2861,
+          2590.0
+        ],
+        [
+          2844,
+          2652
+        ]
+      ],
+      [
+        [
+          2881,
+          2590.0
+        ],
+        [
+          2861,
+          2590.0
+        ],
+        [
+          2844,
+          2651
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C03",
+        "local_id": "L095"
+      },
+      {
+        "tile_id": "T02C04",
+        "local_id": "L065"
+      },
+      {
+        "tile_id": "T03C03",
+        "local_id": "L079"
+      },
+      {
+        "tile_id": "T03C04",
+        "local_id": "L067"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0275",
+    "kind_candidate": "leader",
+    "polylines_sheet_px": [
+      [
+        [
+          2262,
+          2681.0
+        ],
+        [
+          2238.0,
+          2681.0
+        ],
+        [
+          2238.0,
+          2700
+        ]
+      ],
+      [
+        [
+          2262,
+          2681.0
+        ],
+        [
+          2242,
+          2681.0
+        ],
+        [
+          2226,
+          2740
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "CANDIDATE",
+    "hold_reason": null,
+    "source_records": [
+      {
+        "tile_id": "T02C02",
+        "local_id": "L115"
+      },
+      {
+        "tile_id": "T03C02",
+        "local_id": "L082"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:leader/solid"
+  },
+  {
+    "id": "LINE-0277",
+    "kind_candidate": "other",
+    "polylines_sheet_px": [
+      [
+        [
+          1200,
+          2792
+        ],
+        [
+          1202.0,
+          2798
+        ],
+        [
+          1202.0,
+          2964
+        ]
+      ]
+    ],
+    "stroke_style": "solid",
+    "junction_marks_sheet_px": [],
+    "status": "HOLD",
+    "hold_reason": "Only a partial linear mark is visible at the left edge; it may be a boundary outline.",
+    "source_records": [
+      {
+        "tile_id": "T03C02",
+        "local_id": "L103"
+      }
+    ],
+    "removal_reason": "Step5_non_pipe:other/solid"
+  }
+]

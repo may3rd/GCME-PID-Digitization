@@ -1,0 +1,28 @@
+id,line_number,status,flow_status,flow_basis
+P01,"12""-PT-21-009013-B1A1-H",OK,ARROW_CONFIRMED,Arrows point right toward the column.
+P02,"6""-PL-21-007001-B2A1-H",OK,ARROW_CONFIRMED,Inlet connector and vertical arrows indicate flow toward the upper header.
+P03,,HOLD,INFERRED,Bypass around the inlet control-valve assembly; flow follows the inlet header.
+P04,"3""-ACD-94-051003-B1A1-NI",OK,ARROW_CONFIRMED,Inlet connector and arrow toward the process header.
+P05,"2""-OSC-41-003105-B1A1-NI",OK,ARROW_CONFIRMED,Inlet connector and arrows upward and left.
+P06,,HOLD,INFERRED,Bypass around the off-spec cumene control-valve assembly.
+P07,"2""-OSC-21-010009-B1A1-NI",OK,ARROW_CONFIRMED,Arrow points right toward the cumene-column line.
+P08,"1""-CUL-21-018017-B1A1-PP",OK,ARROW_CONFIRMED,Inlet connector and upward arrows; marked normally no flow.
+P09,"2""-PT-21-010008-B1A1-H",OK,ARROW_CONFIRMED,Arrow on the branch points left; marked normally no flow.
+P10,"6""-PL-21-010006-B1A1-H",OK,ARROW_CONFIRMED,"Discharge arrows point upward, left, and then down toward the outlet connector."
+P11,"6""-PL-21-010007-B1A1-H",OK,INFERRED,Pump B discharge joins the common discharge header.
+P12,,HOLD,INFERRED,Small bypass around the pump A discharge valve.
+P13,,HOLD,INFERRED,Small bypass around the pump B discharge valve.
+P14,,HOLD,INFERRED,Bypass around the cumene-column inlet control valve.
+P15,"3/4""-PL-21-010020-B1A1-H",OK,INFERRED,Small-bore branch between two points on the discharge line.
+P16,"1""-PL-21-010010-B1A1-PP",OK,ARROW_CONFIRMED,Downward arrow and outlet connector.
+P17,"14""-PL-21-010003-B1A1-H",OK,ARROW_CONFIRMED,Arrow points right from the column bottom toward the reboiler.
+P18,"8""-PL-21-010004-B1A1-H",OK,ARROW_CONFIRMED,Arrows point down and left toward the pump suction header.
+P19,"8""-PL-21-010005-B1A1-H",OK,INFERRED,Branch from the common suction header to pump B.
+P20,"4""-PL-21-010011-B1A1-H",OK,ARROW_CONFIRMED,Arrow points right on the spillback line.
+P21,"1½""-ACD-94-052009-B1A1-PP",OK,ARROW_CONFIRMED,Downward arrows point to the closed-drain connection.
+P22,"2""-S12-66-059044-MS12-H",OK,HOLD,No explicit flow direction shown; connection is marked blankoff when not in use.
+P23,,HOLD,HOLD,Valved small-bore branch from the S12 connection; no flow direction shown.
+P24,,HOLD,HOLD,Valved small-bore branch from the 051003 line; no flow direction shown.
+P25,,HOLD,HOLD,Valved small-bore branch from the 010008 line; no flow direction shown.
+P26,,HOLD,HOLD,Valved small-bore branch from the purge line; no flow direction shown.
+P27,,HOLD,HOLD,Valved branch terminating at a blankoff; no flow direction shown.

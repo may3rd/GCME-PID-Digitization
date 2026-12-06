@@ -1,0 +1,720 @@
+[
+  {
+    "id": "P01",
+    "line_number": "12\"-PT-21-009013-B1A1-H",
+    "section_ids": [
+      "SEC-0001"
+    ],
+    "polylines": [
+      [
+        [
+          210,
+          890
+        ],
+        [
+          3006,
+          890
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Arrows point right toward the column.",
+    "status": "OK"
+  },
+  {
+    "id": "P02",
+    "line_number": "6\"-PL-21-007001-B2A1-H",
+    "section_ids": [
+      "SEC-0002"
+    ],
+    "polylines": [
+      [
+        [
+          210,
+          2178
+        ],
+        [
+          396,
+          2178
+        ],
+        [
+          396,
+          890
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Inlet connector and vertical arrows indicate flow toward the upper header.",
+    "status": "OK"
+  },
+  {
+    "id": "P03",
+    "line_number": null,
+    "section_ids": [
+      "SEC-0003"
+    ],
+    "polylines": [
+      [
+        [
+          396,
+          1606
+        ],
+        [
+          458,
+          1606
+        ],
+        [
+          458,
+          1354
+        ],
+        [
+          396,
+          1354
+        ]
+      ]
+    ],
+    "flow_status": "INFERRED",
+    "flow_basis": "Bypass around the inlet control-valve assembly; flow follows the inlet header.",
+    "status": "HOLD"
+  },
+  {
+    "id": "P04",
+    "line_number": "3\"-ACD-94-051003-B1A1-NI",
+    "section_ids": [
+      "SEC-0004"
+    ],
+    "polylines": [
+      [
+        [
+          1188,
+          2768
+        ],
+        [
+          1188,
+          1062
+        ],
+        [
+          396,
+          1062
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Inlet connector and arrow toward the process header.",
+    "status": "OK"
+  },
+  {
+    "id": "P05",
+    "line_number": "2\"-OSC-41-003105-B1A1-NI",
+    "section_ids": [
+      "SEC-0005"
+    ],
+    "polylines": [
+      [
+        [
+          794,
+          2768
+        ],
+        [
+          794,
+          1272
+        ],
+        [
+          396,
+          1272
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Inlet connector and arrows upward and left.",
+    "status": "OK"
+  },
+  {
+    "id": "P06",
+    "line_number": null,
+    "section_ids": [
+      "SEC-0006"
+    ],
+    "polylines": [
+      [
+        [
+          794,
+          1992
+        ],
+        [
+          692,
+          1992
+        ],
+        [
+          692,
+          1768
+        ],
+        [
+          794,
+          1768
+        ]
+      ]
+    ],
+    "flow_status": "INFERRED",
+    "flow_basis": "Bypass around the off-spec cumene control-valve assembly.",
+    "status": "HOLD"
+  },
+  {
+    "id": "P07",
+    "line_number": "2\"-OSC-21-010009-B1A1-NI",
+    "section_ids": [
+      "SEC-0007"
+    ],
+    "polylines": [
+      [
+        [
+          794,
+          1728
+        ],
+        [
+          1402,
+          1728
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Arrow points right toward the cumene-column line.",
+    "status": "OK"
+  },
+  {
+    "id": "P08",
+    "line_number": "1\"-CUL-21-018017-B1A1-PP",
+    "section_ids": [
+      "SEC-0008"
+    ],
+    "polylines": [
+      [
+        [
+          3640,
+          2652
+        ],
+        [
+          1224,
+          2652
+        ],
+        [
+          1224,
+          976
+        ],
+        [
+          396,
+          976
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Inlet connector and upward arrows; marked normally no flow.",
+    "status": "OK"
+  },
+  {
+    "id": "P09",
+    "line_number": "2\"-PT-21-010008-B1A1-H",
+    "section_ids": [
+      "SEC-0009"
+    ],
+    "polylines": [
+      [
+        [
+          1548,
+          1500
+        ],
+        [
+          1548,
+          1472
+        ],
+        [
+          1224,
+          1472
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Arrow on the branch points left; marked normally no flow.",
+    "status": "OK"
+  },
+  {
+    "id": "P10",
+    "line_number": "6\"-PL-21-010006-B1A1-H",
+    "section_ids": [
+      "SEC-0010"
+    ],
+    "polylines": [
+      [
+        [
+          2180,
+          1970
+        ],
+        [
+          2180,
+          1818
+        ],
+        [
+          2330,
+          1818
+        ],
+        [
+          2330,
+          1500
+        ],
+        [
+          1402,
+          1500
+        ],
+        [
+          1402,
+          2874
+        ],
+        [
+          3640,
+          2874
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Discharge arrows point upward, left, and then down toward the outlet connector.",
+    "status": "OK"
+  },
+  {
+    "id": "P11",
+    "line_number": "6\"-PL-21-010007-B1A1-H",
+    "section_ids": [
+      "SEC-0011"
+    ],
+    "polylines": [
+      [
+        [
+          2478,
+          1970
+        ],
+        [
+          2478,
+          1818
+        ],
+        [
+          2330,
+          1818
+        ]
+      ]
+    ],
+    "flow_status": "INFERRED",
+    "flow_basis": "Pump B discharge joins the common discharge header.",
+    "status": "OK"
+  },
+  {
+    "id": "P12",
+    "line_number": null,
+    "section_ids": [
+      "SEC-0012"
+    ],
+    "polylines": [
+      [
+        [
+          2220,
+          1818
+        ],
+        [
+          2220,
+          1864
+        ],
+        [
+          2302,
+          1864
+        ],
+        [
+          2302,
+          1818
+        ]
+      ]
+    ],
+    "flow_status": "INFERRED",
+    "flow_basis": "Small bypass around the pump A discharge valve.",
+    "status": "HOLD"
+  },
+  {
+    "id": "P13",
+    "line_number": null,
+    "section_ids": [
+      "SEC-0013"
+    ],
+    "polylines": [
+      [
+        [
+          2420,
+          1818
+        ],
+        [
+          2420,
+          1864
+        ],
+        [
+          2356,
+          1864
+        ],
+        [
+          2356,
+          1818
+        ]
+      ]
+    ],
+    "flow_status": "INFERRED",
+    "flow_basis": "Small bypass around the pump B discharge valve.",
+    "status": "HOLD"
+  },
+  {
+    "id": "P14",
+    "line_number": null,
+    "section_ids": [
+      "SEC-0014"
+    ],
+    "polylines": [
+      [
+        [
+          1766,
+          1500
+        ],
+        [
+          1766,
+          1598
+        ],
+        [
+          1548,
+          1598
+        ],
+        [
+          1548,
+          1500
+        ]
+      ]
+    ],
+    "flow_status": "INFERRED",
+    "flow_basis": "Bypass around the cumene-column inlet control valve.",
+    "status": "HOLD"
+  },
+  {
+    "id": "P15",
+    "line_number": "3/4\"-PL-21-010020-B1A1-H",
+    "section_ids": [
+      "SEC-0015"
+    ],
+    "polylines": [
+      [
+        [
+          1866,
+          1500
+        ],
+        [
+          1866,
+          1666
+        ],
+        [
+          1500,
+          1666
+        ],
+        [
+          1500,
+          1500
+        ]
+      ]
+    ],
+    "flow_status": "INFERRED",
+    "flow_basis": "Small-bore branch between two points on the discharge line.",
+    "status": "OK"
+  },
+  {
+    "id": "P16",
+    "line_number": "1\"-PL-21-010010-B1A1-PP",
+    "section_ids": [
+      "SEC-0016"
+    ],
+    "polylines": [
+      [
+        [
+          1896,
+          1500
+        ],
+        [
+          1896,
+          2740
+        ],
+        [
+          3640,
+          2740
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Downward arrow and outlet connector.",
+    "status": "OK"
+  },
+  {
+    "id": "P17",
+    "line_number": "14\"-PL-21-010003-B1A1-H",
+    "section_ids": [
+      "SEC-0017"
+    ],
+    "polylines": [
+      [
+        [
+          3134,
+          1582
+        ],
+        [
+          3134,
+          1808
+        ],
+        [
+          3686,
+          1808
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Arrow points right from the column bottom toward the reboiler.",
+    "status": "OK"
+  },
+  {
+    "id": "P18",
+    "line_number": "8\"-PL-21-010004-B1A1-H",
+    "section_ids": [
+      "SEC-0018"
+    ],
+    "polylines": [
+      [
+        [
+          3400,
+          1808
+        ],
+        [
+          3400,
+          2324
+        ],
+        [
+          2180,
+          2324
+        ],
+        [
+          2180,
+          2046
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Arrows point down and left toward the pump suction header.",
+    "status": "OK"
+  },
+  {
+    "id": "P19",
+    "line_number": "8\"-PL-21-010005-B1A1-H",
+    "section_ids": [
+      "SEC-0019"
+    ],
+    "polylines": [
+      [
+        [
+          2478,
+          2324
+        ],
+        [
+          2478,
+          2046
+        ]
+      ]
+    ],
+    "flow_status": "INFERRED",
+    "flow_basis": "Branch from the common suction header to pump B.",
+    "status": "OK"
+  },
+  {
+    "id": "P20",
+    "line_number": "4\"-PL-21-010011-B1A1-H",
+    "section_ids": [
+      "SEC-0020"
+    ],
+    "polylines": [
+      [
+        [
+          2330,
+          1616
+        ],
+        [
+          2716,
+          1616
+        ],
+        [
+          2716,
+          1974
+        ],
+        [
+          3556,
+          1974
+        ],
+        [
+          3556,
+          1808
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Arrow points right on the spillback line.",
+    "status": "OK"
+  },
+  {
+    "id": "P21",
+    "line_number": "1\u00bd\"-ACD-94-052009-B1A1-PP",
+    "section_ids": [
+      "SEC-0021"
+    ],
+    "polylines": [
+      [
+        [
+          3518,
+          1808
+        ],
+        [
+          3518,
+          2476
+        ]
+      ]
+    ],
+    "flow_status": "ARROW_CONFIRMED",
+    "flow_basis": "Downward arrows point to the closed-drain connection.",
+    "status": "OK"
+  },
+  {
+    "id": "P22",
+    "line_number": "2\"-S12-66-059044-MS12-H",
+    "section_ids": [
+      "SEC-0022"
+    ],
+    "polylines": [
+      [
+        [
+          3240,
+          1516
+        ],
+        [
+          3858,
+          1516
+        ]
+      ]
+    ],
+    "flow_status": "HOLD",
+    "flow_basis": "No explicit flow direction shown; connection is marked blankoff when not in use.",
+    "status": "OK"
+  },
+  {
+    "id": "P23",
+    "line_number": null,
+    "section_ids": [
+      "SEC-0023"
+    ],
+    "polylines": [
+      [
+        [
+          3324,
+          1516
+        ],
+        [
+          3324,
+          1564
+        ]
+      ]
+    ],
+    "flow_status": "HOLD",
+    "flow_basis": "Valved small-bore branch from the S12 connection; no flow direction shown.",
+    "status": "HOLD"
+  },
+  {
+    "id": "P24",
+    "line_number": null,
+    "section_ids": [
+      "SEC-0024"
+    ],
+    "polylines": [
+      [
+        [
+          472,
+          1062
+        ],
+        [
+          472,
+          1102
+        ]
+      ]
+    ],
+    "flow_status": "HOLD",
+    "flow_basis": "Valved small-bore branch from the 051003 line; no flow direction shown.",
+    "status": "HOLD"
+  },
+  {
+    "id": "P25",
+    "line_number": null,
+    "section_ids": [
+      "SEC-0025"
+    ],
+    "polylines": [
+      [
+        [
+          1308,
+          1472
+        ],
+        [
+          1308,
+          1514
+        ]
+      ]
+    ],
+    "flow_status": "HOLD",
+    "flow_basis": "Valved small-bore branch from the 010008 line; no flow direction shown.",
+    "status": "HOLD"
+  },
+  {
+    "id": "P26",
+    "line_number": null,
+    "section_ids": [
+      "SEC-0026"
+    ],
+    "polylines": [
+      [
+        [
+          1896,
+          1660
+        ],
+        [
+          1940,
+          1660
+        ]
+      ]
+    ],
+    "flow_status": "HOLD",
+    "flow_basis": "Valved small-bore branch from the purge line; no flow direction shown.",
+    "status": "HOLD"
+  },
+  {
+    "id": "P27",
+    "line_number": null,
+    "section_ids": [
+      "SEC-0027"
+    ],
+    "polylines": [
+      [
+        [
+          3518,
+          2050
+        ],
+        [
+          3560,
+          2050
+        ]
+      ]
+    ],
+    "flow_status": "HOLD",
+    "flow_basis": "Valved branch terminating at a blankoff; no flow direction shown.",
+    "status": "HOLD"
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hitl-review",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-X", "utf8", "hitl-review/serve.py"],
+      "port": 8765
+    },
+    {
+      "name": "hitl-demo",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": ["-c", "HITL_DATA=/private/tmp/claude-501/-Users-maetee-Code-HITL-Review/72ef6817-9514-4a34-9d5e-afdc69bdcf9e/scratchpad/data exec python3 -X utf8 /Users/maetee/Code/HITL-Review/hitl-review/serve.py /private/tmp/claude-501/-Users-maetee-Code-HITL-Review/72ef6817-9514-4a34-9d5e-afdc69bdcf9e/scratchpad/jobs 8798"],
+      "port": 8798
+    }
+  ]
+}

@@ -1,0 +1,274 @@
+category,ref,what,line,sheet,location,reason,source
+item,s01-I073,spec_break,,01,"[6906, 2884, 6964, 2920]",Small paired mark overlaps a vertical line; exact classification is uncertain.,symbols
+item,s01-I108,reducer,,01,"[1088, 3154, 1140, 3210]",Mark is clipped by the top edge.,symbols
+item,s01-I113,valve,,01,"[1216, 3166, 1258, 3236]",Valve mark overlaps other small strokes near the bottom edge.; Internal valve details overlap and are ambiguous.; Valve is clipped at top edge.,symbols
+item,s01-I115,valve,,01,"[6020, 3164, 6088, 3204]",Valve touches top edge.; Valve is clipped by the top edge.,symbols
+item,s01-I130,valve,,01,"[2958, 3208, 2998, 3278]",Only the upper portion is visible at the bottom edge.,symbols
+item,s01-I152,valve,,01,"[3298, 3284, 3342, 3354]",Valve mark overlaps another circular mark.; Most of valve is clipped by right edge.,symbols
+item,s01-I169,valve,,01,"[3794, 3418, 3862, 3460]",Valve mark has a superimposed circle; exact type is unclear.,symbols
+item,s01-I237,valve,,01,"[4776, 3948, 4848, 3990]",Circle overlaps opposed-triangle mark; exact valve type is unclear.,symbols
+item,s01-I238,valve,,01,"[5084, 3948, 5156, 3990]",Circle overlaps opposed-triangle mark; exact valve type is unclear.; Valve is clipped at left edge.,symbols
+item,s01-I239,valve,,01,"[1686, 3964, 1726, 4034]",Internal symbol details overlap.; Internal circular mark overlaps valve shape; exact valve type is uncertain.,symbols
+item,s01-I252,spec_break,,01,"[4606, 4066, 4658, 4186]",Paired flange and specification break marks overlap annotation.,symbols
+item,s01-I253,spec_break,,01,"[5308, 4062, 5362, 4186]",Paired flange and specification break marks overlap annotation.; Small inline marks overlap pressure labels and leader lines.,symbols
+item,s01-I257,spec_break,,01,"[5248, 4110, 5310, 4170]",Small pipe marks overlap class-change leaders.,symbols
+item,s01-I261,valve,,01,"[6568, 4162, 6644, 4210]",Valve symbol is overlapped by leader and small marks.; Valve symbol overlaps circular detail.; Overlapping circle and bow-tie make valve type uncertain.; Valve mark overlaps a leader and circular detail.,symbols
+item,s01-I284,spec_break,,01,"[4608, 4328, 4658, 4442]",Paired flange and specification break marks overlap annotation.,symbols
+item,s01-I286,spec_break,,01,"[5248, 4328, 5362, 4442]",Paired flange and specification break marks overlap annotation.; Small marks overlap adjacent lines.,symbols
+item,s01-I298,inline_flow_element,,01,"[1890, 4450, 1932, 4494]",Exact inline element type is not visually certain.,symbols
+item,s01-I325,valve,,01,"[1890, 4870, 1932, 4936]",Valve overlaps outlined annotation region and nearby small marks.,symbols
+item,OE-s01-L01-A,open end,,01,"[734, 2014, 746, 2026]",endpoint pending review,symbols
+item,OE-s01-L01-B,open end,,01,"[6326, 2014, 6338, 2026]",endpoint pending review,symbols
+item,OE-s01-L02-A,open end,,01,"[734, 4590, 746, 4602]",endpoint pending review,symbols
+item,OE-s01-L02-B,open end,,01,"[1106, 2014, 1118, 2026]",endpoint pending review,symbols
+item,OE-s01-L03-A,open end,,01,"[1106, 3446, 1118, 3458]",endpoint pending review,symbols
+item,OE-s01-L03-B,open end,,01,"[1106, 2942, 1118, 2954]",endpoint pending review,symbols
+item,OE-s01-L04-A,open end,,01,"[2690, 5770, 2702, 5782]",endpoint pending review,symbols
+item,OE-s01-L04-B,open end,,01,"[1106, 2358, 1118, 2370]",endpoint pending review,symbols
+item,OE-s01-L05-A,open end,,01,"[1902, 5770, 1914, 5782]",endpoint pending review,symbols
+item,OE-s01-L05-B,open end,,01,"[1106, 2778, 1118, 2790]",endpoint pending review,symbols
+item,OE-s01-L06-A,open end,,01,"[1902, 4218, 1914, 4230]",endpoint pending review,symbols
+item,OE-s01-L06-B,open end,,01,"[1902, 3770, 1914, 3782]",endpoint pending review,symbols
+item,OE-s01-L07-A,open end,,01,"[1902, 3690, 1914, 3702]",endpoint pending review,symbols
+item,OE-s01-L07-B,open end,,01,"[3118, 3690, 3130, 3702]",endpoint pending review,symbols
+item,OE-s01-L08-A,open end,,01,"[7594, 5538, 7606, 5550]",endpoint pending review,symbols
+item,OE-s01-L08-B,open end,,01,"[1106, 2186, 1118, 2198]",endpoint pending review,symbols
+item,OE-s01-L09-A,open end,,01,"[3410, 3234, 3422, 3246]",endpoint pending review,symbols
+item,OE-s01-L09-B,open end,,01,"[2762, 3178, 2774, 3190]",endpoint pending review,symbols
+item,OE-s01-L10-A,open end,,01,"[4674, 4174, 4686, 4186]",endpoint pending review,symbols
+item,OE-s01-L10-B,open end,,01,"[7594, 5982, 7606, 5994]",endpoint pending review,symbols
+item,OE-s01-L11-A,open end,,01,"[5270, 4174, 5282, 4186]",endpoint pending review,symbols
+item,OE-s01-L11-B,open end,,01,"[4974, 3870, 4986, 3882]",endpoint pending review,symbols
+item,OE-s01-L12-A,open end,,01,"[4754, 3870, 4766, 3882]",endpoint pending review,symbols
+item,OE-s01-L12-B,open end,,01,"[4918, 3870, 4930, 3882]",endpoint pending review,symbols
+item,OE-s01-L13-A,open end,,01,"[5154, 3870, 5166, 3882]",endpoint pending review,symbols
+item,OE-s01-L13-B,open end,,01,"[5026, 3870, 5038, 3882]",endpoint pending review,symbols
+item,OE-s01-L14-A,open end,,01,"[3846, 3234, 3858, 3246]",endpoint pending review,symbols
+item,OE-s01-L14-B,open end,,01,"[3410, 3234, 3422, 3246]",endpoint pending review,symbols
+item,OE-s01-L15-A,open end,,01,"[4046, 3234, 4058, 3246]",endpoint pending review,symbols
+item,OE-s01-L15-B,open end,,01,"[3314, 3234, 3326, 3246]",endpoint pending review,symbols
+item,OE-s01-L16-A,open end,,01,"[4106, 3234, 4118, 3246]",endpoint pending review,symbols
+item,OE-s01-L16-B,open end,,01,"[7594, 5714, 7606, 5726]",endpoint pending review,symbols
+item,OE-s01-L17-A,open end,,01,"[6582, 3398, 6594, 3410]",endpoint pending review,symbols
+item,OE-s01-L17-B,open end,,01,"[7686, 3850, 7698, 3862]",endpoint pending review,symbols
+item,OE-s01-L18-A,open end,,01,"[7114, 3850, 7126, 3862]",endpoint pending review,symbols
+item,OE-s01-L18-B,open end,,01,"[4674, 4326, 4686, 4338]",endpoint pending review,symbols
+item,OE-s01-L19-A,open end,,01,"[5270, 4882, 5282, 4894]",endpoint pending review,symbols
+item,OE-s01-L19-B,open end,,01,"[5270, 4326, 5282, 4338]",endpoint pending review,symbols
+item,OE-s01-L20-A,open end,,01,"[4974, 3466, 4986, 3478]",endpoint pending review,symbols
+item,OE-s01-L20-B,open end,,01,"[7426, 3850, 7438, 3862]",endpoint pending review,symbols
+item,OE-s01-L21-A,open end,,01,"[7350, 3850, 7362, 3862]",endpoint pending review,symbols
+item,OE-s01-L21-B,open end,,01,"[7350, 5186, 7362, 5198]",endpoint pending review,symbols
+item,OE-s01-L22-A,open end,,01,"[6794, 3266, 6806, 3278]",endpoint pending review,symbols
+item,OE-s01-L22-B,open end,,01,"[8030, 3266, 8042, 3278]",endpoint pending review,symbols
+item,OE-s01-L23-A,open end,,01,"[6962, 3266, 6974, 3278]",endpoint pending review,symbols
+item,OE-s01-L23-B,open end,,01,"[6962, 3362, 6974, 3374]",endpoint pending review,symbols
+item,OE-s01-L24-A,open end,,01,"[1258, 2358, 1270, 2370]",endpoint pending review,symbols
+item,OE-s01-L24-B,open end,,01,"[1258, 2438, 1270, 2450]",endpoint pending review,symbols
+item,OE-s01-L25-A,open end,,01,"[2930, 3178, 2942, 3190]",endpoint pending review,symbols
+item,OE-s01-L25-B,open end,,01,"[2930, 3262, 2942, 3274]",endpoint pending review,symbols
+item,OE-s01-L26-A,open end,,01,"[4106, 3554, 4118, 3566]",endpoint pending review,symbols
+item,OE-s01-L26-B,open end,,01,"[4194, 3554, 4206, 3566]",endpoint pending review,symbols
+item,OE-s01-L27-A,open end,,01,"[7350, 4334, 7362, 4346]",endpoint pending review,symbols
+item,OE-s01-L27-B,open end,,01,"[7434, 4334, 7446, 4346]",endpoint pending review,symbols
+note,s01-I009,,,01,"[5632, 864, 5698, 930]",Meaning of the triangle in the small square is not established.,symbols
+note,s01-I019,"HLL 1590 mm
+NLL 1050 mm
+LLL 510 mm",,01,"[6380, 1560, 6806, 3240]",Vessel continues beyond bottom edge; internal details overlap its outline.,symbols
+note,s01-I023,,,01,"[6316, 1956, 6358, 2038]",Small inline mark is ambiguous at this resolution.; Small mark overlaps the heavy line and its classification is uncertain.,symbols
+note,s01-I028,,,01,"[5180, 2000, 5230, 2038]",Arrow and line meet the left tile edge.,symbols
+note,s01-I037,,,01,"[1406, 2282, 1428, 2356]",Small stem and circular marks are ambiguous.,symbols
+note,s01-I040,,,01,"[1304, 2342, 1406, 2382]",Small inline mark overlaps a leader and its exact type is ambiguous.,symbols
+note,s01-I052,,,01,"[5692, 2598, 5720, 2636]",A circular mark on a thin line is cut by the right edge; it may be part of the line pattern.,symbols
+note,s01-I053,FIC 1002,,01,"[4572, 2614, 4758, 2798]",Instrument outline is clipped by the top edge.,symbols
+note,s01-I054,VB → G0,,01,"[6376, 2640, 6808, 3412]",Vessel extends beyond the top edge.; Vessel continues beyond top edge; internal and nozzle marks overlap outline.,symbols
+note,s01-I057,,,01,"[4872, 2690, 4908, 2724]",Small open circle on signal line; function is unclear.,symbols
+note,s01-I058,"SEE STD DWGS 8-121
+AND 8-139",,01,"[5380, 2728, 5898, 2836]",Text or continuation is clipped at the right edge.,symbols
+note,s01-I059,2”–OSC–41–003105–B1A1–NI,,01,"[1932, 2740, 1982, 3438]",Vertical line label continues beyond the bottom edge.,symbols
+note,s01-I069,,,01,"[4992, 2854, 5026, 2888]",Small open circle on signal line; function is unclear.,symbols
+note,s01-I096,2”-PT-21-010008-B1A1-H,,01,"[2840, 3052, 3488, 3106]",Line label is clipped at the right edge.; Line designation is clipped at the right edge.,symbols
+note,s01-I101,,,01,"[2924, 3104, 2950, 3180]",Small stem and circular marks are ambiguous.,symbols
+note,s01-I102,,,01,"[2928, 3104, 2948, 3202]",Small mark overlaps the valve and line; function is unclear.,symbols
+note,s01-I106,,,01,"[1340, 3140, 1420, 3200]",Small break marks overlap nearby annotation and their exact meaning is uncertain.,symbols
+note,s01-I107,1050,,01,"[5416, 3140, 5468, 3292]",Rotated text touches the top edge.; Dimension text touches top edge.,symbols
+note,s01-I109,DP,,01,"[5670, 3152, 5738, 3200]",Text is clipped by the top and right edges.; Text is clipped at top edge.,symbols
+note,s01-I110,LO,,01,"[6282, 3156, 6336, 3196]",Text touches top edge.,symbols
+note,s01-I114,,,01,"[3230, 3166, 3284, 3204]",Arrow touches top edge.,symbols
+note,s01-I116,,,01,"[2754, 3168, 2802, 3198]",Mark is clipped by the top edge.,symbols
+note,s01-I117,,,01,"[2924, 3166, 2998, 3240]",Lower triangular mark is cut by the bottom tile edge and its classification is uncertain.; Closely spaced parallel marks overlap the adjacent valve.,symbols
+note,s01-I118,,,01,"[4640, 3168, 4686, 3262]",Diagonal feature is clipped and the line interruption is ambiguous.,symbols
+note,s01-I121,,,01,"[1324, 3190, 1370, 3240]",Vertical text is clipped by the bottom edge.,symbols
+note,s01-I123,,,01,"[6906, 3192, 6952, 3292]",Mark is clipped by the bottom edge and overlapped by a leader.; Small overlapping valve or actuator detail is ambiguous.,symbols
+note,s01-I126,B2A1,,01,"[1324, 3196, 1368, 3342]",Adjacent top-edge line and arrow make the extent of the annotation uncertain.,symbols
+note,s01-I127,¾”,,01,"[5898, 3200, 5984, 3250]",Size text is clipped by the bottom edge.,symbols
+note,s01-I132,S12,,01,"[8034, 3210, 8160, 3338]",Connector is clipped by the right edge.; Connector is clipped at right edge.,symbols
+note,s01-I134,,,01,"[3536, 3218, 3596, 3240]",Mark is cut by the bottom edge.,symbols
+note,s01-I136,,,01,"[3448, 3222, 3524, 3240]",Only the upper portion of the mark is visible at the bottom edge.,symbols
+note,s01-I137,,,01,"[3660, 3222, 3768, 3240]",Marks are clipped and overlap the bottom edge and a leader.,symbols
+note,s01-I142,,,01,"[7006, 3252, 7076, 3294]",Inline mark is small and overlaps a leader.; Small inline mark overlaps leader and cannot be classified confidently.,symbols
+note,s01-I163,66-005,,01,"[7988, 3340, 8180, 3394]",Text continues beyond the right edge.; Text continues beyond right edge.,symbols
+note,s01-I185,,,01,"[4104, 3588, 4194, 3616]",Small terminal mark; exact type is unclear.; Small branch-end mark cannot be classified confidently.,symbols
+note,s01-I188,NI   H,,01,"[2814, 3562, 2958, 3656]",Exact annotation type is uncertain.; Exact break type is not visually certain.,symbols
+note,s01-I199,2”–OSC–21–010009–B1A1–NI,,01,"[1948, 3698, 2644, 3750]",Last characters overlap the line and arrow region.,symbols
+note,s01-I208,,,01,"[4824, 3796, 4860, 3878]",Small paired-circle branch terminal; function is unclear.; Small branch-end mark and adjacent lettering overlap.,symbols
+note,s01-I209,,,01,"[5096, 3796, 5134, 3878]",Small paired-circle branch terminal; function is unclear.; Small branch-end mark and adjacent lettering overlap.,symbols
+note,s01-I218,,,01,"[4750, 3856, 4816, 3896]",Exact device type is uncertain at this scale.,symbols
+note,s01-I220,,,01,"[5142, 3856, 5208, 3896]",Exact device type is uncertain at this scale.,symbols
+note,s01-I227,,,01,"[4746, 3910, 4780, 3986]",Small branch terminal; function is unclear.; Small branch-end mark cannot be classified confidently.,symbols
+note,s01-I228,H,,01,"[5120, 3852, 5186, 3994]",Small branch terminal; function is unclear.; Inline branch marks are clipped by the left edge and overlap.; Small branch-end mark cannot be classified confidently.; Small branch marks are ambiguous and close to tile edge.,symbols
+note,s01-I232,"AI
+1001",,01,"[3182, 3912, 3370, 4102]",Instrument symbol is clipped by right edge.,symbols
+note,s01-I245,3”X6”,,01,"[5132, 4012, 5246, 4070]",Beginning of size text is clipped.,symbols
+note,s01-I254,"AI
+1002",,01,"[3182, 4090, 3370, 4282]",Instrument symbol is clipped by right edge.,symbols
+note,s01-I255,,,01,"[6634, 4104, 6674, 4210]",Small adjacent branch mark cannot be classified confidently.; Small adjacent circles and line marks are ambiguous.,symbols
+note,s01-I260,,,01,"[6240, 4162, 6288, 4208]",Small paired-line device cannot be classified confidently.; Small inline mark cannot be classified confidently.; Closely spaced lines overlap the instrument connection.,symbols
+note,s01-I279,,,01,"[7450, 4316, 7482, 4362]",Terminal mark is small and overlaps valve.; Small terminal mark overlaps valve end.,symbols
+note,s01-I288,,,01,"[7332, 4366, 7434, 4396]",Small circles and transverse mark are ambiguous.,symbols
+note,s01-I295,,,01,"[5812, 4404, 6070, 4480]",Meaning of hatched termination is not established.,symbols
+note,s01-I303,8”X4”,,01,"[5144, 4458, 5258, 4516]",Beginning of size text is clipped.,symbols
+note,s01-I311,,,01,"[1888, 4628, 1932, 4700]",Small angled inline mark cannot be classified reliably.,symbols
+note,s01-I315,,,01,"[5256, 4764, 5356, 4798]",Small circles and pipe mark are ambiguous.,symbols
+note,s01-I316,,,01,"[4600, 4766, 4680, 4798]",Small paired-circle branch terminal; function is unclear.; Small side mark cannot be classified confidently.,symbols
+note,s01-I323,,,01,"[1832, 4838, 1930, 4878]",Small branch-end and bar marks are ambiguous and overlap the outlined area.; Small overlapping branch marks cannot be classified reliably.,symbols
+note,s01-I326,2”–OSC–41–003105–B1A1–NI,,01,"[1846, 4916, 1900, 5620]",Upper part overlaps the valve and surrounding outline.; Upper end overlaps valve and outlined region.,symbols
+note,s01-I339,TO PIPB COLUMN BOTTOMS COOLER,,01,"[7592, 5582, 8006, 5694]",Text is close to the bottom edge.,symbols
+note,s01-I342,41-0003,,01,"[1878, 5774, 1944, 6168]",Connector touches bottom tile edge.,symbols
+note,s01-I343,94-0051,,01,"[2662, 5774, 2728, 6168]",Connector touches bottom tile edge.,symbols
+note,s01-I344,,,01,"[2720, 5822, 2730, 6168]",Only a narrow fragment is visible at the left edge.,symbols
+note,s01-I350,,,01,"[7560, 6090, 8056, 6168]",Handwritten marks are clipped by bottom edge and unreadable.; Marks are clipped by the bottom edge and unreadable.,symbols
+line,s01-L01,size OE-s01-L01-A->OE-s01-L01-B,s01-L01,01,"[740, 2020]",size pending review,lines
+line,s01-L02,size OE-s01-L02-A->OE-s01-L02-B,s01-L02,01,"[740, 4596]",size pending review,lines
+line,s01-L03,line status,s01-L03,01,"[1112, 3452]",Unlabeled pipe run,lines
+line,s01-L03,line_no,s01-L03,01,"[1112, 3452]",no line number drawn / not readable for this pipe (),lines
+line,s01-L03,size OE-s01-L03-A->OE-s01-L03-B,s01-L03,01,"[1112, 3452]",size pending review,lines
+line,s01-L04,size OE-s01-L04-A->OE-s01-L04-B,s01-L04,01,"[2696, 5776]",size pending review,lines
+line,s01-L05,size OE-s01-L05-A->OE-s01-L05-B,s01-L05,01,"[1908, 5776]",size pending review,lines
+line,s01-L06,line status,s01-L06,01,"[1908, 4224]",Unlabeled pipe run,lines
+line,s01-L06,line_no,s01-L06,01,"[1908, 4224]",no line number drawn / not readable for this pipe (),lines
+line,s01-L06,size OE-s01-L06-A->OE-s01-L06-B,s01-L06,01,"[1908, 4224]",size pending review,lines
+line,s01-L07,size OE-s01-L07-A->OE-s01-L07-B,s01-L07,01,"[1908, 3696]",size pending review,lines
+line,s01-L08,size OE-s01-L08-A->OE-s01-L08-B,s01-L08,01,"[7600, 5544]",size pending review,lines
+line,s01-L09,size OE-s01-L09-A->OE-s01-L09-B,s01-L09,01,"[3416, 3240]",size pending review,lines
+line,s01-L10,size OE-s01-L10-A->OE-s01-L10-B,s01-L10,01,"[4680, 4180]",size pending review,lines
+line,s01-L11,size OE-s01-L11-A->OE-s01-L11-B,s01-L11,01,"[5276, 4180]",size pending review,lines
+line,s01-L12,line status,s01-L12,01,"[4760, 3876]",Unlabeled pipe run,lines
+line,s01-L12,line_no,s01-L12,01,"[4760, 3876]",no line number drawn / not readable for this pipe (),lines
+line,s01-L12,size OE-s01-L12-A->OE-s01-L12-B,s01-L12,01,"[4760, 3876]",size pending review,lines
+line,s01-L13,line status,s01-L13,01,"[5160, 3876]",Unlabeled pipe run,lines
+line,s01-L13,line_no,s01-L13,01,"[5160, 3876]",no line number drawn / not readable for this pipe (),lines
+line,s01-L13,size OE-s01-L13-A->OE-s01-L13-B,s01-L13,01,"[5160, 3876]",size pending review,lines
+line,s01-L14,line status,s01-L14,01,"[3852, 3240]",Unlabeled pipe run,lines
+line,s01-L14,line_no,s01-L14,01,"[3852, 3240]",no line number drawn / not readable for this pipe (),lines
+line,s01-L14,size OE-s01-L14-A->OE-s01-L14-B,s01-L14,01,"[3852, 3240]",size pending review,lines
+line,s01-L15,size OE-s01-L15-A->OE-s01-L15-B,s01-L15,01,"[4052, 3240]",size pending review,lines
+line,s01-L16,size OE-s01-L16-A->OE-s01-L16-B,s01-L16,01,"[4112, 3240]",size pending review,lines
+line,s01-L17,size OE-s01-L17-A->OE-s01-L17-B,s01-L17,01,"[6588, 3404]",size pending review,lines
+line,s01-L18,size OE-s01-L18-A->OE-s01-L18-B,s01-L18,01,"[7120, 3856]",size pending review,lines
+line,s01-L19,size OE-s01-L19-A->OE-s01-L19-B,s01-L19,01,"[5276, 4888]",size pending review,lines
+line,s01-L20,size OE-s01-L20-A->OE-s01-L20-B,s01-L20,01,"[4980, 3472]",size pending review,lines
+line,s01-L21,size OE-s01-L21-A->OE-s01-L21-B,s01-L21,01,"[7356, 3856]",size pending review,lines
+line,s01-L22,size OE-s01-L22-A->OE-s01-L22-B,s01-L22,01,"[6800, 3272]",size pending review,lines
+line,s01-L22,flow,s01-L22,01,"[6800, 3272]",no flow arrow drawn and no pump/check/PSV basis,lines
+line,s01-L23,line status,s01-L23,01,"[6968, 3272]",Unlabeled pipe run,lines
+line,s01-L23,line_no,s01-L23,01,"[6968, 3272]",no line number drawn / not readable for this pipe (),lines
+line,s01-L23,size OE-s01-L23-A->OE-s01-L23-B,s01-L23,01,"[6968, 3272]",size pending review,lines
+line,s01-L23,flow,s01-L23,01,"[6968, 3272]",no flow arrow drawn and no pump/check/PSV basis,lines
+line,s01-L24,line status,s01-L24,01,"[1264, 2364]",Unlabeled pipe run,lines
+line,s01-L24,line_no,s01-L24,01,"[1264, 2364]",no line number drawn / not readable for this pipe (),lines
+line,s01-L24,size OE-s01-L24-A->OE-s01-L24-B,s01-L24,01,"[1264, 2364]",size pending review,lines
+line,s01-L24,flow,s01-L24,01,"[1264, 2364]",no flow arrow drawn and no pump/check/PSV basis,lines
+line,s01-L25,line status,s01-L25,01,"[2936, 3184]",Unlabeled pipe run,lines
+line,s01-L25,line_no,s01-L25,01,"[2936, 3184]",no line number drawn / not readable for this pipe (),lines
+line,s01-L25,size OE-s01-L25-A->OE-s01-L25-B,s01-L25,01,"[2936, 3184]",size pending review,lines
+line,s01-L25,flow,s01-L25,01,"[2936, 3184]",no flow arrow drawn and no pump/check/PSV basis,lines
+line,s01-L26,line status,s01-L26,01,"[4112, 3560]",Unlabeled pipe run,lines
+line,s01-L26,line_no,s01-L26,01,"[4112, 3560]",no line number drawn / not readable for this pipe (),lines
+line,s01-L26,size OE-s01-L26-A->OE-s01-L26-B,s01-L26,01,"[4112, 3560]",size pending review,lines
+line,s01-L26,flow,s01-L26,01,"[4112, 3560]",no flow arrow drawn and no pump/check/PSV basis,lines
+line,s01-L27,line status,s01-L27,01,"[7356, 4340]",Unlabeled pipe run,lines
+line,s01-L27,line_no,s01-L27,01,"[7356, 4340]",no line number drawn / not readable for this pipe (),lines
+line,s01-L27,size OE-s01-L27-A->OE-s01-L27-B,s01-L27,01,"[7356, 4340]",size pending review,lines
+line,s01-L27,flow,s01-L27,01,"[7356, 4340]",no flow arrow drawn and no pump/check/PSV basis,lines
+reader,H-s01-L03,line reader hold,,01,"[1236, 2948]",Unlabeled pipe run,lines
+reader,H-s01-L06,line reader hold,,01,"[1704, 3776]",Unlabeled pipe run,lines
+reader,H-s01-L12,line reader hold,,01,"[4924, 3968]",Unlabeled pipe run,lines
+reader,H-s01-L13,line reader hold,,01,"[5032, 3968]",Unlabeled pipe run,lines
+reader,H-s01-L14,line reader hold,,01,"[3416, 3436]",Unlabeled pipe run,lines
+reader,H-s01-L23,line reader hold,,01,"[6968, 3368]",Unlabeled pipe run,lines
+reader,H-s01-L24,line reader hold,,01,"[1264, 2444]",Unlabeled pipe run,lines
+reader,H-s01-L25,line reader hold,,01,"[2936, 3268]",Unlabeled pipe run,lines
+reader,H-s01-L26,line reader hold,,01,"[4200, 3560]",Unlabeled pipe run,lines
+reader,H-s01-L27,line reader hold,,01,"[7440, 4340]",Unlabeled pipe run,lines
+isolated,s01-I025,reducer,,01,"[972, 1994, 1024, 2046]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I032,reducer,,01,"[1090, 2082, 1138, 2134]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I041,valve,,01,"[1172, 2344, 1234, 2380]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I042,valve,,01,"[1428, 2344, 1494, 2380]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I045,valve,,01,"[1244, 2388, 1282, 2456]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I060,valve,,01,"[1320, 2764, 1386, 2802]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I067,valve,,01,"[6020, 2836, 6088, 2876]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I073,spec_break,,01,"[6906, 2884, 6964, 2920]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I074,valve,,01,"[6274, 2896, 6342, 2936]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I077,valve,,01,"[6020, 2926, 6088, 2966]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I084,reducer,,01,"[1086, 2982, 1140, 3038]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I098,valve,,01,"[1096, 3064, 1134, 3136]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I103,reducer,,01,"[1212, 3110, 1262, 3164]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I104,control_valve,,01,"[3646, 3120, 3744, 3262]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I108,reducer,,01,"[1088, 3154, 1140, 3210]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I111,gate_valve,,01,"[2858, 3164, 2928, 3204]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I112,gate_valve,,01,"[3002, 3164, 3072, 3204]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I113,valve,,01,"[1216, 3166, 1258, 3236]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I115,valve,,01,"[6020, 3164, 6088, 3204]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I124,valve,,01,"[6274, 3194, 6342, 3234]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I130,valve,,01,"[2958, 3208, 2998, 3278]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I135,reducer,,01,"[3536, 3220, 3590, 3270]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I138,valve,,01,"[3794, 3224, 3862, 3264]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I139,valve,,01,"[3450, 3226, 3520, 3264]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I140,control_valve,,01,"[1094, 3228, 1134, 3294]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I143,valve,,01,"[6018, 3254, 6088, 3294]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I144,valve,,01,"[6840, 3254, 6910, 3294]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I145,valve,,01,"[7094, 3254, 7166, 3294]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I149,valve,,01,"[3750, 3270, 3790, 3338]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I152,valve,,01,"[3298, 3284, 3342, 3354]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I153,valve,,01,"[4030, 3284, 4074, 3354]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I156,valve,,01,"[6946, 3296, 6988, 3368]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I158,reducer,,01,"[2742, 3308, 2794, 3366]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I161,valve,,01,"[1094, 3336, 1134, 3404]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I168,reducer,,01,"[3712, 3412, 3766, 3464]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I169,valve,,01,"[3794, 3418, 3862, 3460]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I173,valve,,01,"[4094, 3464, 4132, 3532]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I182,valve,,01,"[4136, 3538, 4208, 3578]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I189,valve,,01,"[4092, 3614, 4132, 3682]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I193,valve,,01,"[2882, 3676, 2952, 3718]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I204,reducer,,01,"[1770, 3750, 1822, 3802]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I211,valve,,01,"[1890, 3814, 1930, 3884]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I213,reducer,,01,"[7190, 3830, 7246, 3884]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I221,valve,,01,"[4856, 3856, 4922, 3898]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I222,valve,,01,"[5034, 3856, 5104, 3898]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I224,reducer,,01,"[1884, 3894, 1936, 3948]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I237,valve,,01,"[4776, 3948, 4848, 3990]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I238,valve,,01,"[5084, 3948, 5156, 3990]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I239,valve,,01,"[1686, 3964, 1726, 4034]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I240,control_valve,,01,"[1890, 3964, 1932, 4032]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I246,reducer,,01,"[4654, 4018, 4704, 4074]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I247,reducer,,01,"[5250, 4016, 5304, 4074]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I249,reducer,,01,"[1884, 4048, 1936, 4102]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I252,spec_break,,01,"[4606, 4066, 4658, 4186]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I253,spec_break,,01,"[5308, 4062, 5362, 4186]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I256,valve,,01,"[1890, 4114, 1930, 4182]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I257,spec_break,,01,"[5248, 4110, 5310, 4170]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I261,valve,,01,"[6568, 4162, 6644, 4210]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I269,reducer,,01,"[1770, 4196, 1822, 4250]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I274,valve,,01,"[7334, 4234, 7376, 4314]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I278,valve,,01,"[7394, 4316, 7464, 4360]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I284,spec_break,,01,"[4608, 4328, 4658, 4442]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I286,spec_break,,01,"[5248, 4328, 5362, 4442]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I294,valve,,01,"[7334, 4388, 7376, 4464]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I298,inline_flow_element,,01,"[1890, 4450, 1932, 4494]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I300,reducer,,01,"[4654, 4462, 4704, 4520]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I301,reducer,,01,"[5250, 4460, 5304, 4520]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I317,valve,,01,"[1936, 4794, 2004, 4832]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I318,valve,,01,"[4658, 4794, 4700, 4864]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I319,valve,,01,"[5256, 4792, 5298, 4864]",node has no edge in the model (annotation/flag or not traced),merge
+isolated,s01-I325,valve,,01,"[1890, 4870, 1932, 4936]",node has no edge in the model (annotation/flag or not traced),merge

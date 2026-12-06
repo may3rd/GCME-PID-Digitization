@@ -1,0 +1,48 @@
+/* Test package report (screen preview + A3 landscape print) */
+.report { position: absolute; inset: 0; overflow: auto; background: var(--surface-3); }
+.report-bar { position: sticky; top: 0; z-index: 2; display: flex; gap: var(--s-2); align-items: center; padding: var(--s-3) var(--s-5);
+  background: var(--surface); border-bottom: 1px solid var(--border); }
+.sheetpage { width: 1190px; margin: var(--s-5) auto; padding: 40px 48px; background: #fff; color: #111; box-shadow: var(--sh-2); border-radius: 2px;
+  font: 12px/1.45 var(--font); display: grid; gap: 18px; align-content: start; }
+.sheetpage h1 { font-size: 28px; color: #111; } .sheetpage h2 { font-size: 18px; color: #111; } .sheetpage h3 { font-size: 14px; color: #111; }
+.sheetpage .meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 24px; }
+.sheetpage .meta div { border-top: 2px solid #111; padding-top: 6px; }
+.sheetpage .meta span { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #666; }
+.sheetpage table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+.sheetpage th { text-align: left; background: #f1f2f4; border: 1px solid #cfd3d9; padding: 4px 6px; }
+.sheetpage td { border: 1px solid #dde0e5; padding: 3px 6px; vertical-align: top; }
+.sheetpage .hold-row td { background: #fff4e5; }
+.sheetpage .drawing { border: 1px solid #cfd3d9; }
+.sheetpage .drawing img { display: block; width: 100%; height: auto; }
+.sheetpage .keyline { display: flex; gap: 18px; font-size: 10px; color: #444; }
+.sheetpage .keyline i { display: inline-block; width: 18px; height: 4px; vertical-align: middle; margin-right: 4px; }
+.sheetpage .brand-line { display: flex; justify-content: space-between; font-size: 10px; color: #666; border-bottom: 1px solid #ddd; padding-bottom: 6px; }
+
+@page { size: A3 landscape; margin: 12mm; }
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff; display: block; }
+  .appbar, .report-bar, .toasts, .statusbar { display: none !important; }
+  #main, .report { position: static; overflow: visible; background: #fff; }
+  .sheetpage { width: auto; margin: 0; padding: 0; box-shadow: none; break-after: page; }
+  .sheetpage:last-child { break-after: auto; }
+  .sheetpage table { break-inside: auto; } .sheetpage tr { break-inside: avoid; }
+}
+
+/* anything still on hold prints with a DRAFT watermark (shows on screen and in the PDF) */
+/* report preview: skip layout/paint of pages below the fold (A3 landscape at 1190px wide is about 841px tall) */
+@media screen { .sheetpage + .sheetpage { content-visibility: auto; contain-intrinsic-size: auto 1190px auto 841px; } }
+.sheetpage.draft { position: relative; overflow: hidden; }
+.sheetpage.draft::after { content: attr(data-wm); position: absolute; inset: 0; display: grid; place-items: center; font-size: 220px; font-weight: 800; letter-spacing: .08em; color: rgb(196 55 45 / .08); transform: rotate(-22deg); pointer-events: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* printable hold sheet (Results > Print holds) */
+.holdprint { z-index: 40; }
+.hp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.hp-card { border: 1px solid #cfd3d9; border-radius: 4px; display: grid; grid-template-rows: auto 1fr; break-inside: avoid; overflow: hidden; }
+.hp-img { aspect-ratio: 3 / 2; background: #fff; border-bottom: 1px solid #dde0e5; } .hp-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hp-txt { padding: 8px 10px; display: grid; gap: 6px; align-content: start; }
+.hp-top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 11px; } .hp-top b { font-family: var(--mono); font-size: 13px; }
+.hp-cat { padding: 0 6px; border: 1px solid #cfd3d9; border-radius: 9px; font-size: 10px; }
+.hp-st { margin-left: auto; font-weight: 600; font-size: 10px; text-transform: uppercase; } .hp-st.open { color: #a3218f; } .hp-st.defer { color: #a8510a; }
+.hp-txt p { margin: 0; font-size: 11.5px; } .hp-note { color: #555; font-style: italic; }
+.hp-ans span { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: .05em; } .hp-ans i { display: block; height: 22px; border-bottom: 1px solid #bbb; }
+@media print { .holdprint ~ *, body:has(.holdprint) .workspace, body:has(.holdprint) .results { display: none !important; } .holdprint { position: static; } }

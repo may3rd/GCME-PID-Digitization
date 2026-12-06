@@ -1,0 +1,12 @@
+{
+ "host": "127.0.0.1",
+ "port": 8765,
+ "allowed_hosts": [],
+ "tls_cert": "",
+ "tls_key": "",
+ "jobs_roots": [
+  ".."
+ ],
+ "session_hours": 12,
+ "plugin_dir": "../pid-digitization"
+}

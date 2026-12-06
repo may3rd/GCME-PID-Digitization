@@ -1,0 +1,10365 @@
+{
+ "job": "0010A-2026-12-06",
+ "drawing": {},
+ "sheets": [
+  "01"
+ ],
+ "render_dpi": 300,
+ "px_basis": "pages/s01.png (4963x3509, 300 dpi)",
+ "inputs": {
+  "symbols/items.json": "7760a6127f15fe2c7ba48fe24eced877",
+  "lines/connections.json": "d24e2f8b7e6a27ea4675851f8e3df469",
+  "lines/lines.csv": "1685b307ba71ef62e8a0b9b4d2c130bc"
+ },
+ "nodes": [
+  {
+   "id": "s01-I025",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    972,
+    1994,
+    1024,
+    2046
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C01",
+   "outline_px": [
+    [
+     972,
+     1994
+    ],
+    [
+     1024,
+     1994
+    ],
+    [
+     1024,
+     2046
+    ],
+    [
+     972,
+     2046
+    ]
+   ],
+   "xy_px": [
+    998,
+    2020
+   ]
+  },
+  {
+   "id": "s01-I032",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    1090,
+    2082,
+    1138,
+    2134
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C01",
+   "outline_px": [
+    [
+     1090,
+     2082
+    ],
+    [
+     1138,
+     2082
+    ],
+    [
+     1138,
+     2134
+    ],
+    [
+     1090,
+     2134
+    ]
+   ],
+   "xy_px": [
+    1114,
+    2108
+   ]
+  },
+  {
+   "id": "s01-I041",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    1172,
+    2344,
+    1234,
+    2380
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C01",
+   "outline_px": [
+    [
+     1172,
+     2344
+    ],
+    [
+     1234,
+     2344
+    ],
+    [
+     1234,
+     2380
+    ],
+    [
+     1172,
+     2380
+    ]
+   ],
+   "xy_px": [
+    1203,
+    2362
+   ]
+  },
+  {
+   "id": "s01-I042",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    1428,
+    2344,
+    1494,
+    2380
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C01",
+   "outline_px": [
+    [
+     1428,
+     2344
+    ],
+    [
+     1494,
+     2344
+    ],
+    [
+     1494,
+     2380
+    ],
+    [
+     1428,
+     2380
+    ]
+   ],
+   "xy_px": [
+    1461,
+    2362
+   ]
+  },
+  {
+   "id": "s01-I045",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    1244,
+    2388,
+    1282,
+    2456
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C01",
+   "outline_px": [
+    [
+     1244,
+     2388
+    ],
+    [
+     1282,
+     2388
+    ],
+    [
+     1282,
+     2456
+    ],
+    [
+     1244,
+     2456
+    ]
+   ],
+   "xy_px": [
+    1263,
+    2422
+   ]
+  },
+  {
+   "id": "s01-I060",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    1320,
+    2764,
+    1386,
+    2802
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C01",
+   "outline_px": [
+    [
+     1320,
+     2764
+    ],
+    [
+     1386,
+     2764
+    ],
+    [
+     1386,
+     2802
+    ],
+    [
+     1320,
+     2802
+    ]
+   ],
+   "xy_px": [
+    1353,
+    2783
+   ]
+  },
+  {
+   "id": "s01-I067",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    6020,
+    2836,
+    6088,
+    2876
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C03",
+   "outline_px": [
+    [
+     6020,
+     2836
+    ],
+    [
+     6088,
+     2836
+    ],
+    [
+     6088,
+     2876
+    ],
+    [
+     6020,
+     2876
+    ]
+   ],
+   "xy_px": [
+    6054,
+    2856
+   ]
+  },
+  {
+   "id": "s01-I073",
+   "sheet": "01",
+   "kind": "spec_break",
+   "tag": "",
+   "type": "spec_break",
+   "attributes": {},
+   "bbox_px": [
+    6906,
+    2884,
+    6964,
+    2920
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small paired mark overlaps a vertical line; exact classification is uncertain.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C04",
+   "outline_px": [
+    [
+     6906,
+     2884
+    ],
+    [
+     6964,
+     2884
+    ],
+    [
+     6964,
+     2920
+    ],
+    [
+     6906,
+     2920
+    ]
+   ],
+   "xy_px": [
+    6935,
+    2902
+   ]
+  },
+  {
+   "id": "s01-I074",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    6274,
+    2896,
+    6342,
+    2936
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C03",
+   "outline_px": [
+    [
+     6274,
+     2896
+    ],
+    [
+     6342,
+     2896
+    ],
+    [
+     6342,
+     2936
+    ],
+    [
+     6274,
+     2936
+    ]
+   ],
+   "xy_px": [
+    6308,
+    2916
+   ]
+  },
+  {
+   "id": "s01-I077",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    6020,
+    2926,
+    6088,
+    2966
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C03",
+   "outline_px": [
+    [
+     6020,
+     2926
+    ],
+    [
+     6088,
+     2926
+    ],
+    [
+     6088,
+     2966
+    ],
+    [
+     6020,
+     2966
+    ]
+   ],
+   "xy_px": [
+    6054,
+    2946
+   ]
+  },
+  {
+   "id": "s01-I084",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    1086,
+    2982,
+    1140,
+    3038
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C01",
+   "outline_px": [
+    [
+     1086,
+     2982
+    ],
+    [
+     1140,
+     2982
+    ],
+    [
+     1140,
+     3038
+    ],
+    [
+     1086,
+     3038
+    ]
+   ],
+   "xy_px": [
+    1113,
+    3010
+   ]
+  },
+  {
+   "id": "s01-I098",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    1096,
+    3064,
+    1134,
+    3136
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C01",
+   "outline_px": [
+    [
+     1096,
+     3064
+    ],
+    [
+     1134,
+     3064
+    ],
+    [
+     1134,
+     3136
+    ],
+    [
+     1096,
+     3136
+    ]
+   ],
+   "xy_px": [
+    1115,
+    3100
+   ]
+  },
+  {
+   "id": "s01-I103",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    1212,
+    3110,
+    1262,
+    3164
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C01",
+   "outline_px": [
+    [
+     1212,
+     3110
+    ],
+    [
+     1262,
+     3110
+    ],
+    [
+     1262,
+     3164
+    ],
+    [
+     1212,
+     3164
+    ]
+   ],
+   "xy_px": [
+    1237,
+    3137
+   ]
+  },
+  {
+   "id": "s01-I104",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "control_valve",
+   "attributes": {},
+   "bbox_px": [
+    3646,
+    3120,
+    3744,
+    3262
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     3646,
+     3120
+    ],
+    [
+     3744,
+     3120
+    ],
+    [
+     3744,
+     3262
+    ],
+    [
+     3646,
+     3262
+    ]
+   ],
+   "xy_px": [
+    3695,
+    3191
+   ]
+  },
+  {
+   "id": "s01-I108",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    1088,
+    3154,
+    1140,
+    3210
+   ],
+   "status": "HOLD",
+   "hold_reason": "Mark is clipped by the top edge.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C01",
+   "outline_px": [
+    [
+     1088,
+     3154
+    ],
+    [
+     1140,
+     3154
+    ],
+    [
+     1140,
+     3210
+    ],
+    [
+     1088,
+     3210
+    ]
+   ],
+   "xy_px": [
+    1114,
+    3182
+   ]
+  },
+  {
+   "id": "s01-I111",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "gate_valve",
+   "attributes": {},
+   "bbox_px": [
+    2858,
+    3164,
+    2928,
+    3204
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C02",
+   "outline_px": [
+    [
+     2858,
+     3164
+    ],
+    [
+     2928,
+     3164
+    ],
+    [
+     2928,
+     3204
+    ],
+    [
+     2858,
+     3204
+    ]
+   ],
+   "xy_px": [
+    2893,
+    3184
+   ]
+  },
+  {
+   "id": "s01-I112",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "gate_valve",
+   "attributes": {},
+   "bbox_px": [
+    3002,
+    3164,
+    3072,
+    3204
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C02",
+   "outline_px": [
+    [
+     3002,
+     3164
+    ],
+    [
+     3072,
+     3164
+    ],
+    [
+     3072,
+     3204
+    ],
+    [
+     3002,
+     3204
+    ]
+   ],
+   "xy_px": [
+    3037,
+    3184
+   ]
+  },
+  {
+   "id": "s01-I113",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    1216,
+    3166,
+    1258,
+    3236
+   ],
+   "status": "HOLD",
+   "hold_reason": "Valve mark overlaps other small strokes near the bottom edge.; Internal valve details overlap and are ambiguous.; Valve is clipped at top edge.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C01",
+   "outline_px": [
+    [
+     1216,
+     3166
+    ],
+    [
+     1258,
+     3166
+    ],
+    [
+     1258,
+     3236
+    ],
+    [
+     1216,
+     3236
+    ]
+   ],
+   "xy_px": [
+    1237,
+    3201
+   ]
+  },
+  {
+   "id": "s01-I115",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    6020,
+    3164,
+    6088,
+    3204
+   ],
+   "status": "HOLD",
+   "hold_reason": "Valve touches top edge.; Valve is clipped by the top edge.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C03",
+   "outline_px": [
+    [
+     6020,
+     3164
+    ],
+    [
+     6088,
+     3164
+    ],
+    [
+     6088,
+     3204
+    ],
+    [
+     6020,
+     3204
+    ]
+   ],
+   "xy_px": [
+    6054,
+    3184
+   ]
+  },
+  {
+   "id": "s01-I124",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    6274,
+    3194,
+    6342,
+    3234
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C03",
+   "outline_px": [
+    [
+     6274,
+     3194
+    ],
+    [
+     6342,
+     3194
+    ],
+    [
+     6342,
+     3234
+    ],
+    [
+     6274,
+     3234
+    ]
+   ],
+   "xy_px": [
+    6308,
+    3214
+   ]
+  },
+  {
+   "id": "s01-I130",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    2958,
+    3208,
+    2998,
+    3278
+   ],
+   "status": "HOLD",
+   "hold_reason": "Only the upper portion is visible at the bottom edge.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T01C01",
+   "outline_px": [
+    [
+     2958,
+     3208
+    ],
+    [
+     2998,
+     3208
+    ],
+    [
+     2998,
+     3278
+    ],
+    [
+     2958,
+     3278
+    ]
+   ],
+   "xy_px": [
+    2978,
+    3243
+   ]
+  },
+  {
+   "id": "s01-I135",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    3536,
+    3220,
+    3590,
+    3270
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     3536,
+     3220
+    ],
+    [
+     3590,
+     3220
+    ],
+    [
+     3590,
+     3270
+    ],
+    [
+     3536,
+     3270
+    ]
+   ],
+   "xy_px": [
+    3563,
+    3245
+   ]
+  },
+  {
+   "id": "s01-I138",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    3794,
+    3224,
+    3862,
+    3264
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     3794,
+     3224
+    ],
+    [
+     3862,
+     3224
+    ],
+    [
+     3862,
+     3264
+    ],
+    [
+     3794,
+     3264
+    ]
+   ],
+   "xy_px": [
+    3828,
+    3244
+   ]
+  },
+  {
+   "id": "s01-I139",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    3450,
+    3226,
+    3520,
+    3264
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     3450,
+     3226
+    ],
+    [
+     3520,
+     3226
+    ],
+    [
+     3520,
+     3264
+    ],
+    [
+     3450,
+     3264
+    ]
+   ],
+   "xy_px": [
+    3485,
+    3245
+   ]
+  },
+  {
+   "id": "s01-I140",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "control_valve",
+   "attributes": {},
+   "bbox_px": [
+    1094,
+    3228,
+    1134,
+    3294
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1094,
+     3228
+    ],
+    [
+     1134,
+     3228
+    ],
+    [
+     1134,
+     3294
+    ],
+    [
+     1094,
+     3294
+    ]
+   ],
+   "xy_px": [
+    1114,
+    3261
+   ]
+  },
+  {
+   "id": "s01-I143",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    6018,
+    3254,
+    6088,
+    3294
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C03",
+   "outline_px": [
+    [
+     6018,
+     3254
+    ],
+    [
+     6088,
+     3254
+    ],
+    [
+     6088,
+     3294
+    ],
+    [
+     6018,
+     3294
+    ]
+   ],
+   "xy_px": [
+    6053,
+    3274
+   ]
+  },
+  {
+   "id": "s01-I144",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    6840,
+    3254,
+    6910,
+    3294
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C03",
+   "outline_px": [
+    [
+     6840,
+     3254
+    ],
+    [
+     6910,
+     3254
+    ],
+    [
+     6910,
+     3294
+    ],
+    [
+     6840,
+     3294
+    ]
+   ],
+   "xy_px": [
+    6875,
+    3274
+   ]
+  },
+  {
+   "id": "s01-I145",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    7094,
+    3254,
+    7166,
+    3294
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C03",
+   "outline_px": [
+    [
+     7094,
+     3254
+    ],
+    [
+     7166,
+     3254
+    ],
+    [
+     7166,
+     3294
+    ],
+    [
+     7094,
+     3294
+    ]
+   ],
+   "xy_px": [
+    7130,
+    3274
+   ]
+  },
+  {
+   "id": "s01-I149",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    3750,
+    3270,
+    3790,
+    3338
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     3750,
+     3270
+    ],
+    [
+     3790,
+     3270
+    ],
+    [
+     3790,
+     3338
+    ],
+    [
+     3750,
+     3338
+    ]
+   ],
+   "xy_px": [
+    3770,
+    3304
+   ]
+  },
+  {
+   "id": "s01-I152",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    3298,
+    3284,
+    3342,
+    3354
+   ],
+   "status": "HOLD",
+   "hold_reason": "Valve mark overlaps another circular mark.; Most of valve is clipped by right edge.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     3298,
+     3284
+    ],
+    [
+     3342,
+     3284
+    ],
+    [
+     3342,
+     3354
+    ],
+    [
+     3298,
+     3354
+    ]
+   ],
+   "xy_px": [
+    3320,
+    3319
+   ]
+  },
+  {
+   "id": "s01-I153",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    4030,
+    3284,
+    4074,
+    3354
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     4030,
+     3284
+    ],
+    [
+     4074,
+     3284
+    ],
+    [
+     4074,
+     3354
+    ],
+    [
+     4030,
+     3354
+    ]
+   ],
+   "xy_px": [
+    4052,
+    3319
+   ]
+  },
+  {
+   "id": "s01-I156",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    6946,
+    3296,
+    6988,
+    3368
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C03",
+   "outline_px": [
+    [
+     6946,
+     3296
+    ],
+    [
+     6988,
+     3296
+    ],
+    [
+     6988,
+     3368
+    ],
+    [
+     6946,
+     3368
+    ]
+   ],
+   "xy_px": [
+    6967,
+    3332
+   ]
+  },
+  {
+   "id": "s01-I158",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    2742,
+    3308,
+    2794,
+    3366
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     2742,
+     3308
+    ],
+    [
+     2794,
+     3308
+    ],
+    [
+     2794,
+     3366
+    ],
+    [
+     2742,
+     3366
+    ]
+   ],
+   "xy_px": [
+    2768,
+    3337
+   ]
+  },
+  {
+   "id": "s01-I161",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    1094,
+    3336,
+    1134,
+    3404
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1094,
+     3336
+    ],
+    [
+     1134,
+     3336
+    ],
+    [
+     1134,
+     3404
+    ],
+    [
+     1094,
+     3404
+    ]
+   ],
+   "xy_px": [
+    1114,
+    3370
+   ]
+  },
+  {
+   "id": "s01-I168",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    3712,
+    3412,
+    3766,
+    3464
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     3712,
+     3412
+    ],
+    [
+     3766,
+     3412
+    ],
+    [
+     3766,
+     3464
+    ],
+    [
+     3712,
+     3464
+    ]
+   ],
+   "xy_px": [
+    3739,
+    3438
+   ]
+  },
+  {
+   "id": "s01-I169",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    3794,
+    3418,
+    3862,
+    3460
+   ],
+   "status": "HOLD",
+   "hold_reason": "Valve mark has a superimposed circle; exact type is unclear.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     3794,
+     3418
+    ],
+    [
+     3862,
+     3418
+    ],
+    [
+     3862,
+     3460
+    ],
+    [
+     3794,
+     3460
+    ]
+   ],
+   "xy_px": [
+    3828,
+    3439
+   ]
+  },
+  {
+   "id": "s01-I173",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    4094,
+    3464,
+    4132,
+    3532
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     4094,
+     3464
+    ],
+    [
+     4132,
+     3464
+    ],
+    [
+     4132,
+     3532
+    ],
+    [
+     4094,
+     3532
+    ]
+   ],
+   "xy_px": [
+    4113,
+    3498
+   ]
+  },
+  {
+   "id": "s01-I182",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    4136,
+    3538,
+    4208,
+    3578
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     4136,
+     3538
+    ],
+    [
+     4208,
+     3538
+    ],
+    [
+     4208,
+     3578
+    ],
+    [
+     4136,
+     3578
+    ]
+   ],
+   "xy_px": [
+    4172,
+    3558
+   ]
+  },
+  {
+   "id": "s01-I189",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    4092,
+    3614,
+    4132,
+    3682
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     4092,
+     3614
+    ],
+    [
+     4132,
+     3614
+    ],
+    [
+     4132,
+     3682
+    ],
+    [
+     4092,
+     3682
+    ]
+   ],
+   "xy_px": [
+    4112,
+    3648
+   ]
+  },
+  {
+   "id": "s01-I193",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    2882,
+    3676,
+    2952,
+    3718
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     2882,
+     3676
+    ],
+    [
+     2952,
+     3676
+    ],
+    [
+     2952,
+     3718
+    ],
+    [
+     2882,
+     3718
+    ]
+   ],
+   "xy_px": [
+    2917,
+    3697
+   ]
+  },
+  {
+   "id": "s01-I204",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    1770,
+    3750,
+    1822,
+    3802
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1770,
+     3750
+    ],
+    [
+     1822,
+     3750
+    ],
+    [
+     1822,
+     3802
+    ],
+    [
+     1770,
+     3802
+    ]
+   ],
+   "xy_px": [
+    1796,
+    3776
+   ]
+  },
+  {
+   "id": "s01-I211",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    1890,
+    3814,
+    1930,
+    3884
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1890,
+     3814
+    ],
+    [
+     1930,
+     3814
+    ],
+    [
+     1930,
+     3884
+    ],
+    [
+     1890,
+     3884
+    ]
+   ],
+   "xy_px": [
+    1910,
+    3849
+   ]
+  },
+  {
+   "id": "s01-I213",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    7190,
+    3830,
+    7246,
+    3884
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C03",
+   "outline_px": [
+    [
+     7190,
+     3830
+    ],
+    [
+     7246,
+     3830
+    ],
+    [
+     7246,
+     3884
+    ],
+    [
+     7190,
+     3884
+    ]
+   ],
+   "xy_px": [
+    7218,
+    3857
+   ]
+  },
+  {
+   "id": "s01-I221",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    4856,
+    3856,
+    4922,
+    3898
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     4856,
+     3856
+    ],
+    [
+     4922,
+     3856
+    ],
+    [
+     4922,
+     3898
+    ],
+    [
+     4856,
+     3898
+    ]
+   ],
+   "xy_px": [
+    4889,
+    3877
+   ]
+  },
+  {
+   "id": "s01-I222",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    5034,
+    3856,
+    5104,
+    3898
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     5034,
+     3856
+    ],
+    [
+     5104,
+     3856
+    ],
+    [
+     5104,
+     3898
+    ],
+    [
+     5034,
+     3898
+    ]
+   ],
+   "xy_px": [
+    5069,
+    3877
+   ]
+  },
+  {
+   "id": "s01-I224",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    1884,
+    3894,
+    1936,
+    3948
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1884,
+     3894
+    ],
+    [
+     1936,
+     3894
+    ],
+    [
+     1936,
+     3948
+    ],
+    [
+     1884,
+     3948
+    ]
+   ],
+   "xy_px": [
+    1910,
+    3921
+   ]
+  },
+  {
+   "id": "s01-I237",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    4776,
+    3948,
+    4848,
+    3990
+   ],
+   "status": "HOLD",
+   "hold_reason": "Circle overlaps opposed-triangle mark; exact valve type is unclear.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     4776,
+     3948
+    ],
+    [
+     4848,
+     3948
+    ],
+    [
+     4848,
+     3990
+    ],
+    [
+     4776,
+     3990
+    ]
+   ],
+   "xy_px": [
+    4812,
+    3969
+   ]
+  },
+  {
+   "id": "s01-I238",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    5084,
+    3948,
+    5156,
+    3990
+   ],
+   "status": "HOLD",
+   "hold_reason": "Circle overlaps opposed-triangle mark; exact valve type is unclear.; Valve is clipped at left edge.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     5084,
+     3948
+    ],
+    [
+     5156,
+     3948
+    ],
+    [
+     5156,
+     3990
+    ],
+    [
+     5084,
+     3990
+    ]
+   ],
+   "xy_px": [
+    5120,
+    3969
+   ]
+  },
+  {
+   "id": "s01-I239",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    1686,
+    3964,
+    1726,
+    4034
+   ],
+   "status": "HOLD",
+   "hold_reason": "Internal symbol details overlap.; Internal circular mark overlaps valve shape; exact valve type is uncertain.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1686,
+     3964
+    ],
+    [
+     1726,
+     3964
+    ],
+    [
+     1726,
+     4034
+    ],
+    [
+     1686,
+     4034
+    ]
+   ],
+   "xy_px": [
+    1706,
+    3999
+   ]
+  },
+  {
+   "id": "s01-I240",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "control_valve",
+   "attributes": {},
+   "bbox_px": [
+    1890,
+    3964,
+    1932,
+    4032
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1890,
+     3964
+    ],
+    [
+     1932,
+     3964
+    ],
+    [
+     1932,
+     4032
+    ],
+    [
+     1890,
+     4032
+    ]
+   ],
+   "xy_px": [
+    1911,
+    3998
+   ]
+  },
+  {
+   "id": "s01-I246",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    4654,
+    4018,
+    4704,
+    4074
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     4654,
+     4018
+    ],
+    [
+     4704,
+     4018
+    ],
+    [
+     4704,
+     4074
+    ],
+    [
+     4654,
+     4074
+    ]
+   ],
+   "xy_px": [
+    4679,
+    4046
+   ]
+  },
+  {
+   "id": "s01-I247",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    5250,
+    4016,
+    5304,
+    4074
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     5250,
+     4016
+    ],
+    [
+     5304,
+     4016
+    ],
+    [
+     5304,
+     4074
+    ],
+    [
+     5250,
+     4074
+    ]
+   ],
+   "xy_px": [
+    5277,
+    4045
+   ]
+  },
+  {
+   "id": "s01-I249",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    1884,
+    4048,
+    1936,
+    4102
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1884,
+     4048
+    ],
+    [
+     1936,
+     4048
+    ],
+    [
+     1936,
+     4102
+    ],
+    [
+     1884,
+     4102
+    ]
+   ],
+   "xy_px": [
+    1910,
+    4075
+   ]
+  },
+  {
+   "id": "s01-I252",
+   "sheet": "01",
+   "kind": "spec_break",
+   "tag": "",
+   "type": "spec_break",
+   "attributes": {},
+   "bbox_px": [
+    4606,
+    4066,
+    4658,
+    4186
+   ],
+   "status": "HOLD",
+   "hold_reason": "Paired flange and specification break marks overlap annotation.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     4606,
+     4066
+    ],
+    [
+     4658,
+     4066
+    ],
+    [
+     4658,
+     4186
+    ],
+    [
+     4606,
+     4186
+    ]
+   ],
+   "xy_px": [
+    4632,
+    4126
+   ]
+  },
+  {
+   "id": "s01-I253",
+   "sheet": "01",
+   "kind": "spec_break",
+   "tag": "",
+   "type": "spec_break",
+   "attributes": {},
+   "bbox_px": [
+    5308,
+    4062,
+    5362,
+    4186
+   ],
+   "status": "HOLD",
+   "hold_reason": "Paired flange and specification break marks overlap annotation.; Small inline marks overlap pressure labels and leader lines.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     5308,
+     4062
+    ],
+    [
+     5362,
+     4062
+    ],
+    [
+     5362,
+     4186
+    ],
+    [
+     5308,
+     4186
+    ]
+   ],
+   "xy_px": [
+    5335,
+    4124
+   ]
+  },
+  {
+   "id": "s01-I256",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    1890,
+    4114,
+    1930,
+    4182
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1890,
+     4114
+    ],
+    [
+     1930,
+     4114
+    ],
+    [
+     1930,
+     4182
+    ],
+    [
+     1890,
+     4182
+    ]
+   ],
+   "xy_px": [
+    1910,
+    4148
+   ]
+  },
+  {
+   "id": "s01-I257",
+   "sheet": "01",
+   "kind": "spec_break",
+   "tag": "",
+   "type": "spec_break",
+   "attributes": {},
+   "bbox_px": [
+    5248,
+    4110,
+    5310,
+    4170
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small pipe marks overlap class-change leaders.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T03C03",
+   "outline_px": [
+    [
+     5248,
+     4110
+    ],
+    [
+     5310,
+     4110
+    ],
+    [
+     5310,
+     4170
+    ],
+    [
+     5248,
+     4170
+    ]
+   ],
+   "xy_px": [
+    5279,
+    4140
+   ]
+  },
+  {
+   "id": "s01-I261",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    6568,
+    4162,
+    6644,
+    4210
+   ],
+   "status": "HOLD",
+   "hold_reason": "Valve symbol is overlapped by leader and small marks.; Valve symbol overlaps circular detail.; Overlapping circle and bow-tie make valve type uncertain.; Valve mark overlaps a leader and circular detail.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C03",
+   "outline_px": [
+    [
+     6568,
+     4162
+    ],
+    [
+     6644,
+     4162
+    ],
+    [
+     6644,
+     4210
+    ],
+    [
+     6568,
+     4210
+    ]
+   ],
+   "xy_px": [
+    6606,
+    4186
+   ]
+  },
+  {
+   "id": "s01-I269",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    1770,
+    4196,
+    1822,
+    4250
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1770,
+     4196
+    ],
+    [
+     1822,
+     4196
+    ],
+    [
+     1822,
+     4250
+    ],
+    [
+     1770,
+     4250
+    ]
+   ],
+   "xy_px": [
+    1796,
+    4223
+   ]
+  },
+  {
+   "id": "s01-I274",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    7334,
+    4234,
+    7376,
+    4314
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C03",
+   "outline_px": [
+    [
+     7334,
+     4234
+    ],
+    [
+     7376,
+     4234
+    ],
+    [
+     7376,
+     4314
+    ],
+    [
+     7334,
+     4314
+    ]
+   ],
+   "xy_px": [
+    7355,
+    4274
+   ]
+  },
+  {
+   "id": "s01-I278",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    7394,
+    4316,
+    7464,
+    4360
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C03",
+   "outline_px": [
+    [
+     7394,
+     4316
+    ],
+    [
+     7464,
+     4316
+    ],
+    [
+     7464,
+     4360
+    ],
+    [
+     7394,
+     4360
+    ]
+   ],
+   "xy_px": [
+    7429,
+    4338
+   ]
+  },
+  {
+   "id": "s01-I284",
+   "sheet": "01",
+   "kind": "spec_break",
+   "tag": "",
+   "type": "spec_break",
+   "attributes": {},
+   "bbox_px": [
+    4608,
+    4328,
+    4658,
+    4442
+   ],
+   "status": "HOLD",
+   "hold_reason": "Paired flange and specification break marks overlap annotation.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     4608,
+     4328
+    ],
+    [
+     4658,
+     4328
+    ],
+    [
+     4658,
+     4442
+    ],
+    [
+     4608,
+     4442
+    ]
+   ],
+   "xy_px": [
+    4633,
+    4385
+   ]
+  },
+  {
+   "id": "s01-I286",
+   "sheet": "01",
+   "kind": "spec_break",
+   "tag": "",
+   "type": "spec_break",
+   "attributes": {},
+   "bbox_px": [
+    5248,
+    4328,
+    5362,
+    4442
+   ],
+   "status": "HOLD",
+   "hold_reason": "Paired flange and specification break marks overlap annotation.; Small marks overlap adjacent lines.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     5248,
+     4328
+    ],
+    [
+     5362,
+     4328
+    ],
+    [
+     5362,
+     4442
+    ],
+    [
+     5248,
+     4442
+    ]
+   ],
+   "xy_px": [
+    5305,
+    4385
+   ]
+  },
+  {
+   "id": "s01-I294",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    7334,
+    4388,
+    7376,
+    4464
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C03",
+   "outline_px": [
+    [
+     7334,
+     4388
+    ],
+    [
+     7376,
+     4388
+    ],
+    [
+     7376,
+     4464
+    ],
+    [
+     7334,
+     4464
+    ]
+   ],
+   "xy_px": [
+    7355,
+    4426
+   ]
+  },
+  {
+   "id": "s01-I298",
+   "sheet": "01",
+   "kind": "special",
+   "tag": "",
+   "type": "inline_flow_element",
+   "attributes": {},
+   "bbox_px": [
+    1890,
+    4450,
+    1932,
+    4494
+   ],
+   "status": "HOLD",
+   "hold_reason": "Exact inline element type is not visually certain.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1890,
+     4450
+    ],
+    [
+     1932,
+     4450
+    ],
+    [
+     1932,
+     4494
+    ],
+    [
+     1890,
+     4494
+    ]
+   ],
+   "xy_px": [
+    1911,
+    4472
+   ]
+  },
+  {
+   "id": "s01-I300",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    4654,
+    4462,
+    4704,
+    4520
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     4654,
+     4462
+    ],
+    [
+     4704,
+     4462
+    ],
+    [
+     4704,
+     4520
+    ],
+    [
+     4654,
+     4520
+    ]
+   ],
+   "xy_px": [
+    4679,
+    4491
+   ]
+  },
+  {
+   "id": "s01-I301",
+   "sheet": "01",
+   "kind": "reducer",
+   "tag": "",
+   "type": "reducer",
+   "attributes": {},
+   "bbox_px": [
+    5250,
+    4460,
+    5304,
+    4520
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     5250,
+     4460
+    ],
+    [
+     5304,
+     4460
+    ],
+    [
+     5304,
+     4520
+    ],
+    [
+     5250,
+     4520
+    ]
+   ],
+   "xy_px": [
+    5277,
+    4490
+   ]
+  },
+  {
+   "id": "s01-I317",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    1936,
+    4794,
+    2004,
+    4832
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1936,
+     4794
+    ],
+    [
+     2004,
+     4794
+    ],
+    [
+     2004,
+     4832
+    ],
+    [
+     1936,
+     4832
+    ]
+   ],
+   "xy_px": [
+    1970,
+    4813
+   ]
+  },
+  {
+   "id": "s01-I318",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    4658,
+    4794,
+    4700,
+    4864
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     4658,
+     4794
+    ],
+    [
+     4700,
+     4794
+    ],
+    [
+     4700,
+     4864
+    ],
+    [
+     4658,
+     4864
+    ]
+   ],
+   "xy_px": [
+    4679,
+    4829
+   ]
+  },
+  {
+   "id": "s01-I319",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    5256,
+    4792,
+    5298,
+    4864
+   ],
+   "status": "OK",
+   "hold_reason": "",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C02",
+   "outline_px": [
+    [
+     5256,
+     4792
+    ],
+    [
+     5298,
+     4792
+    ],
+    [
+     5298,
+     4864
+    ],
+    [
+     5256,
+     4864
+    ]
+   ],
+   "xy_px": [
+    5277,
+    4828
+   ]
+  },
+  {
+   "id": "s01-I325",
+   "sheet": "01",
+   "kind": "valve",
+   "tag": "",
+   "type": "valve",
+   "attributes": {},
+   "bbox_px": [
+    1890,
+    4870,
+    1932,
+    4936
+   ],
+   "status": "HOLD",
+   "hold_reason": "Valve overlaps outlined annotation region and nearby small marks.",
+   "type_basis": "terra_detection",
+   "confidence": 0.9,
+   "source_tile": "T02C01",
+   "outline_px": [
+    [
+     1890,
+     4870
+    ],
+    [
+     1932,
+     4870
+    ],
+    [
+     1932,
+     4936
+    ],
+    [
+     1890,
+     4936
+    ]
+   ],
+   "xy_px": [
+    1911,
+    4903
+   ]
+  },
+  {
+   "id": "OE-s01-L01-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    734,
+    2014,
+    746,
+    2026
+   ],
+   "attributes": {
+    "point_px": [
+     740,
+     2020
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    740,
+    2020
+   ]
+  },
+  {
+   "id": "OE-s01-L01-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    6326,
+    2014,
+    6338,
+    2026
+   ],
+   "attributes": {
+    "point_px": [
+     6332,
+     2020
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    6332,
+    2020
+   ]
+  },
+  {
+   "id": "OE-s01-L02-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    734,
+    4590,
+    746,
+    4602
+   ],
+   "attributes": {
+    "point_px": [
+     740,
+     4596
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    740,
+    4596
+   ]
+  },
+  {
+   "id": "OE-s01-L02-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    1106,
+    2014,
+    1118,
+    2026
+   ],
+   "attributes": {
+    "point_px": [
+     1112,
+     2020
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    1112,
+    2020
+   ]
+  },
+  {
+   "id": "OE-s01-L03-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    1106,
+    3446,
+    1118,
+    3458
+   ],
+   "attributes": {
+    "point_px": [
+     1112,
+     3452
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    1112,
+    3452
+   ]
+  },
+  {
+   "id": "OE-s01-L03-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    1106,
+    2942,
+    1118,
+    2954
+   ],
+   "attributes": {
+    "point_px": [
+     1112,
+     2948
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    1112,
+    2948
+   ]
+  },
+  {
+   "id": "OE-s01-L04-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    2690,
+    5770,
+    2702,
+    5782
+   ],
+   "attributes": {
+    "point_px": [
+     2696,
+     5776
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    2696,
+    5776
+   ]
+  },
+  {
+   "id": "OE-s01-L04-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    1106,
+    2358,
+    1118,
+    2370
+   ],
+   "attributes": {
+    "point_px": [
+     1112,
+     2364
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    1112,
+    2364
+   ]
+  },
+  {
+   "id": "OE-s01-L05-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    1902,
+    5770,
+    1914,
+    5782
+   ],
+   "attributes": {
+    "point_px": [
+     1908,
+     5776
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    1908,
+    5776
+   ]
+  },
+  {
+   "id": "OE-s01-L05-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    1106,
+    2778,
+    1118,
+    2790
+   ],
+   "attributes": {
+    "point_px": [
+     1112,
+     2784
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    1112,
+    2784
+   ]
+  },
+  {
+   "id": "OE-s01-L06-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    1902,
+    4218,
+    1914,
+    4230
+   ],
+   "attributes": {
+    "point_px": [
+     1908,
+     4224
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    1908,
+    4224
+   ]
+  },
+  {
+   "id": "OE-s01-L06-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    1902,
+    3770,
+    1914,
+    3782
+   ],
+   "attributes": {
+    "point_px": [
+     1908,
+     3776
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    1908,
+    3776
+   ]
+  },
+  {
+   "id": "OE-s01-L07-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    1902,
+    3690,
+    1914,
+    3702
+   ],
+   "attributes": {
+    "point_px": [
+     1908,
+     3696
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    1908,
+    3696
+   ]
+  },
+  {
+   "id": "OE-s01-L07-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    3118,
+    3690,
+    3130,
+    3702
+   ],
+   "attributes": {
+    "point_px": [
+     3124,
+     3696
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    3124,
+    3696
+   ]
+  },
+  {
+   "id": "OE-s01-L08-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    7594,
+    5538,
+    7606,
+    5550
+   ],
+   "attributes": {
+    "point_px": [
+     7600,
+     5544
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    7600,
+    5544
+   ]
+  },
+  {
+   "id": "OE-s01-L08-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    1106,
+    2186,
+    1118,
+    2198
+   ],
+   "attributes": {
+    "point_px": [
+     1112,
+     2192
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    1112,
+    2192
+   ]
+  },
+  {
+   "id": "OE-s01-L09-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    3410,
+    3234,
+    3422,
+    3246
+   ],
+   "attributes": {
+    "point_px": [
+     3416,
+     3240
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    3416,
+    3240
+   ]
+  },
+  {
+   "id": "OE-s01-L09-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    2762,
+    3178,
+    2774,
+    3190
+   ],
+   "attributes": {
+    "point_px": [
+     2768,
+     3184
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    2768,
+    3184
+   ]
+  },
+  {
+   "id": "OE-s01-L10-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    4674,
+    4174,
+    4686,
+    4186
+   ],
+   "attributes": {
+    "point_px": [
+     4680,
+     4180
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    4680,
+    4180
+   ]
+  },
+  {
+   "id": "OE-s01-L10-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    7594,
+    5982,
+    7606,
+    5994
+   ],
+   "attributes": {
+    "point_px": [
+     7600,
+     5988
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    7600,
+    5988
+   ]
+  },
+  {
+   "id": "OE-s01-L11-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    5270,
+    4174,
+    5282,
+    4186
+   ],
+   "attributes": {
+    "point_px": [
+     5276,
+     4180
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    5276,
+    4180
+   ]
+  },
+  {
+   "id": "OE-s01-L11-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    4974,
+    3870,
+    4986,
+    3882
+   ],
+   "attributes": {
+    "point_px": [
+     4980,
+     3876
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    4980,
+    3876
+   ]
+  },
+  {
+   "id": "OE-s01-L12-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    4754,
+    3870,
+    4766,
+    3882
+   ],
+   "attributes": {
+    "point_px": [
+     4760,
+     3876
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    4760,
+    3876
+   ]
+  },
+  {
+   "id": "OE-s01-L12-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    4918,
+    3870,
+    4930,
+    3882
+   ],
+   "attributes": {
+    "point_px": [
+     4924,
+     3876
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    4924,
+    3876
+   ]
+  },
+  {
+   "id": "OE-s01-L13-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    5154,
+    3870,
+    5166,
+    3882
+   ],
+   "attributes": {
+    "point_px": [
+     5160,
+     3876
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    5160,
+    3876
+   ]
+  },
+  {
+   "id": "OE-s01-L13-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    5026,
+    3870,
+    5038,
+    3882
+   ],
+   "attributes": {
+    "point_px": [
+     5032,
+     3876
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    5032,
+    3876
+   ]
+  },
+  {
+   "id": "OE-s01-L14-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    3846,
+    3234,
+    3858,
+    3246
+   ],
+   "attributes": {
+    "point_px": [
+     3852,
+     3240
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    3852,
+    3240
+   ]
+  },
+  {
+   "id": "OE-s01-L14-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    3410,
+    3234,
+    3422,
+    3246
+   ],
+   "attributes": {
+    "point_px": [
+     3416,
+     3240
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    3416,
+    3240
+   ]
+  },
+  {
+   "id": "OE-s01-L15-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    4046,
+    3234,
+    4058,
+    3246
+   ],
+   "attributes": {
+    "point_px": [
+     4052,
+     3240
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    4052,
+    3240
+   ]
+  },
+  {
+   "id": "OE-s01-L15-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    3314,
+    3234,
+    3326,
+    3246
+   ],
+   "attributes": {
+    "point_px": [
+     3320,
+     3240
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    3320,
+    3240
+   ]
+  },
+  {
+   "id": "OE-s01-L16-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    4106,
+    3234,
+    4118,
+    3246
+   ],
+   "attributes": {
+    "point_px": [
+     4112,
+     3240
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    4112,
+    3240
+   ]
+  },
+  {
+   "id": "OE-s01-L16-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    7594,
+    5714,
+    7606,
+    5726
+   ],
+   "attributes": {
+    "point_px": [
+     7600,
+     5720
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    7600,
+    5720
+   ]
+  },
+  {
+   "id": "OE-s01-L17-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    6582,
+    3398,
+    6594,
+    3410
+   ],
+   "attributes": {
+    "point_px": [
+     6588,
+     3404
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    6588,
+    3404
+   ]
+  },
+  {
+   "id": "OE-s01-L17-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    7686,
+    3850,
+    7698,
+    3862
+   ],
+   "attributes": {
+    "point_px": [
+     7692,
+     3856
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    7692,
+    3856
+   ]
+  },
+  {
+   "id": "OE-s01-L18-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    7114,
+    3850,
+    7126,
+    3862
+   ],
+   "attributes": {
+    "point_px": [
+     7120,
+     3856
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    7120,
+    3856
+   ]
+  },
+  {
+   "id": "OE-s01-L18-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    4674,
+    4326,
+    4686,
+    4338
+   ],
+   "attributes": {
+    "point_px": [
+     4680,
+     4332
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    4680,
+    4332
+   ]
+  },
+  {
+   "id": "OE-s01-L19-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    5270,
+    4882,
+    5282,
+    4894
+   ],
+   "attributes": {
+    "point_px": [
+     5276,
+     4888
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    5276,
+    4888
+   ]
+  },
+  {
+   "id": "OE-s01-L19-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    5270,
+    4326,
+    5282,
+    4338
+   ],
+   "attributes": {
+    "point_px": [
+     5276,
+     4332
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    5276,
+    4332
+   ]
+  },
+  {
+   "id": "OE-s01-L20-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    4974,
+    3466,
+    4986,
+    3478
+   ],
+   "attributes": {
+    "point_px": [
+     4980,
+     3472
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    4980,
+    3472
+   ]
+  },
+  {
+   "id": "OE-s01-L20-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    7426,
+    3850,
+    7438,
+    3862
+   ],
+   "attributes": {
+    "point_px": [
+     7432,
+     3856
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    7432,
+    3856
+   ]
+  },
+  {
+   "id": "OE-s01-L21-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    7350,
+    3850,
+    7362,
+    3862
+   ],
+   "attributes": {
+    "point_px": [
+     7356,
+     3856
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    7356,
+    3856
+   ]
+  },
+  {
+   "id": "OE-s01-L21-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    7350,
+    5186,
+    7362,
+    5198
+   ],
+   "attributes": {
+    "point_px": [
+     7356,
+     5192
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    7356,
+    5192
+   ]
+  },
+  {
+   "id": "OE-s01-L22-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    6794,
+    3266,
+    6806,
+    3278
+   ],
+   "attributes": {
+    "point_px": [
+     6800,
+     3272
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    6800,
+    3272
+   ]
+  },
+  {
+   "id": "OE-s01-L22-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    8030,
+    3266,
+    8042,
+    3278
+   ],
+   "attributes": {
+    "point_px": [
+     8036,
+     3272
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    8036,
+    3272
+   ]
+  },
+  {
+   "id": "OE-s01-L23-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    6962,
+    3266,
+    6974,
+    3278
+   ],
+   "attributes": {
+    "point_px": [
+     6968,
+     3272
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    6968,
+    3272
+   ]
+  },
+  {
+   "id": "OE-s01-L23-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    6962,
+    3362,
+    6974,
+    3374
+   ],
+   "attributes": {
+    "point_px": [
+     6968,
+     3368
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    6968,
+    3368
+   ]
+  },
+  {
+   "id": "OE-s01-L24-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    1258,
+    2358,
+    1270,
+    2370
+   ],
+   "attributes": {
+    "point_px": [
+     1264,
+     2364
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    1264,
+    2364
+   ]
+  },
+  {
+   "id": "OE-s01-L24-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    1258,
+    2438,
+    1270,
+    2450
+   ],
+   "attributes": {
+    "point_px": [
+     1264,
+     2444
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    1264,
+    2444
+   ]
+  },
+  {
+   "id": "OE-s01-L25-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    2930,
+    3178,
+    2942,
+    3190
+   ],
+   "attributes": {
+    "point_px": [
+     2936,
+     3184
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    2936,
+    3184
+   ]
+  },
+  {
+   "id": "OE-s01-L25-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    2930,
+    3262,
+    2942,
+    3274
+   ],
+   "attributes": {
+    "point_px": [
+     2936,
+     3268
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    2936,
+    3268
+   ]
+  },
+  {
+   "id": "OE-s01-L26-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    4106,
+    3554,
+    4118,
+    3566
+   ],
+   "attributes": {
+    "point_px": [
+     4112,
+     3560
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    4112,
+    3560
+   ]
+  },
+  {
+   "id": "OE-s01-L26-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    4194,
+    3554,
+    4206,
+    3566
+   ],
+   "attributes": {
+    "point_px": [
+     4200,
+     3560
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    4200,
+    3560
+   ]
+  },
+  {
+   "id": "OE-s01-L27-A",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    7350,
+    4334,
+    7362,
+    4346
+   ],
+   "attributes": {
+    "point_px": [
+     7356,
+     4340
+    ],
+    "description": "pipe start"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    7356,
+    4340
+   ]
+  },
+  {
+   "id": "OE-s01-L27-B",
+   "sheet": "01",
+   "kind": "line_end",
+   "tag": "",
+   "type": "open end",
+   "bbox_px": [
+    7434,
+    4334,
+    7446,
+    4346
+   ],
+   "attributes": {
+    "point_px": [
+     7440,
+     4340
+    ],
+    "description": "pipe end"
+   },
+   "status": "HOLD",
+   "hold_reason": "endpoint pending review",
+   "xy_px": [
+    7440,
+    4340
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "s01-L01-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L01-A",
+   "target": "OE-s01-L01-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L01",
+   "line_no": "12\"-PT-21-009013-B1A1-H",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Arrows point right toward the column.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L01-A",
+   "b": "OE-s01-L01-B",
+   "type": "pipe",
+   "line": "s01-L01"
+  },
+  {
+   "id": "s01-L02-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L02-A",
+   "target": "OE-s01-L02-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L02",
+   "line_no": "6\"-PL-21-007001-B2A1-H",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Inlet connector and vertical arrows indicate flow toward the upper header.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L02-A",
+   "b": "OE-s01-L02-B",
+   "type": "pipe",
+   "line": "s01-L02"
+  },
+  {
+   "id": "s01-L03-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L03-A",
+   "target": "OE-s01-L03-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L03",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "INFERRED",
+   "direction_basis": "Bypass around the inlet control-valve assembly; flow follows the inlet header.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "a": "OE-s01-L03-A",
+   "b": "OE-s01-L03-B",
+   "type": "pipe",
+   "line": "s01-L03"
+  },
+  {
+   "id": "s01-L04-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L04-A",
+   "target": "OE-s01-L04-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L04",
+   "line_no": "3\"-ACD-94-051003-B1A1-NI",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Inlet connector and arrow toward the process header.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L04-A",
+   "b": "OE-s01-L04-B",
+   "type": "pipe",
+   "line": "s01-L04"
+  },
+  {
+   "id": "s01-L05-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L05-A",
+   "target": "OE-s01-L05-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L05",
+   "line_no": "2\"-OSC-41-003105-B1A1-NI",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Inlet connector and arrows upward and left.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L05-A",
+   "b": "OE-s01-L05-B",
+   "type": "pipe",
+   "line": "s01-L05"
+  },
+  {
+   "id": "s01-L06-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L06-A",
+   "target": "OE-s01-L06-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L06",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "INFERRED",
+   "direction_basis": "Bypass around the off-spec cumene control-valve assembly.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "a": "OE-s01-L06-A",
+   "b": "OE-s01-L06-B",
+   "type": "pipe",
+   "line": "s01-L06"
+  },
+  {
+   "id": "s01-L07-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L07-A",
+   "target": "OE-s01-L07-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L07",
+   "line_no": "2\"-OSC-21-010009-B1A1-NI",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Arrow points right toward the cumene-column line.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L07-A",
+   "b": "OE-s01-L07-B",
+   "type": "pipe",
+   "line": "s01-L07"
+  },
+  {
+   "id": "s01-L08-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L08-A",
+   "target": "OE-s01-L08-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L08",
+   "line_no": "1\"-CUL-21-018017-B1A1-PP",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Inlet connector and upward arrows; marked normally no flow.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L08-A",
+   "b": "OE-s01-L08-B",
+   "type": "pipe",
+   "line": "s01-L08"
+  },
+  {
+   "id": "s01-L09-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L09-A",
+   "target": "OE-s01-L09-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L09",
+   "line_no": "2\"-PT-21-010008-B1A1-H",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Arrow on the branch points left; marked normally no flow.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L09-A",
+   "b": "OE-s01-L09-B",
+   "type": "pipe",
+   "line": "s01-L09"
+  },
+  {
+   "id": "s01-L10-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L10-A",
+   "target": "OE-s01-L10-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L10",
+   "line_no": "6\"-PL-21-010006-B1A1-H",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Discharge arrows point upward, left, and then down toward the outlet connector.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L10-A",
+   "b": "OE-s01-L10-B",
+   "type": "pipe",
+   "line": "s01-L10"
+  },
+  {
+   "id": "s01-L11-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L11-A",
+   "target": "OE-s01-L11-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L11",
+   "line_no": "6\"-PL-21-010007-B1A1-H",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "INFERRED",
+   "direction_basis": "Pump B discharge joins the common discharge header.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L11-A",
+   "b": "OE-s01-L11-B",
+   "type": "pipe",
+   "line": "s01-L11"
+  },
+  {
+   "id": "s01-L12-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L12-A",
+   "target": "OE-s01-L12-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L12",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "INFERRED",
+   "direction_basis": "Small bypass around the pump A discharge valve.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "a": "OE-s01-L12-A",
+   "b": "OE-s01-L12-B",
+   "type": "pipe",
+   "line": "s01-L12"
+  },
+  {
+   "id": "s01-L13-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L13-A",
+   "target": "OE-s01-L13-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L13",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "INFERRED",
+   "direction_basis": "Small bypass around the pump B discharge valve.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "a": "OE-s01-L13-A",
+   "b": "OE-s01-L13-B",
+   "type": "pipe",
+   "line": "s01-L13"
+  },
+  {
+   "id": "s01-L14-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L14-A",
+   "target": "OE-s01-L14-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L14",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "INFERRED",
+   "direction_basis": "Bypass around the cumene-column inlet control valve.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "a": "OE-s01-L14-A",
+   "b": "OE-s01-L14-B",
+   "type": "pipe",
+   "line": "s01-L14"
+  },
+  {
+   "id": "s01-L15-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L15-A",
+   "target": "OE-s01-L15-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L15",
+   "line_no": "3/4\"-PL-21-010020-B1A1-H",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "INFERRED",
+   "direction_basis": "Small-bore branch between two points on the discharge line.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L15-A",
+   "b": "OE-s01-L15-B",
+   "type": "pipe",
+   "line": "s01-L15"
+  },
+  {
+   "id": "s01-L16-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L16-A",
+   "target": "OE-s01-L16-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L16",
+   "line_no": "1\"-PL-21-010010-B1A1-PP",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Downward arrow and outlet connector.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L16-A",
+   "b": "OE-s01-L16-B",
+   "type": "pipe",
+   "line": "s01-L16"
+  },
+  {
+   "id": "s01-L17-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L17-A",
+   "target": "OE-s01-L17-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L17",
+   "line_no": "14\"-PL-21-010003-B1A1-H",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Arrow points right from the column bottom toward the reboiler.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L17-A",
+   "b": "OE-s01-L17-B",
+   "type": "pipe",
+   "line": "s01-L17"
+  },
+  {
+   "id": "s01-L18-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L18-A",
+   "target": "OE-s01-L18-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L18",
+   "line_no": "8\"-PL-21-010004-B1A1-H",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Arrows point down and left toward the pump suction header.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L18-A",
+   "b": "OE-s01-L18-B",
+   "type": "pipe",
+   "line": "s01-L18"
+  },
+  {
+   "id": "s01-L19-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L19-A",
+   "target": "OE-s01-L19-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L19",
+   "line_no": "8\"-PL-21-010005-B1A1-H",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "INFERRED",
+   "direction_basis": "Branch from the common suction header to pump B.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L19-A",
+   "b": "OE-s01-L19-B",
+   "type": "pipe",
+   "line": "s01-L19"
+  },
+  {
+   "id": "s01-L20-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L20-A",
+   "target": "OE-s01-L20-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L20",
+   "line_no": "4\"-PL-21-010011-B1A1-H",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Arrow points right on the spillback line.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L20-A",
+   "b": "OE-s01-L20-B",
+   "type": "pipe",
+   "line": "s01-L20"
+  },
+  {
+   "id": "s01-L21-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L21-A",
+   "target": "OE-s01-L21-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L21",
+   "line_no": "1½\"-ACD-94-052009-B1A1-PP",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "directed",
+   "flow_status": "DRAWN",
+   "direction_basis": "Downward arrows point to the closed-drain connection.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L21-A",
+   "b": "OE-s01-L21-B",
+   "type": "pipe",
+   "line": "s01-L21"
+  },
+  {
+   "id": "s01-L22-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L22-A",
+   "target": "OE-s01-L22-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L22",
+   "line_no": "2\"-S12-66-059044-MS12-H",
+   "line_no_status": "OK",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "HOLD",
+   "flow_status": "HOLD",
+   "direction_basis": "No explicit flow direction shown; connection is marked blankoff when not in use.",
+   "status": "OK",
+   "hold_reason": "",
+   "a": "OE-s01-L22-A",
+   "b": "OE-s01-L22-B",
+   "type": "pipe",
+   "line": "s01-L22"
+  },
+  {
+   "id": "s01-L23-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L23-A",
+   "target": "OE-s01-L23-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L23",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "HOLD",
+   "flow_status": "HOLD",
+   "direction_basis": "Valved small-bore branch from the S12 connection; no flow direction shown.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "a": "OE-s01-L23-A",
+   "b": "OE-s01-L23-B",
+   "type": "pipe",
+   "line": "s01-L23"
+  },
+  {
+   "id": "s01-L24-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L24-A",
+   "target": "OE-s01-L24-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L24",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "HOLD",
+   "flow_status": "HOLD",
+   "direction_basis": "Valved small-bore branch from the 051003 line; no flow direction shown.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "a": "OE-s01-L24-A",
+   "b": "OE-s01-L24-B",
+   "type": "pipe",
+   "line": "s01-L24"
+  },
+  {
+   "id": "s01-L25-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L25-A",
+   "target": "OE-s01-L25-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L25",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "HOLD",
+   "flow_status": "HOLD",
+   "direction_basis": "Valved small-bore branch from the 010008 line; no flow direction shown.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "a": "OE-s01-L25-A",
+   "b": "OE-s01-L25-B",
+   "type": "pipe",
+   "line": "s01-L25"
+  },
+  {
+   "id": "s01-L26-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L26-A",
+   "target": "OE-s01-L26-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L26",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "HOLD",
+   "flow_status": "HOLD",
+   "direction_basis": "Valved small-bore branch from the purge line; no flow direction shown.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "a": "OE-s01-L26-A",
+   "b": "OE-s01-L26-B",
+   "type": "pipe",
+   "line": "s01-L26"
+  },
+  {
+   "id": "s01-L27-E01",
+   "sheet": "01",
+   "kind": "process",
+   "source": "OE-s01-L27-A",
+   "target": "OE-s01-L27-B",
+   "source_port": "",
+   "target_port": "",
+   "line_id": "s01-L27",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "size": "",
+   "size_status": "HOLD",
+   "size_basis": "size pending review",
+   "spec": "",
+   "thickness_class": "main",
+   "flow": "HOLD",
+   "flow_status": "HOLD",
+   "direction_basis": "Valved branch terminating at a blankoff; no flow direction shown.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "a": "OE-s01-L27-A",
+   "b": "OE-s01-L27-B",
+   "type": "pipe",
+   "line": "s01-L27"
+  }
+ ],
+ "lines": [
+  {
+   "line_id": "s01-L01",
+   "line_no": "12\"-PT-21-009013-B1A1-H",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Arrows point right toward the column.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L01-A",
+   "to": "OE-s01-L01-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L01-A",
+    "OE-s01-L01-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     740,
+     2020
+    ],
+    [
+     6332,
+     2020
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L02",
+   "line_no": "6\"-PL-21-007001-B2A1-H",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Inlet connector and vertical arrows indicate flow toward the upper header.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L02-A",
+   "to": "OE-s01-L02-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L02-A",
+    "OE-s01-L02-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     740,
+     4596
+    ],
+    [
+     1112,
+     4596
+    ],
+    [
+     1112,
+     2020
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L03",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "line_no_basis": "",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "INFERRED",
+   "direction_basis": "Bypass around the inlet control-valve assembly; flow follows the inlet header.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L03-A",
+   "to": "OE-s01-L03-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L03-A",
+    "OE-s01-L03-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     1112,
+     3452
+    ],
+    [
+     1236,
+     3452
+    ],
+    [
+     1236,
+     2948
+    ],
+    [
+     1112,
+     2948
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L04",
+   "line_no": "3\"-ACD-94-051003-B1A1-NI",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Inlet connector and arrow toward the process header.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L04-A",
+   "to": "OE-s01-L04-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L04-A",
+    "OE-s01-L04-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     2696,
+     5776
+    ],
+    [
+     2696,
+     2364
+    ],
+    [
+     1112,
+     2364
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L05",
+   "line_no": "2\"-OSC-41-003105-B1A1-NI",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Inlet connector and arrows upward and left.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L05-A",
+   "to": "OE-s01-L05-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L05-A",
+    "OE-s01-L05-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     1908,
+     5776
+    ],
+    [
+     1908,
+     2784
+    ],
+    [
+     1112,
+     2784
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L06",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "line_no_basis": "",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "INFERRED",
+   "direction_basis": "Bypass around the off-spec cumene control-valve assembly.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L06-A",
+   "to": "OE-s01-L06-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L06-A",
+    "OE-s01-L06-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     1908,
+     4224
+    ],
+    [
+     1704,
+     4224
+    ],
+    [
+     1704,
+     3776
+    ],
+    [
+     1908,
+     3776
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L07",
+   "line_no": "2\"-OSC-21-010009-B1A1-NI",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Arrow points right toward the cumene-column line.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L07-A",
+   "to": "OE-s01-L07-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L07-A",
+    "OE-s01-L07-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     1908,
+     3696
+    ],
+    [
+     3124,
+     3696
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L08",
+   "line_no": "1\"-CUL-21-018017-B1A1-PP",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Inlet connector and upward arrows; marked normally no flow.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L08-A",
+   "to": "OE-s01-L08-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L08-A",
+    "OE-s01-L08-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     7600,
+     5544
+    ],
+    [
+     2768,
+     5544
+    ],
+    [
+     2768,
+     2192
+    ],
+    [
+     1112,
+     2192
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L09",
+   "line_no": "2\"-PT-21-010008-B1A1-H",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Arrow on the branch points left; marked normally no flow.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L09-A",
+   "to": "OE-s01-L09-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L09-A",
+    "OE-s01-L09-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     3416,
+     3240
+    ],
+    [
+     3416,
+     3184
+    ],
+    [
+     2768,
+     3184
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L10",
+   "line_no": "6\"-PL-21-010006-B1A1-H",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Discharge arrows point upward, left, and then down toward the outlet connector.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L10-A",
+   "to": "OE-s01-L10-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L10-A",
+    "OE-s01-L10-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     4680,
+     4180
+    ],
+    [
+     4680,
+     3876
+    ],
+    [
+     4980,
+     3876
+    ],
+    [
+     4980,
+     3240
+    ],
+    [
+     3124,
+     3240
+    ],
+    [
+     3124,
+     5988
+    ],
+    [
+     7600,
+     5988
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L11",
+   "line_no": "6\"-PL-21-010007-B1A1-H",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "INFERRED",
+   "direction_basis": "Pump B discharge joins the common discharge header.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L11-A",
+   "to": "OE-s01-L11-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L11-A",
+    "OE-s01-L11-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     5276,
+     4180
+    ],
+    [
+     5276,
+     3876
+    ],
+    [
+     4980,
+     3876
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L12",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "line_no_basis": "",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "INFERRED",
+   "direction_basis": "Small bypass around the pump A discharge valve.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L12-A",
+   "to": "OE-s01-L12-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L12-A",
+    "OE-s01-L12-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     4760,
+     3876
+    ],
+    [
+     4760,
+     3968
+    ],
+    [
+     4924,
+     3968
+    ],
+    [
+     4924,
+     3876
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L13",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "line_no_basis": "",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "INFERRED",
+   "direction_basis": "Small bypass around the pump B discharge valve.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L13-A",
+   "to": "OE-s01-L13-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L13-A",
+    "OE-s01-L13-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     5160,
+     3876
+    ],
+    [
+     5160,
+     3968
+    ],
+    [
+     5032,
+     3968
+    ],
+    [
+     5032,
+     3876
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L14",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "line_no_basis": "",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "INFERRED",
+   "direction_basis": "Bypass around the cumene-column inlet control valve.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L14-A",
+   "to": "OE-s01-L14-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L14-A",
+    "OE-s01-L14-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     3852,
+     3240
+    ],
+    [
+     3852,
+     3436
+    ],
+    [
+     3416,
+     3436
+    ],
+    [
+     3416,
+     3240
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L15",
+   "line_no": "3/4\"-PL-21-010020-B1A1-H",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "INFERRED",
+   "direction_basis": "Small-bore branch between two points on the discharge line.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L15-A",
+   "to": "OE-s01-L15-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L15-A",
+    "OE-s01-L15-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     4052,
+     3240
+    ],
+    [
+     4052,
+     3572
+    ],
+    [
+     3320,
+     3572
+    ],
+    [
+     3320,
+     3240
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L16",
+   "line_no": "1\"-PL-21-010010-B1A1-PP",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Downward arrow and outlet connector.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L16-A",
+   "to": "OE-s01-L16-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L16-A",
+    "OE-s01-L16-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     4112,
+     3240
+    ],
+    [
+     4112,
+     5720
+    ],
+    [
+     7600,
+     5720
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L17",
+   "line_no": "14\"-PL-21-010003-B1A1-H",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Arrow points right from the column bottom toward the reboiler.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L17-A",
+   "to": "OE-s01-L17-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L17-A",
+    "OE-s01-L17-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     6588,
+     3404
+    ],
+    [
+     6588,
+     3856
+    ],
+    [
+     7692,
+     3856
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L18",
+   "line_no": "8\"-PL-21-010004-B1A1-H",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Arrows point down and left toward the pump suction header.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L18-A",
+   "to": "OE-s01-L18-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L18-A",
+    "OE-s01-L18-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     7120,
+     3856
+    ],
+    [
+     7120,
+     4888
+    ],
+    [
+     4680,
+     4888
+    ],
+    [
+     4680,
+     4332
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L19",
+   "line_no": "8\"-PL-21-010005-B1A1-H",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "INFERRED",
+   "direction_basis": "Branch from the common suction header to pump B.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L19-A",
+   "to": "OE-s01-L19-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L19-A",
+    "OE-s01-L19-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     5276,
+     4888
+    ],
+    [
+     5276,
+     4332
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L20",
+   "line_no": "4\"-PL-21-010011-B1A1-H",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Arrow points right on the spillback line.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L20-A",
+   "to": "OE-s01-L20-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L20-A",
+    "OE-s01-L20-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     4980,
+     3472
+    ],
+    [
+     5752,
+     3472
+    ],
+    [
+     5752,
+     4188
+    ],
+    [
+     7432,
+     4188
+    ],
+    [
+     7432,
+     3856
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L21",
+   "line_no": "1½\"-ACD-94-052009-B1A1-PP",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "forward",
+   "flow_status": "DRAWN",
+   "direction_basis": "Downward arrows point to the closed-drain connection.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L21-A",
+   "to": "OE-s01-L21-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L21-A",
+    "OE-s01-L21-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     7356,
+     3856
+    ],
+    [
+     7356,
+     5192
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L22",
+   "line_no": "2\"-S12-66-059044-MS12-H",
+   "line_no_status": "OK",
+   "line_no_basis": "terra_high",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "HOLD",
+   "flow_status": "HOLD",
+   "direction_basis": "No explicit flow direction shown; connection is marked blankoff when not in use.",
+   "status": "OK",
+   "hold_reason": "",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L22-A",
+   "to": "OE-s01-L22-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L22-A",
+    "OE-s01-L22-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     6800,
+     3272
+    ],
+    [
+     8036,
+     3272
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L23",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "line_no_basis": "",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "HOLD",
+   "flow_status": "HOLD",
+   "direction_basis": "Valved small-bore branch from the S12 connection; no flow direction shown.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L23-A",
+   "to": "OE-s01-L23-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L23-A",
+    "OE-s01-L23-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     6968,
+     3272
+    ],
+    [
+     6968,
+     3368
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L24",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "line_no_basis": "",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "HOLD",
+   "flow_status": "HOLD",
+   "direction_basis": "Valved small-bore branch from the 051003 line; no flow direction shown.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L24-A",
+   "to": "OE-s01-L24-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L24-A",
+    "OE-s01-L24-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     1264,
+     2364
+    ],
+    [
+     1264,
+     2444
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L25",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "line_no_basis": "",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "HOLD",
+   "flow_status": "HOLD",
+   "direction_basis": "Valved small-bore branch from the 010008 line; no flow direction shown.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L25-A",
+   "to": "OE-s01-L25-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L25-A",
+    "OE-s01-L25-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     2936,
+     3184
+    ],
+    [
+     2936,
+     3268
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L26",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "line_no_basis": "",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "HOLD",
+   "flow_status": "HOLD",
+   "direction_basis": "Valved small-bore branch from the purge line; no flow direction shown.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L26-A",
+   "to": "OE-s01-L26-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L26-A",
+    "OE-s01-L26-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     4112,
+     3560
+    ],
+    [
+     4200,
+     3560
+    ]
+   ]
+  },
+  {
+   "line_id": "s01-L27",
+   "line_no": "",
+   "line_no_status": "HOLD",
+   "line_no_basis": "",
+   "size": "",
+   "fluid": "",
+   "spec": "",
+   "insulation": "",
+   "thickness_class": "main",
+   "thickness_basis": "terra_high",
+   "service": "",
+   "edge_sizes": [
+    {
+     "size": "",
+     "status": "HOLD",
+     "basis": "size pending review"
+    }
+   ],
+   "flow": "HOLD",
+   "flow_status": "HOLD",
+   "direction_basis": "Valved branch terminating at a blankoff; no flow direction shown.",
+   "status": "HOLD",
+   "hold_reason": "Unlabeled pipe run",
+   "sheet": "01",
+   "kind": "pipe",
+   "from": "OE-s01-L27-A",
+   "to": "OE-s01-L27-B",
+   "run": [],
+   "nodes": [
+    "OE-s01-L27-A",
+    "OE-s01-L27-B"
+   ],
+   "ports": {},
+   "path_px": [
+    [
+     7356,
+     4340
+    ],
+    [
+     7440,
+     4340
+    ]
+   ]
+  }
+ ],
+ "off_page_connectors": [],
+ "spec_breaks": [],
+ "leaders_not_pipes": [],
+ "notes": [
+  {
+   "id": "s01-I001",
+   "sheet": "01",
+   "kind": "note",
+   "text": "ITEM No. : P-2108A/B",
+   "bbox_px": [
+    3954,
+    264,
+    4500,
+    314
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I002",
+   "sheet": "01",
+   "kind": "note",
+   "text": "SERVICE : BENZENE COLUMN BOTTOMS PUMPS",
+   "bbox_px": [
+    3954,
+    330,
+    5042,
+    378
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I003",
+   "sheet": "01",
+   "kind": "note",
+   "text": "SPECIFIC GRAVITY @ PUMPING TEMP. : 0.696",
+   "bbox_px": [
+    3954,
+    398,
+    5012,
+    446
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I004",
+   "sheet": "01",
+   "kind": "note",
+   "text": "DESIGN CAPACITY : 89.1 m3/hr",
+   "bbox_px": [
+    3954,
+    464,
+    4708,
+    514
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I005",
+   "sheet": "01",
+   "kind": "note",
+   "text": "DIFFERENTIAL PRESS. : 2.98 kg/cm2",
+   "bbox_px": [
+    3954,
+    530,
+    4826,
+    582
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I006",
+   "sheet": "01",
+   "kind": "note",
+   "text": "MOTOR POWER : 30 kW",
+   "bbox_px": [
+    3954,
+    598,
+    4514,
+    648
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I007",
+   "sheet": "01",
+   "kind": "note",
+   "text": "INSULATION : H(90)",
+   "bbox_px": [
+    3954,
+    664,
+    4422,
+    718
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I008",
+   "sheet": "01",
+   "kind": "note",
+   "text": "(SEE STD DWG 8-135)",
+   "bbox_px": [
+    3954,
+    732,
+    4488,
+    786
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I009",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5632,
+    864,
+    5698,
+    930
+   ],
+   "status": "HOLD",
+   "hold_reason": "Meaning of the triangle in the small square is not established."
+  },
+  {
+   "id": "s01-I010",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FROM PRESSURE\nCONTROLLER",
+   "bbox_px": [
+    7592,
+    872,
+    7982,
+    974
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I011",
+   "sheet": "01",
+   "kind": "other",
+   "text": "PDI 1004",
+   "bbox_px": [
+    5124,
+    924,
+    5310,
+    1110
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I012",
+   "sheet": "01",
+   "kind": "other",
+   "text": "PDY 1004",
+   "bbox_px": [
+    5512,
+    924,
+    5698,
+    1110
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I013",
+   "sheet": "01",
+   "kind": "note",
+   "text": "PDAH",
+   "bbox_px": [
+    5376,
+    944,
+    5498,
+    992
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I014",
+   "sheet": "01",
+   "kind": "other",
+   "text": "21-0013",
+   "bbox_px": [
+    7598,
+    984,
+    7992,
+    1050
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I015",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5306,
+    998,
+    5356,
+    1038
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I016",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5692,
+    998,
+    5744,
+    1038
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I017",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5586,
+    1106,
+    5624,
+    1156
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I018",
+   "sheet": "01",
+   "kind": "other",
+   "text": "SEE DWG 14780-8120-25-21-0010\nFOR BENZENE COLUMN\nUPPER SECTION",
+   "bbox_px": [
+    6314,
+    1310,
+    7160,
+    1472
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I019",
+   "sheet": "01",
+   "kind": "other",
+   "text": "HLL 1590 mm\nNLL 1050 mm\nLLL 510 mm",
+   "bbox_px": [
+    6380,
+    1560,
+    6806,
+    3240
+   ],
+   "status": "HOLD",
+   "hold_reason": "Vessel continues beyond bottom edge; internal details overlap its outline."
+  },
+  {
+   "id": "s01-I020",
+   "sheet": "01",
+   "kind": "note",
+   "text": "FROM TRANSALKYLATION\nREACTOR EFFLUENT HEATER",
+   "bbox_px": [
+    348,
+    1848,
+    998,
+    1950
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I021",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "8”-PT-21-009013-B1A1-H",
+   "bbox_px": [
+    1122,
+    1932,
+    1766,
+    1978
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I022",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "12”-PT-21-009013-B1A1-H",
+   "bbox_px": [
+    2090,
+    1944,
+    2762,
+    1990
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I023",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    6316,
+    1956,
+    6358,
+    2038
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small inline mark is ambiguous at this resolution.; Small mark overlaps the heavy line and its classification is uncertain."
+  },
+  {
+   "id": "s01-I024",
+   "sheet": "01",
+   "kind": "other",
+   "text": "21-0009A",
+   "bbox_px": [
+    350,
+    1986,
+    742,
+    2052
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I026",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1750,
+    1998,
+    1794,
+    2036
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I027",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    3826,
+    2002,
+    3872,
+    2036
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I028",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5180,
+    2000,
+    5230,
+    2038
+   ],
+   "status": "HOLD",
+   "hold_reason": "Arrow and line meet the left tile edge."
+  },
+  {
+   "id": "s01-I029",
+   "sheet": "01",
+   "kind": "note",
+   "text": "(2 PHASE)",
+   "bbox_px": [
+    4124,
+    2034,
+    4370,
+    2084
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I030",
+   "sheet": "01",
+   "kind": "other",
+   "text": "8”X12”",
+   "bbox_px": [
+    936,
+    2048,
+    1090,
+    2094
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I031",
+   "sheet": "01",
+   "kind": "other",
+   "text": "12”X10”",
+   "bbox_px": [
+    1144,
+    2080,
+    1320,
+    2128
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I033",
+   "sheet": "01",
+   "kind": "note",
+   "text": "DISTRIBUTOR",
+   "bbox_px": [
+    6062,
+    2132,
+    6352,
+    2176
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I034",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FOR BENZENE COLUMN REBOILER\nSEE DWG 14780-8120-25-21-0010B",
+   "bbox_px": [
+    6956,
+    2146,
+    7836,
+    2250
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I035",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "10”-PT-21-007001-B1A1-H",
+   "bbox_px": [
+    1036,
+    2174,
+    1088,
+    2810
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I036",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1098,
+    2258,
+    1130,
+    2300
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I037",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1406,
+    2282,
+    1428,
+    2356
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small stem and circular marks are ambiguous."
+  },
+  {
+   "id": "s01-I038",
+   "sheet": "01",
+   "kind": "other",
+   "text": "PI\n1009",
+   "bbox_px": [
+    6080,
+    2316,
+    6266,
+    2502
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I039",
+   "sheet": "01",
+   "kind": "other",
+   "text": "2”",
+   "bbox_px": [
+    6266,
+    2324,
+    6322,
+    2370
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I040",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1304,
+    2342,
+    1406,
+    2382
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small inline mark overlaps a leader and its exact type is ambiguous."
+  },
+  {
+   "id": "s01-I043",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1750,
+    2344,
+    1802,
+    2380
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I044",
+   "sheet": "01",
+   "kind": "note",
+   "text": "FROM REBOILER",
+   "bbox_px": [
+    7594,
+    2354,
+    7956,
+    2400
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I046",
+   "sheet": "01",
+   "kind": "other",
+   "text": "¾”P",
+   "bbox_px": [
+    1342,
+    2394,
+    1436,
+    2442
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I047",
+   "sheet": "01",
+   "kind": "note",
+   "text": "(2 PHASE)",
+   "bbox_px": [
+    1146,
+    2436,
+    1202,
+    2680
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I048",
+   "sheet": "01",
+   "kind": "note",
+   "text": "NORMALLY\nNO FLOW",
+   "bbox_px": [
+    2880,
+    2446,
+    3128,
+    2548
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I049",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FF",
+   "bbox_px": [
+    6260,
+    2518,
+    6312,
+    2562
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I050",
+   "sheet": "01",
+   "kind": "other",
+   "text": "PI\n1002",
+   "bbox_px": [
+    5782,
+    2524,
+    5968,
+    2710
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I051",
+   "sheet": "01",
+   "kind": "other",
+   "text": "PT\n1002",
+   "bbox_px": [
+    6080,
+    2524,
+    6266,
+    2710
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I052",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5692,
+    2598,
+    5720,
+    2636
+   ],
+   "status": "HOLD",
+   "hold_reason": "A circular mark on a thin line is cut by the right edge; it may be part of the line pattern."
+  },
+  {
+   "id": "s01-I053",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FIC 1002",
+   "bbox_px": [
+    4572,
+    2614,
+    4758,
+    2798
+   ],
+   "status": "HOLD",
+   "hold_reason": "Instrument outline is clipped by the top edge."
+  },
+  {
+   "id": "s01-I054",
+   "sheet": "01",
+   "kind": "other",
+   "text": "VB → G0",
+   "bbox_px": [
+    6376,
+    2640,
+    6808,
+    3412
+   ],
+   "status": "HOLD",
+   "hold_reason": "Vessel extends beyond the top edge.; Vessel continues beyond top edge; internal and nozzle marks overlap outline."
+  },
+  {
+   "id": "s01-I055",
+   "sheet": "01",
+   "kind": "other",
+   "text": "2”",
+   "bbox_px": [
+    6268,
+    2646,
+    6328,
+    2696
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I056",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4754,
+    2688,
+    4804,
+    2726
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I057",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4872,
+    2690,
+    4908,
+    2724
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small open circle on signal line; function is unclear."
+  },
+  {
+   "id": "s01-I058",
+   "sheet": "01",
+   "kind": "other",
+   "text": "SEE STD DWGS 8-121\nAND 8-139",
+   "bbox_px": [
+    5380,
+    2728,
+    5898,
+    2836
+   ],
+   "status": "HOLD",
+   "hold_reason": "Text or continuation is clipped at the right edge."
+  },
+  {
+   "id": "s01-I059",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "2”–OSC–41–003105–B1A1–NI",
+   "bbox_px": [
+    1932,
+    2740,
+    1982,
+    3438
+   ],
+   "status": "HOLD",
+   "hold_reason": "Vertical line label continues beyond the bottom edge."
+  },
+  {
+   "id": "s01-I061",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1528,
+    2764,
+    1580,
+    2802
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I062",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    2750,
+    2764,
+    2788,
+    2816
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I063",
+   "sheet": "01",
+   "kind": "other",
+   "text": "¾”",
+   "bbox_px": [
+    6056,
+    2770,
+    6128,
+    2824
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I064",
+   "sheet": "01",
+   "kind": "other",
+   "text": "2”",
+   "bbox_px": [
+    6264,
+    2770,
+    6328,
+    2820
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I065",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4632,
+    2792,
+    4698,
+    2858
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I066",
+   "sheet": "01",
+   "kind": "other",
+   "text": "MIN",
+   "bbox_px": [
+    1190,
+    2822,
+    1274,
+    2864
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I068",
+   "sheet": "01",
+   "kind": "other",
+   "text": "B2A1  MS12",
+   "bbox_px": [
+    6798,
+    2846,
+    7076,
+    2894
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I069",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4992,
+    2854,
+    5026,
+    2888
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small open circle on signal line; function is unclear."
+  },
+  {
+   "id": "s01-I070",
+   "sheet": "01",
+   "kind": "other",
+   "text": "LOCATE ON PLATFORM\nAS CLOSE TO INLET\nNOZZLE AS POSSIBLE",
+   "bbox_px": [
+    390,
+    2860,
+    914,
+    3024
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I071",
+   "sheet": "01",
+   "kind": "other",
+   "text": "LOCATE ON PLATFORM\nAS CLOSE TO CUMENE\nCOLUMN INLET NOZZLE\nAS POSSIBLE",
+   "bbox_px": [
+    3866,
+    2864,
+    4394,
+    3086
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I072",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1098,
+    2876,
+    1132,
+    2922
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I075",
+   "sheet": "01",
+   "kind": "note",
+   "text": "FF",
+   "bbox_px": [
+    3630,
+    2904,
+    3690,
+    2950
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I076",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FV 1002",
+   "bbox_px": [
+    3464,
+    2908,
+    3650,
+    3096
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I078",
+   "sheet": "01",
+   "kind": "other",
+   "text": "LO",
+   "bbox_px": [
+    6286,
+    2932,
+    6336,
+    2970
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I079",
+   "sheet": "01",
+   "kind": "other",
+   "text": "1800",
+   "bbox_px": [
+    5360,
+    2950,
+    5482,
+    3000
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I080",
+   "sheet": "01",
+   "kind": "other",
+   "text": "2”",
+   "bbox_px": [
+    6190,
+    2952,
+    6258,
+    3002
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I081",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FF",
+   "bbox_px": [
+    4746,
+    2964,
+    4806,
+    3012
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I082",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FT 1002",
+   "bbox_px": [
+    4572,
+    2972,
+    4758,
+    3160
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I083",
+   "sheet": "01",
+   "kind": "other",
+   "text": "LG– R 1003 A/B/C",
+   "bbox_px": [
+    5780,
+    2968,
+    5970,
+    3160
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I085",
+   "sheet": "01",
+   "kind": "other",
+   "text": "8”X10”",
+   "bbox_px": [
+    934,
+    2984,
+    1088,
+    3032
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I086",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FE 1002",
+   "bbox_px": [
+    4362,
+    2986,
+    4550,
+    3174
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I087",
+   "sheet": "01",
+   "kind": "other",
+   "text": "6”X10”",
+   "bbox_px": [
+    1262,
+    3002,
+    1312,
+    3194
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I088",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FF",
+   "bbox_px": [
+    5672,
+    3012,
+    5734,
+    3058
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I089",
+   "sheet": "01",
+   "kind": "other",
+   "text": "LIC 1001",
+   "bbox_px": [
+    4916,
+    3016,
+    5104,
+    3202
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I090",
+   "sheet": "01",
+   "kind": "other",
+   "text": "LT 1001",
+   "bbox_px": [
+    5494,
+    3016,
+    5682,
+    3204
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I091",
+   "sheet": "01",
+   "kind": "other",
+   "text": "¾”",
+   "bbox_px": [
+    6022,
+    3032,
+    6098,
+    3086
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I092",
+   "sheet": "01",
+   "kind": "other",
+   "text": "PV\n1001",
+   "bbox_px": [
+    826,
+    3034,
+    1012,
+    3222
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I093",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FF",
+   "bbox_px": [
+    996,
+    3034,
+    1050,
+    3076
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I094",
+   "sheet": "01",
+   "kind": "other",
+   "text": "3”",
+   "bbox_px": [
+    6214,
+    3038,
+    6276,
+    3088
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I095",
+   "sheet": "01",
+   "kind": "other",
+   "text": "B1A1",
+   "bbox_px": [
+    1324,
+    3040,
+    1370,
+    3154
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I096",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "2”-PT-21-010008-B1A1-H",
+   "bbox_px": [
+    2840,
+    3052,
+    3488,
+    3106
+   ],
+   "status": "HOLD",
+   "hold_reason": "Line label is clipped at the right edge.; Line designation is clipped at the right edge."
+  },
+  {
+   "id": "s01-I097",
+   "sheet": "01",
+   "kind": "other",
+   "text": "LAH LAL",
+   "bbox_px": [
+    5326,
+    3058,
+    5418,
+    3166
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I099",
+   "sheet": "01",
+   "kind": "other",
+   "text": "8”",
+   "bbox_px": [
+    1136,
+    3074,
+    1190,
+    3122
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I100",
+   "sheet": "01",
+   "kind": "note",
+   "text": "BLANKOFF WHEN\nNOT IN USE",
+   "bbox_px": [
+    7016,
+    3086,
+    7406,
+    3192
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I101",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    2924,
+    3104,
+    2950,
+    3180
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small stem and circular marks are ambiguous."
+  },
+  {
+   "id": "s01-I102",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    2928,
+    3104,
+    2948,
+    3202
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small mark overlaps the valve and line; function is unclear."
+  },
+  {
+   "id": "s01-I105",
+   "sheet": "01",
+   "kind": "other",
+   "text": "2”",
+   "bbox_px": [
+    6188,
+    3130,
+    6256,
+    3182
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I106",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1340,
+    3140,
+    1420,
+    3200
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small break marks overlap nearby annotation and their exact meaning is uncertain."
+  },
+  {
+   "id": "s01-I107",
+   "sheet": "01",
+   "kind": "other",
+   "text": "1050",
+   "bbox_px": [
+    5416,
+    3140,
+    5468,
+    3292
+   ],
+   "status": "HOLD",
+   "hold_reason": "Rotated text touches the top edge.; Dimension text touches top edge."
+  },
+  {
+   "id": "s01-I109",
+   "sheet": "01",
+   "kind": "other",
+   "text": "DP",
+   "bbox_px": [
+    5670,
+    3152,
+    5738,
+    3200
+   ],
+   "status": "HOLD",
+   "hold_reason": "Text is clipped by the top and right edges.; Text is clipped at top edge."
+  },
+  {
+   "id": "s01-I110",
+   "sheet": "01",
+   "kind": "other",
+   "text": "LO",
+   "bbox_px": [
+    6282,
+    3156,
+    6336,
+    3196
+   ],
+   "status": "HOLD",
+   "hold_reason": "Text touches top edge."
+  },
+  {
+   "id": "s01-I114",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    3230,
+    3166,
+    3284,
+    3204
+   ],
+   "status": "HOLD",
+   "hold_reason": "Arrow touches top edge."
+  },
+  {
+   "id": "s01-I116",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    2754,
+    3168,
+    2802,
+    3198
+   ],
+   "status": "HOLD",
+   "hold_reason": "Mark is clipped by the top edge."
+  },
+  {
+   "id": "s01-I117",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    2924,
+    3166,
+    2998,
+    3240
+   ],
+   "status": "HOLD",
+   "hold_reason": "Lower triangular mark is cut by the bottom tile edge and its classification is uncertain.; Closely spaced parallel marks overlap the adjacent valve."
+  },
+  {
+   "id": "s01-I118",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4640,
+    3168,
+    4686,
+    3262
+   ],
+   "status": "HOLD",
+   "hold_reason": "Diagonal feature is clipped and the line interruption is ambiguous."
+  },
+  {
+   "id": "s01-I119",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FC",
+   "bbox_px": [
+    3628,
+    3176,
+    3678,
+    3214
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I120",
+   "sheet": "01",
+   "kind": "other",
+   "text": "6”",
+   "bbox_px": [
+    1262,
+    3182,
+    1326,
+    3234
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I121",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1324,
+    3190,
+    1370,
+    3240
+   ],
+   "status": "HOLD",
+   "hold_reason": "Vertical text is clipped by the bottom edge."
+  },
+  {
+   "id": "s01-I122",
+   "sheet": "01",
+   "kind": "other",
+   "text": "(2 PHASE)",
+   "bbox_px": [
+    3066,
+    3192,
+    3316,
+    3246
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I123",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    6906,
+    3192,
+    6952,
+    3292
+   ],
+   "status": "HOLD",
+   "hold_reason": "Mark is clipped by the bottom edge and overlapped by a leader.; Small overlapping valve or actuator detail is ambiguous."
+  },
+  {
+   "id": "s01-I125",
+   "sheet": "01",
+   "kind": "note",
+   "text": "FC",
+   "bbox_px": [
+    3630,
+    3196,
+    3682,
+    3234
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I126",
+   "sheet": "01",
+   "kind": "other",
+   "text": "B2A1",
+   "bbox_px": [
+    1324,
+    3196,
+    1368,
+    3342
+   ],
+   "status": "HOLD",
+   "hold_reason": "Adjacent top-edge line and arrow make the extent of the annotation uncertain."
+  },
+  {
+   "id": "s01-I127",
+   "sheet": "01",
+   "kind": "other",
+   "text": "¾”",
+   "bbox_px": [
+    5898,
+    3200,
+    5984,
+    3250
+   ],
+   "status": "HOLD",
+   "hold_reason": "Size text is clipped by the bottom edge."
+  },
+  {
+   "id": "s01-I128",
+   "sheet": "01",
+   "kind": "other",
+   "text": "COR",
+   "bbox_px": [
+    5256,
+    3206,
+    5378,
+    3252
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I129",
+   "sheet": "01",
+   "kind": "other",
+   "text": "3/4”P",
+   "bbox_px": [
+    2808,
+    3206,
+    2910,
+    3264
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I131",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1006,
+    3210,
+    1100,
+    3310
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I132",
+   "sheet": "01",
+   "kind": "other",
+   "text": "S12",
+   "bbox_px": [
+    8034,
+    3210,
+    8160,
+    3338
+   ],
+   "status": "HOLD",
+   "hold_reason": "Connector is clipped by the right edge.; Connector is clipped at right edge."
+  },
+  {
+   "id": "s01-I133",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "2”–S12–66–059044–MS12–H",
+   "bbox_px": [
+    7330,
+    3214,
+    8030,
+    3270
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I134",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    3536,
+    3218,
+    3596,
+    3240
+   ],
+   "status": "HOLD",
+   "hold_reason": "Mark is cut by the bottom edge."
+  },
+  {
+   "id": "s01-I136",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    3448,
+    3222,
+    3524,
+    3240
+   ],
+   "status": "HOLD",
+   "hold_reason": "Only the upper portion of the mark is visible at the bottom edge."
+  },
+  {
+   "id": "s01-I137",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    3660,
+    3222,
+    3768,
+    3240
+   ],
+   "status": "HOLD",
+   "hold_reason": "Marks are clipped and overlap the bottom edge and a leader."
+  },
+  {
+   "id": "s01-I141",
+   "sheet": "01",
+   "kind": "other",
+   "text": "6”",
+   "bbox_px": [
+    1132,
+    3234,
+    1190,
+    3282
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I142",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    7006,
+    3252,
+    7076,
+    3294
+   ],
+   "status": "HOLD",
+   "hold_reason": "Inline mark is small and overlaps a leader.; Small inline mark overlaps leader and cannot be classified confidently."
+  },
+  {
+   "id": "s01-I146",
+   "sheet": "01",
+   "kind": "other",
+   "text": "8”",
+   "bbox_px": [
+    3446,
+    3272,
+    3506,
+    3320
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I147",
+   "sheet": "01",
+   "kind": "other",
+   "text": "6”X8”",
+   "bbox_px": [
+    3518,
+    3272,
+    3634,
+    3320
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I148",
+   "sheet": "01",
+   "kind": "other",
+   "text": "6”",
+   "bbox_px": [
+    3676,
+    3272,
+    3736,
+    3320
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I150",
+   "sheet": "01",
+   "kind": "other",
+   "text": "6”",
+   "bbox_px": [
+    3810,
+    3272,
+    3868,
+    3320
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I151",
+   "sheet": "01",
+   "kind": "other",
+   "text": "6”–PL–21–010006–B1A1–H",
+   "bbox_px": [
+    4304,
+    3272,
+    4956,
+    3322
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I154",
+   "sheet": "01",
+   "kind": "other",
+   "text": "1”",
+   "bbox_px": [
+    4186,
+    3290,
+    4238,
+    3340
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I155",
+   "sheet": "01",
+   "kind": "other",
+   "text": "1”",
+   "bbox_px": [
+    3208,
+    3292,
+    3276,
+    3344
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I157",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FC",
+   "bbox_px": [
+    1036,
+    3302,
+    1096,
+    3346
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I159",
+   "sheet": "01",
+   "kind": "other",
+   "text": "SEE STD DWG 8–138\nTYPE III",
+   "bbox_px": [
+    1280,
+    3310,
+    1774,
+    3420
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I160",
+   "sheet": "01",
+   "kind": "other",
+   "text": "1”X2”",
+   "bbox_px": [
+    2796,
+    3312,
+    2934,
+    3364
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I162",
+   "sheet": "01",
+   "kind": "other",
+   "text": "3/4”P",
+   "bbox_px": [
+    3604,
+    3338,
+    3728,
+    3388
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I163",
+   "sheet": "01",
+   "kind": "other",
+   "text": "66-005",
+   "bbox_px": [
+    7988,
+    3340,
+    8180,
+    3394
+   ],
+   "status": "HOLD",
+   "hold_reason": "Text continues beyond the right edge.; Text continues beyond right edge."
+  },
+  {
+   "id": "s01-I164",
+   "sheet": "01",
+   "kind": "other",
+   "text": "6”",
+   "bbox_px": [
+    1130,
+    3342,
+    1188,
+    3390
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I165",
+   "sheet": "01",
+   "kind": "other",
+   "text": "3/4”",
+   "bbox_px": [
+    3918,
+    3358,
+    3984,
+    3414
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I166",
+   "sheet": "01",
+   "kind": "other",
+   "text": "¾” P",
+   "bbox_px": [
+    7046,
+    3364,
+    7150,
+    3420
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I167",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4092,
+    3388,
+    4134,
+    3442
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I170",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    3644,
+    3420,
+    3694,
+    3456
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I171",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5138,
+    3454,
+    5194,
+    3492
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I172",
+   "sheet": "01",
+   "kind": "other",
+   "text": "6”X8”",
+   "bbox_px": [
+    3678,
+    3462,
+    3794,
+    3512
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I174",
+   "sheet": "01",
+   "kind": "other",
+   "text": "NORMALLY\nNO FLOW",
+   "bbox_px": [
+    2006,
+    3472,
+    2252,
+    3580
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I175",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    3106,
+    3476,
+    3146,
+    3528
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I176",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FI 1003A",
+   "bbox_px": [
+    6168,
+    3492,
+    6354,
+    3682
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I177",
+   "sheet": "01",
+   "kind": "other",
+   "text": "3/4”–PL–21–010020–B1A1–H",
+   "bbox_px": [
+    3346,
+    3510,
+    4006,
+    3566
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I178",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FF",
+   "bbox_px": [
+    7372,
+    3526,
+    7436,
+    3574
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I179",
+   "sheet": "01",
+   "kind": "other",
+   "text": "TE 1004",
+   "bbox_px": [
+    6932,
+    3530,
+    7122,
+    3720
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I180",
+   "sheet": "01",
+   "kind": "other",
+   "text": "TT 1004",
+   "bbox_px": [
+    7216,
+    3530,
+    7404,
+    3720
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I181",
+   "sheet": "01",
+   "kind": "other",
+   "text": "TI 1004",
+   "bbox_px": [
+    7506,
+    3530,
+    7696,
+    3720
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I183",
+   "sheet": "01",
+   "kind": "other",
+   "text": "6”–PL–21–010007–B1A1–H",
+   "bbox_px": [
+    4982,
+    3542,
+    5632,
+    3594
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I184",
+   "sheet": "01",
+   "kind": "other",
+   "text": "3/4”P",
+   "bbox_px": [
+    4254,
+    3572,
+    4348,
+    3628
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I185",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4104,
+    3588,
+    4194,
+    3616
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small terminal mark; exact type is unclear.; Small branch-end mark cannot be classified confidently."
+  },
+  {
+   "id": "s01-I186",
+   "sheet": "01",
+   "kind": "other",
+   "text": "PI\n1006",
+   "bbox_px": [
+    4586,
+    3602,
+    4774,
+    3790
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I187",
+   "sheet": "01",
+   "kind": "other",
+   "text": "PI 1007",
+   "bbox_px": [
+    5184,
+    3602,
+    5372,
+    3790
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I188",
+   "sheet": "01",
+   "kind": "other",
+   "text": "NI   H",
+   "bbox_px": [
+    2814,
+    3562,
+    2958,
+    3656
+   ],
+   "status": "HOLD",
+   "hold_reason": "Exact annotation type is uncertain.; Exact break type is not visually certain."
+  },
+  {
+   "id": "s01-I190",
+   "sheet": "01",
+   "kind": "other",
+   "text": "PI\n1008",
+   "bbox_px": [
+    1202,
+    3632,
+    1386,
+    3818
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I191",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    6228,
+    3674,
+    6298,
+    3742
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I192",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    2616,
+    3676,
+    2666,
+    3716
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I194",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FF",
+   "bbox_px": [
+    1010,
+    3686,
+    1068,
+    3732
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I195",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4960,
+    3686,
+    5000,
+    3734
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I196",
+   "sheet": "01",
+   "kind": "other",
+   "text": "PIC\n1001",
+   "bbox_px": [
+    542,
+    3692,
+    728,
+    3876
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I197",
+   "sheet": "01",
+   "kind": "other",
+   "text": "PT\n1001",
+   "bbox_px": [
+    842,
+    3692,
+    1028,
+    3876
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I198",
+   "sheet": "01",
+   "kind": "other",
+   "text": "2”X1½”",
+   "bbox_px": [
+    1728,
+    3692,
+    1886,
+    3744
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I199",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "2”–OSC–21–010009–B1A1–NI",
+   "bbox_px": [
+    1948,
+    3698,
+    2644,
+    3750
+   ],
+   "status": "HOLD",
+   "hold_reason": "Last characters overlap the line and arrow region."
+  },
+  {
+   "id": "s01-I200",
+   "sheet": "01",
+   "kind": "other",
+   "text": "BY ANALYZER\nVENDOR",
+   "bbox_px": [
+    3674,
+    3716,
+    3994,
+    3806
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I201",
+   "sheet": "01",
+   "kind": "other",
+   "text": "BENZENE",
+   "bbox_px": [
+    3332,
+    3730,
+    3548,
+    3778
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I202",
+   "sheet": "01",
+   "kind": "other",
+   "text": "MIN",
+   "bbox_px": [
+    2980,
+    3730,
+    3068,
+    3782
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I203",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "14”–PL–21–010003–B1A1–H",
+   "bbox_px": [
+    7152,
+    3740,
+    7838,
+    3798
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I205",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FI 1003B",
+   "bbox_px": [
+    6360,
+    3764,
+    6552,
+    3954
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I206",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FF",
+   "bbox_px": [
+    2182,
+    3776,
+    2236,
+    3822
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I207",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FV\n1001",
+   "bbox_px": [
+    2012,
+    3784,
+    2198,
+    3970
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I208",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4824,
+    3796,
+    4860,
+    3878
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small paired-circle branch terminal; function is unclear.; Small branch-end mark and adjacent lettering overlap."
+  },
+  {
+   "id": "s01-I209",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5096,
+    3796,
+    5134,
+    3878
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small paired-circle branch terminal; function is unclear.; Small branch-end mark and adjacent lettering overlap."
+  },
+  {
+   "id": "s01-I210",
+   "sheet": "01",
+   "kind": "other",
+   "text": "6100",
+   "bbox_px": [
+    5878,
+    3794,
+    5930,
+    3984
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I212",
+   "sheet": "01",
+   "kind": "other",
+   "text": "2”",
+   "bbox_px": [
+    1840,
+    3820,
+    1896,
+    3868
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I214",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    7684,
+    3830,
+    7706,
+    3882
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I215",
+   "sheet": "01",
+   "kind": "other",
+   "text": "TO REBOILER",
+   "bbox_px": [
+    7722,
+    3832,
+    8026,
+    3884
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I216",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    6852,
+    3836,
+    6906,
+    3878
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I217",
+   "sheet": "01",
+   "kind": "other",
+   "text": "CHROMATOGRAPH",
+   "bbox_px": [
+    3436,
+    3846,
+    3844,
+    3898
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I218",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4750,
+    3856,
+    4816,
+    3896
+   ],
+   "status": "HOLD",
+   "hold_reason": "Exact device type is uncertain at this scale."
+  },
+  {
+   "id": "s01-I219",
+   "sheet": "01",
+   "kind": "other",
+   "text": "H",
+   "bbox_px": [
+    4806,
+    3856,
+    4836,
+    3896
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I220",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5142,
+    3856,
+    5208,
+    3896
+   ],
+   "status": "HOLD",
+   "hold_reason": "Exact device type is uncertain at this scale."
+  },
+  {
+   "id": "s01-I223",
+   "sheet": "01",
+   "kind": "other",
+   "text": "14”X12”",
+   "bbox_px": [
+    7136,
+    3880,
+    7316,
+    3936
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I225",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FC",
+   "bbox_px": [
+    1938,
+    3900,
+    2002,
+    3950
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I226",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FF",
+   "bbox_px": [
+    6330,
+    3904,
+    6390,
+    3956
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I227",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4746,
+    3910,
+    4780,
+    3986
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small branch terminal; function is unclear.; Small branch-end mark cannot be classified confidently."
+  },
+  {
+   "id": "s01-I228",
+   "sheet": "01",
+   "kind": "other",
+   "text": "H",
+   "bbox_px": [
+    5120,
+    3852,
+    5186,
+    3994
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small branch terminal; function is unclear.; Inline branch marks are clipped by the left edge and overlap.; Small branch-end mark cannot be classified confidently.; Small branch marks are ambiguous and close to tile edge."
+  },
+  {
+   "id": "s01-I229",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FT 1003",
+   "bbox_px": [
+    6168,
+    3910,
+    6356,
+    4102
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I230",
+   "sheet": "01",
+   "kind": "other",
+   "text": "AY\n1001",
+   "bbox_px": [
+    3522,
+    3912,
+    3712,
+    4102
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I231",
+   "sheet": "01",
+   "kind": "other",
+   "text": "AT\n1001",
+   "bbox_px": [
+    3806,
+    3912,
+    3996,
+    4102
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I232",
+   "sheet": "01",
+   "kind": "other",
+   "text": "AI\n1001",
+   "bbox_px": [
+    3182,
+    3912,
+    3370,
+    4102
+   ],
+   "status": "HOLD",
+   "hold_reason": "Instrument symbol is clipped by right edge."
+  },
+  {
+   "id": "s01-I233",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FE 1003",
+   "bbox_px": [
+    5958,
+    3926,
+    6146,
+    4114
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I234",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FI MUST BE READABLE FROM VALVE",
+   "bbox_px": [
+    6624,
+    3932,
+    7020,
+    4102
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I235",
+   "sheet": "01",
+   "kind": "other",
+   "text": "SEE STD DWG 8–138\nTYPE I",
+   "bbox_px": [
+    1180,
+    3938,
+    1672,
+    4048
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I236",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1928,
+    3950,
+    2018,
+    4048
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I241",
+   "sheet": "01",
+   "kind": "other",
+   "text": "1”",
+   "bbox_px": [
+    1842,
+    3974,
+    1900,
+    4024
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I242",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    7096,
+    3982,
+    7140,
+    4038
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I243",
+   "sheet": "01",
+   "kind": "other",
+   "text": "3/4”",
+   "bbox_px": [
+    4950,
+    4000,
+    5018,
+    4056
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I244",
+   "sheet": "01",
+   "kind": "other",
+   "text": "3”X6”",
+   "bbox_px": [
+    4708,
+    4012,
+    4822,
+    4062
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I245",
+   "sheet": "01",
+   "kind": "other",
+   "text": "3”X6”",
+   "bbox_px": [
+    5132,
+    4012,
+    5246,
+    4070
+   ],
+   "status": "HOLD",
+   "hold_reason": "Beginning of size text is clipped."
+  },
+  {
+   "id": "s01-I248",
+   "sheet": "01",
+   "kind": "other",
+   "text": "1½”",
+   "bbox_px": [
+    1612,
+    4022,
+    1698,
+    4078
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I250",
+   "sheet": "01",
+   "kind": "other",
+   "text": "150# 300#",
+   "bbox_px": [
+    5328,
+    4054,
+    5458,
+    4200
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I251",
+   "sheet": "01",
+   "kind": "other",
+   "text": "150#\n300#",
+   "bbox_px": [
+    4498,
+    4064,
+    4618,
+    4188
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I254",
+   "sheet": "01",
+   "kind": "other",
+   "text": "AI\n1002",
+   "bbox_px": [
+    3182,
+    4090,
+    3370,
+    4282
+   ],
+   "status": "HOLD",
+   "hold_reason": "Instrument symbol is clipped by right edge."
+  },
+  {
+   "id": "s01-I255",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    6634,
+    4104,
+    6674,
+    4210
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small adjacent branch mark cannot be classified confidently.; Small adjacent circles and line marks are ambiguous."
+  },
+  {
+   "id": "s01-I258",
+   "sheet": "01",
+   "kind": "other",
+   "text": "2”",
+   "bbox_px": [
+    1840,
+    4120,
+    1898,
+    4168
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I259",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "3”–ACD–94–051003–B1A1–NI",
+   "bbox_px": [
+    2634,
+    4148,
+    2684,
+    4854
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I260",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    6240,
+    4162,
+    6288,
+    4208
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small paired-line device cannot be classified confidently.; Small inline mark cannot be classified confidently.; Closely spaced lines overlap the instrument connection."
+  },
+  {
+   "id": "s01-I262",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FE\n1001",
+   "bbox_px": [
+    1996,
+    4166,
+    2184,
+    4352
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I263",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    6930,
+    4166,
+    6988,
+    4208
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I264",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4600,
+    4172,
+    4784,
+    4358
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I265",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5172,
+    4172,
+    5360,
+    4358
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I266",
+   "sheet": "01",
+   "kind": "other",
+   "text": "M",
+   "bbox_px": [
+    4480,
+    4188,
+    4610,
+    4318
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I267",
+   "sheet": "01",
+   "kind": "other",
+   "text": "M",
+   "bbox_px": [
+    5346,
+    4188,
+    5476,
+    4318
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I268",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "4”–PL–21–010011–B1A1–H",
+   "bbox_px": [
+    5940,
+    4190,
+    6580,
+    4250
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I270",
+   "sheet": "01",
+   "kind": "other",
+   "text": "COMMON\nALARM",
+   "bbox_px": [
+    4876,
+    4198,
+    5086,
+    4306
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I271",
+   "sheet": "01",
+   "kind": "other",
+   "text": "NON–AROMATIC",
+   "bbox_px": [
+    3400,
+    4206,
+    3766,
+    4256
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I272",
+   "sheet": "01",
+   "kind": "other",
+   "text": "P-2108B",
+   "bbox_px": [
+    5488,
+    4228,
+    5738,
+    4288
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I273",
+   "sheet": "01",
+   "kind": "other",
+   "text": "SPILLBACK FOR HOT BENZENE WASH",
+   "bbox_px": [
+    6732,
+    4232,
+    7100,
+    4406
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I275",
+   "sheet": "01",
+   "kind": "other",
+   "text": "2”",
+   "bbox_px": [
+    7244,
+    4242,
+    7314,
+    4294
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I276",
+   "sheet": "01",
+   "kind": "other",
+   "text": "2”X1½”",
+   "bbox_px": [
+    1728,
+    4252,
+    1888,
+    4306
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I277",
+   "sheet": "01",
+   "kind": "other",
+   "text": "XC\n2108",
+   "bbox_px": [
+    4882,
+    4314,
+    5072,
+    4502
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I279",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    7450,
+    4316,
+    7482,
+    4362
+   ],
+   "status": "HOLD",
+   "hold_reason": "Terminal mark is small and overlaps valve.; Small terminal mark overlaps valve end."
+  },
+  {
+   "id": "s01-I280",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    7466,
+    4318,
+    7488,
+    4356
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I281",
+   "sheet": "01",
+   "kind": "other",
+   "text": "300# 150#",
+   "bbox_px": [
+    5330,
+    4320,
+    5462,
+    4448
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I282",
+   "sheet": "01",
+   "kind": "other",
+   "text": "300#\n150#",
+   "bbox_px": [
+    4500,
+    4324,
+    4630,
+    4440
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I283",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1890,
+    4326,
+    1930,
+    4380
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I285",
+   "sheet": "01",
+   "kind": "other",
+   "text": "H",
+   "bbox_px": [
+    4742,
+    4328,
+    4786,
+    4376
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I287",
+   "sheet": "01",
+   "kind": "other",
+   "text": "H",
+   "bbox_px": [
+    5174,
+    4326,
+    5218,
+    4378
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I288",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    7332,
+    4366,
+    7434,
+    4396
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small circles and transverse mark are ambiguous."
+  },
+  {
+   "id": "s01-I289",
+   "sheet": "01",
+   "kind": "other",
+   "text": "2” BLANKOFF",
+   "bbox_px": [
+    7512,
+    4366,
+    7838,
+    4426
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I290",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FF",
+   "bbox_px": [
+    2164,
+    4372,
+    2222,
+    4418
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I291",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "1½”–ACD–94–052009–B1A1–PP",
+   "bbox_px": [
+    7286,
+    4366,
+    7350,
+    5124
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I292",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FT\n1001",
+   "bbox_px": [
+    1996,
+    4376,
+    2184,
+    4564
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I293",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FIC\n1001",
+   "bbox_px": [
+    2356,
+    4376,
+    2542,
+    4564
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I295",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5812,
+    4404,
+    6070,
+    4480
+   ],
+   "status": "HOLD",
+   "hold_reason": "Meaning of hatched termination is not established."
+  },
+  {
+   "id": "s01-I296",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    2294,
+    4436,
+    2354,
+    4506
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I297",
+   "sheet": "01",
+   "kind": "other",
+   "text": "P–2108A",
+   "bbox_px": [
+    4404,
+    4440,
+    4656,
+    4496
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I299",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FROM ALKYLATION\nREACTOR",
+   "bbox_px": [
+    344,
+    4454,
+    788,
+    4562
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I302",
+   "sheet": "01",
+   "kind": "other",
+   "text": "8”X4”",
+   "bbox_px": [
+    4706,
+    4466,
+    4822,
+    4518
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I303",
+   "sheet": "01",
+   "kind": "other",
+   "text": "8”X4”",
+   "bbox_px": [
+    5144,
+    4458,
+    5258,
+    4516
+   ],
+   "status": "HOLD",
+   "hold_reason": "Beginning of size text is clipped."
+  },
+  {
+   "id": "s01-I304",
+   "sheet": "01",
+   "kind": "other",
+   "text": "TYPE A\nSN–2105",
+   "bbox_px": [
+    4288,
+    4514,
+    4502,
+    4622
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I305",
+   "sheet": "01",
+   "kind": "other",
+   "text": "21–0007",
+   "bbox_px": [
+    348,
+    4564,
+    746,
+    4634
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I306",
+   "sheet": "01",
+   "kind": "other",
+   "text": "SRT–P2108B",
+   "bbox_px": [
+    5312,
+    4570,
+    5616,
+    4624
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I307",
+   "sheet": "01",
+   "kind": "other",
+   "text": "TYPE H\nNOTE 1",
+   "bbox_px": [
+    4860,
+    4576,
+    5076,
+    4692
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I308",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4650,
+    4582,
+    4778,
+    4704
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I309",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5182,
+    4582,
+    5306,
+    4704
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I310",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "6”–PL–21–007001–B2A1–H",
+   "bbox_px": [
+    808,
+    4616,
+    1466,
+    4668
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I311",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1888,
+    4628,
+    1932,
+    4700
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small angled inline mark cannot be classified reliably."
+  },
+  {
+   "id": "s01-I312",
+   "sheet": "01",
+   "kind": "other",
+   "text": "SRT–\nP2108A",
+   "bbox_px": [
+    4480,
+    4632,
+    4660,
+    4724
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I313",
+   "sheet": "01",
+   "kind": "other",
+   "text": "LOCATE AT\nBATTERY LIMITS",
+   "bbox_px": [
+    2184,
+    4640,
+    2558,
+    4750
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I314",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "8”–PL–21–010005–B1A1–H",
+   "bbox_px": [
+    5346,
+    4668,
+    6008,
+    4726
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I315",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5256,
+    4764,
+    5356,
+    4798
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small circles and pipe mark are ambiguous."
+  },
+  {
+   "id": "s01-I316",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4600,
+    4766,
+    4680,
+    4798
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small paired-circle branch terminal; function is unclear.; Small side mark cannot be classified confidently."
+  },
+  {
+   "id": "s01-I320",
+   "sheet": "01",
+   "kind": "other",
+   "text": "¾”P",
+   "bbox_px": [
+    2066,
+    4810,
+    2164,
+    4868
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I321",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "8”–PL–21–010004–B1A1–H",
+   "bbox_px": [
+    5990,
+    4812,
+    6648,
+    4874
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I322",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FREE DRAINING",
+   "bbox_px": [
+    7448,
+    4814,
+    7672,
+    4930
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I323",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    1832,
+    4838,
+    1930,
+    4878
+   ],
+   "status": "HOLD",
+   "hold_reason": "Small branch-end and bar marks are ambiguous and overlap the outlined area.; Small overlapping branch marks cannot be classified reliably."
+  },
+  {
+   "id": "s01-I324",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    5602,
+    4868,
+    5660,
+    4910
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I326",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "2”–OSC–41–003105–B1A1–NI",
+   "bbox_px": [
+    1846,
+    4916,
+    1900,
+    5620
+   ],
+   "status": "HOLD",
+   "hold_reason": "Upper part overlaps the valve and surrounding outline.; Upper end overlaps valve and outlined region."
+  },
+  {
+   "id": "s01-I327",
+   "sheet": "01",
+   "kind": "other",
+   "text": "1½” AROMATICS TO CLOSED DRAIN HEADER",
+   "bbox_px": [
+    7422,
+    4980,
+    7794,
+    5158
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I328",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    7354,
+    5022,
+    7382,
+    5060
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I329",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    2748,
+    5182,
+    2788,
+    5238
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I330",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    3106,
+    5182,
+    3146,
+    5238
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I331",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    4092,
+    5182,
+    4132,
+    5238
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I332",
+   "sheet": "01",
+   "kind": "other",
+   "text": "ACD",
+   "bbox_px": [
+    7290,
+    5146,
+    7420,
+    5320
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I333",
+   "sheet": "01",
+   "kind": "other",
+   "text": "94–0052",
+   "bbox_px": [
+    7222,
+    5320,
+    7446,
+    5374
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I334",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FROM PIPB COLUMN OVERHEAD PUMPS",
+   "bbox_px": [
+    7588,
+    5390,
+    8070,
+    5502
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I335",
+   "sheet": "01",
+   "kind": "other",
+   "text": "FOR START–UP (NORMALLY NO FLOW)",
+   "bbox_px": [
+    6084,
+    5396,
+    6610,
+    5510
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I336",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "1”–CUL–21–018017–B1A1–PP",
+   "bbox_px": [
+    6750,
+    5470,
+    7458,
+    5530
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I337",
+   "sheet": "01",
+   "kind": "other",
+   "text": "21–0018A",
+   "bbox_px": [
+    7596,
+    5506,
+    7996,
+    5578
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I338",
+   "sheet": "01",
+   "kind": "other",
+   "text": "HOT BENZENE WASH\nHEAVIES PURGE LINE",
+   "bbox_px": [
+    4848,
+    5578,
+    5340,
+    5684
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I339",
+   "sheet": "01",
+   "kind": "other",
+   "text": "TO PIPB COLUMN BOTTOMS COOLER",
+   "bbox_px": [
+    7592,
+    5582,
+    8006,
+    5694
+   ],
+   "status": "HOLD",
+   "hold_reason": "Text is close to the bottom edge."
+  },
+  {
+   "id": "s01-I340",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "1”-PL-21-010010-B1A1-PP",
+   "bbox_px": [
+    6752,
+    5660,
+    7426,
+    5718
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I341",
+   "sheet": "01",
+   "kind": "other",
+   "text": "21-0018",
+   "bbox_px": [
+    7596,
+    5688,
+    7996,
+    5758
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I342",
+   "sheet": "01",
+   "kind": "other",
+   "text": "41-0003",
+   "bbox_px": [
+    1878,
+    5774,
+    1944,
+    6168
+   ],
+   "status": "HOLD",
+   "hold_reason": "Connector touches bottom tile edge."
+  },
+  {
+   "id": "s01-I343",
+   "sheet": "01",
+   "kind": "other",
+   "text": "94-0051",
+   "bbox_px": [
+    2662,
+    5774,
+    2728,
+    6168
+   ],
+   "status": "HOLD",
+   "hold_reason": "Connector touches bottom tile edge."
+  },
+  {
+   "id": "s01-I344",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    2720,
+    5822,
+    2730,
+    6168
+   ],
+   "status": "HOLD",
+   "hold_reason": "Only a narrow fragment is visible at the left edge."
+  },
+  {
+   "id": "s01-I345",
+   "sheet": "01",
+   "kind": "other",
+   "text": "OFF-SPEC CUMENE\nFROM STORAGE\n(3.5 KG/CM²G MIN)",
+   "bbox_px": [
+    1382,
+    5826,
+    1840,
+    6000
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I346",
+   "sheet": "01",
+   "kind": "other",
+   "text": "LIQUID HYDROCARBON\nFROM Q-MAX\nAROMATICS SUMP",
+   "bbox_px": [
+    2128,
+    5826,
+    2636,
+    5994
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I347",
+   "sheet": "01",
+   "kind": "other",
+   "text": "TO CUMENE COLUMN",
+   "bbox_px": [
+    7592,
+    5904,
+    8076,
+    5958
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I348",
+   "sheet": "01",
+   "kind": "line_label",
+   "text": "8”-PT-21-010006-B1A1-H",
+   "bbox_px": [
+    6744,
+    5916,
+    7410,
+    5978
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I349",
+   "sheet": "01",
+   "kind": "other",
+   "text": "21-0015",
+   "bbox_px": [
+    7596,
+    5956,
+    7996,
+    6028
+   ],
+   "status": "OK",
+   "hold_reason": ""
+  },
+  {
+   "id": "s01-I350",
+   "sheet": "01",
+   "kind": "other",
+   "text": "",
+   "bbox_px": [
+    7560,
+    6090,
+    8056,
+    6168
+   ],
+   "status": "HOLD",
+   "hold_reason": "Handwritten marks are clipped by bottom edge and unreadable.; Marks are clipped by the bottom edge and unreadable."
+  }
+ ],
+ "isolated_nodes": [
+  "s01-I025",
+  "s01-I032",
+  "s01-I041",
+  "s01-I042",
+  "s01-I045",
+  "s01-I060",
+  "s01-I067",
+  "s01-I073",
+  "s01-I074",
+  "s01-I077",
+  "s01-I084",
+  "s01-I098",
+  "s01-I103",
+  "s01-I104",
+  "s01-I108",
+  "s01-I111",
+  "s01-I112",
+  "s01-I113",
+  "s01-I115",
+  "s01-I124",
+  "s01-I130",
+  "s01-I135",
+  "s01-I138",
+  "s01-I139",
+  "s01-I140",
+  "s01-I143",
+  "s01-I144",
+  "s01-I145",
+  "s01-I149",
+  "s01-I152",
+  "s01-I153",
+  "s01-I156",
+  "s01-I158",
+  "s01-I161",
+  "s01-I168",
+  "s01-I169",
+  "s01-I173",
+  "s01-I182",
+  "s01-I189",
+  "s01-I193",
+  "s01-I204",
+  "s01-I211",
+  "s01-I213",
+  "s01-I221",
+  "s01-I222",
+  "s01-I224",
+  "s01-I237",
+  "s01-I238",
+  "s01-I239",
+  "s01-I240",
+  "s01-I246",
+  "s01-I247",
+  "s01-I249",
+  "s01-I252",
+  "s01-I253",
+  "s01-I256",
+  "s01-I257",
+  "s01-I261",
+  "s01-I269",
+  "s01-I274",
+  "s01-I278",
+  "s01-I284",
+  "s01-I286",
+  "s01-I294",
+  "s01-I298",
+  "s01-I300",
+  "s01-I301",
+  "s01-I317",
+  "s01-I318",
+  "s01-I319",
+  "s01-I325"
+ ],
+ "signal_annotations": [],
+ "conventions": {
+  "dpi": 600,
+  "uncropped": true
+ }
+}

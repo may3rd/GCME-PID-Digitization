@@ -1,0 +1,98 @@
+[
+  {
+    "id": "HOLD-PIPE-P03",
+    "category": "pipe_identity",
+    "reason": "Unlabeled pipe run.",
+    "affected_id": "P03"
+  },
+  {
+    "id": "HOLD-PIPE-P06",
+    "category": "pipe_identity",
+    "reason": "Unlabeled pipe run.",
+    "affected_id": "P06"
+  },
+  {
+    "id": "HOLD-PIPE-P12",
+    "category": "pipe_identity",
+    "reason": "Unlabeled pipe run.",
+    "affected_id": "P12"
+  },
+  {
+    "id": "HOLD-PIPE-P13",
+    "category": "pipe_identity",
+    "reason": "Unlabeled pipe run.",
+    "affected_id": "P13"
+  },
+  {
+    "id": "HOLD-PIPE-P14",
+    "category": "pipe_identity",
+    "reason": "Unlabeled pipe run.",
+    "affected_id": "P14"
+  },
+  {
+    "id": "HOLD-FLOW-P22",
+    "category": "pipe_flow",
+    "reason": "No explicit flow direction shown; connection is marked blankoff when not in use.",
+    "affected_id": "P22"
+  },
+  {
+    "id": "HOLD-PIPE-P23",
+    "category": "pipe_identity",
+    "reason": "Unlabeled pipe run.",
+    "affected_id": "P23"
+  },
+  {
+    "id": "HOLD-FLOW-P23",
+    "category": "pipe_flow",
+    "reason": "Valved small-bore branch from the S12 connection; no flow direction shown.",
+    "affected_id": "P23"
+  },
+  {
+    "id": "HOLD-PIPE-P24",
+    "category": "pipe_identity",
+    "reason": "Unlabeled pipe run.",
+    "affected_id": "P24"
+  },
+  {
+    "id": "HOLD-FLOW-P24",
+    "category": "pipe_flow",
+    "reason": "Valved small-bore branch from the 051003 line; no flow direction shown.",
+    "affected_id": "P24"
+  },
+  {
+    "id": "HOLD-PIPE-P25",
+    "category": "pipe_identity",
+    "reason": "Unlabeled pipe run.",
+    "affected_id": "P25"
+  },
+  {
+    "id": "HOLD-FLOW-P25",
+    "category": "pipe_flow",
+    "reason": "Valved small-bore branch from the 010008 line; no flow direction shown.",
+    "affected_id": "P25"
+  },
+  {
+    "id": "HOLD-PIPE-P26",
+    "category": "pipe_identity",
+    "reason": "Unlabeled pipe run.",
+    "affected_id": "P26"
+  },
+  {
+    "id": "HOLD-FLOW-P26",
+    "category": "pipe_flow",
+    "reason": "Valved small-bore branch from the purge line; no flow direction shown.",
+    "affected_id": "P26"
+  },
+  {
+    "id": "HOLD-PIPE-P27",
+    "category": "pipe_identity",
+    "reason": "Unlabeled pipe run.",
+    "affected_id": "P27"
+  },
+  {
+    "id": "HOLD-FLOW-P27",
+    "category": "pipe_flow",
+    "reason": "Valved branch terminating at a blankoff; no flow direction shown.",
+    "affected_id": "P27"
+  }
+]

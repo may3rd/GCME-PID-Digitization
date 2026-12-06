@@ -1,0 +1,101 @@
+/* Design tokens. Components use only these values (spacing scale, type scale, colours, radius, motion). */
+:root {
+  /* spacing: 4 px base */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+
+  /* type */
+  --font: "Segoe UI Variable Text", "Segoe UI", "Leelawadee UI", "Noto Sans Thai", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "Leelawadee UI", "Noto Sans Thai", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+  --fs-1: 12px; --fs-2: 13px; --fs-3: 14px; --fs-4: 16px; --fs-5: 20px; --fs-6: 24px; --fs-7: 32px;
+  --fw-r: 400; --fw-m: 500; --fw-b: 600;
+  --lh: 1.5; --lh-tight: 1.25;
+
+  /* shape */
+  --r-1: 4px; --r-2: 8px; --r-3: 12px; --r-full: 999px;
+
+  /* motion */
+  --dur-1: 120ms; --dur-2: 200ms; --dur-3: 320ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+
+  /* layout */
+  --bar-h: 52px; --rail-w: 320px; --insp-w: 380px; --status-h: 28px;
+
+  /* light theme */
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f2f4f7;
+  --surface-3: #e9ecf1;
+  --border: #e2e5ea;
+  --border-strong: #c9ced6;
+  --text: #151922;
+  --text-2: #4f5867;
+  --text-3: #7c8594;
+  --accent: #2f5bea;
+  --accent-hover: #2449c7;
+  --accent-soft: #e9efff;
+  --on-accent: #ffffff;
+  --danger: #c4372d;
+  --danger-soft: #fdecea;
+  --focus: #2f5bea;
+  --overlay: rgb(15 18 25 / .42);
+  --paper: #ffffff;
+
+  /* review status colours (WCAG AA on surface and on their soft background) */
+  --st-open: #a3218f;    --st-open-soft: #fbe9f7;
+  --st-defer: #a8510a;   --st-defer-soft: #fdf0e1;
+  --st-done: #1d7a3e;    --st-done-soft: #e5f4ea;
+  --st-reject: #4a5566;  --st-reject-soft: #eceff3;
+  --st-corr: #0d6e86;    --st-corr-soft: #e1f2f6;
+  --st-pkg: #0f8a7e;
+  --st-sel: #0ea5e9;
+  --st-none: #3b6ff0;
+
+  --sh-1: 0 1px 2px rgb(16 24 40 / .06), 0 1px 3px rgb(16 24 40 / .08);
+  --sh-2: 0 4px 12px rgb(16 24 40 / .10), 0 2px 4px rgb(16 24 40 / .06);
+  --sh-3: 0 20px 48px rgb(16 24 40 / .22), 0 6px 16px rgb(16 24 40 / .10);
+  color-scheme: light;
+}
+
+/* dark theme: applied when data-theme=dark, or system dark with no manual choice (block below) */
+:root[data-theme="dark"] {
+  --bg: #0e1015; --surface: #161920; --surface-2: #1d2129; --surface-3: #262b35;
+  --border: #2a2f3a; --border-strong: #3a414f;
+  --text: #e8ebf1; --text-2: #a9b1be; --text-3: #7d8696;
+  --accent: #7e9cff; --accent-hover: #9bb2ff; --accent-soft: #1d2747; --on-accent: #0b1020;
+  --danger: #ff7b6e; --danger-soft: #3a1d1b; --focus: #9bb2ff; --overlay: rgb(0 0 0 / .6); --paper: #f4f4f2;
+  --st-open: #ec7fdc; --st-open-soft: #3a1734;
+  --st-defer: #f0a35a; --st-defer-soft: #3b2614;
+  --st-done: #5fd38a; --st-done-soft: #163323;
+  --st-reject: #a6b0bf; --st-reject-soft: #262b33;
+  --st-corr: #5cc8e0; --st-corr-soft: #112f37;
+  --st-pkg: #3fd3c2; --st-none: #7e9cff;
+  --sh-1: 0 1px 2px rgb(0 0 0 / .4); --sh-2: 0 6px 16px rgb(0 0 0 / .45); --sh-3: 0 24px 56px rgb(0 0 0 / .6);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg: #0e1015; --surface: #161920; --surface-2: #1d2129; --surface-3: #262b35;
+    --border: #2a2f3a; --border-strong: #3a414f;
+    --text: #e8ebf1; --text-2: #a9b1be; --text-3: #7d8696;
+    --accent: #7e9cff; --accent-hover: #9bb2ff; --accent-soft: #1d2747; --on-accent: #0b1020;
+    --danger: #ff7b6e; --danger-soft: #3a1d1b; --focus: #9bb2ff; --overlay: rgb(0 0 0 / .6); --paper: #f4f4f2;
+    --st-open: #ec7fdc; --st-open-soft: #3a1734;
+    --st-defer: #f0a35a; --st-defer-soft: #3b2614;
+    --st-done: #5fd38a; --st-done-soft: #163323;
+    --st-reject: #a6b0bf; --st-reject-soft: #262b33;
+    --st-corr: #5cc8e0; --st-corr-soft: #112f37;
+    --st-pkg: #3fd3c2; --st-none: #7e9cff;
+    --sh-1: 0 1px 2px rgb(0 0 0 / .4); --sh-2: 0 6px 16px rgb(0 0 0 / .45); --sh-3: 0 24px 56px rgb(0 0 0 / .6);
+    color-scheme: dark;
+  }
+}
+
+/* Thai: taller lines for stacked vowels and tone marks */
+:root:lang(th) { --lh: 1.7; --lh-tight: 1.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
+}
+:root[data-motion="off"] { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
