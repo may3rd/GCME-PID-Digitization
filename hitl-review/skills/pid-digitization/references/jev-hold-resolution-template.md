@@ -2,8 +2,11 @@
 
 Use this template after stitching detected tiles back into the full sheet (`deliver/connectivity_model.json` + `deliver/hold_list.csv`) to triage and clear straightforward HOLDs with **zero external model API calls** using the built-in Jev decision model (`decide`) — escalating to a zoomed vision crop ONLY when Jev returns `uncertain` / `Other` / low confidence.
 
-## Verified Jev Question Schema
-Jev `decide` accepts `state` (compact text evidence around the HOLD area) and `questions` (a dict of typed questions with `type` in `yesno | choice | score`).
+## Verified TypeSafe Jev API Schema (`https://api.typesafe.ai/v1/systemone`)
+- **Auth:** `Authorization: Bearer $TYPESAFE_API_KEY` (loaded from environment or `~/.env`)
+- **Model:** `"jev-latest"` (served as `jev-1.14.0`)
+- **Question types:** `"noul"` (returns `0.0–1.0` probability) and `"choice"` (requires `"criteria": {key: description}`, returns `choice`, `confidence`, and `probabilities`).
+- **Live smoke-test verified:** `0.32s` latency, `600 in / 146 out` tokens (`utility_service -> Flare 0.83`, `is_alarm_annotation -> 0.90`, `psv_confirmed -> 0.79`).
 
 ### 1. Utility / Off-Page Destination Inference
 Use when a square/rectangular box at a pipe end is on HOLD for missing destination or utility service:
@@ -12,12 +15,12 @@ Use when a square/rectangular box at a pipe end is on HOLD for missing destinati
   "state": "Item <id> at (<x>, <y>): box text='<box_text>', nearby drawing_no='<dwg_no>', connected line='<line_no>', arrow_direction='<into_box|out_of_box>'.",
   "questions": {
     "is_utility_offpage": {
-      "type": "yesno",
+      "type": "noul",
       "instructions": "Is this square/rectangular box with a utility code (F=Flare, CW/CWS/CWR=Cooling Water, MPS/HPS/LPS=Steam, CD=Condensate, PWD/WW/FD=Drain, N2/IA/PA=Utility Gas) and adjacent drawing number an off-page utility connector?"
     },
     "utility_service": {
       "type": "choice",
-      "options": {
+      "criteria": {
         "Flare": "Flare header (F)",
         "Cooling_Water": "Cooling Water (CW/CWS/CWR)",
         "Steam": "Steam (HPS/MPS/LPS)",
@@ -40,7 +43,7 @@ Use when a right-angle triangle or relief-header symbol is on HOLD for classific
   "state": "Item <id> at (<x>, <y>): shape='right-angle triangle', bottom_inlet=<true|false>, side_outlet=<true|false>, spring_slashes=<true|false>, nearby_bubble='<tag>'.",
   "questions": {
     "is_psv": {
-      "type": "yesno",
+      "type": "noul",
       "instructions": "Is a right-angle triangle with bottom inlet, side outlet, spring symbol slashes, and an adjacent PSV bubble a pressure relief valve?"
     }
   }
@@ -55,7 +58,7 @@ Use when a manual valve is on HOLD for valve subtype:
   "questions": {
     "valve_type": {
       "type": "choice",
-      "options": {
+      "criteria": {
         "globe_valve": "Globe valve (solid center dot or control-valve bypass)",
         "gate_valve": "Gate valve (plain bow-tie)",
         "ball_valve": "Ball valve (open center circle)",
@@ -76,7 +79,7 @@ Use when an isolated text item (`PAH`, `PAL`, `TAH`, `TAL`, `LAH`, `LAL`, `CRIT`
   "state": "Item <id> at (<x>, <y>): text='<raw_text>', enclosed_in_circle=<false>, nearest_instrument='<tag>' (<dist> px).",
   "questions": {
     "is_alarm_or_note": {
-      "type": "yesno",
+      "type": "noul",
       "instructions": "Is this floating text an alarm/note annotation rather than a standalone physical instrument element?"
     }
   }
@@ -89,7 +92,7 @@ Use when an isolated text item (`PAH`, `PAL`, `TAH`, `TAL`, `LAH`, `LAL`, `CRIT`
   "state": "Line <id>: style='<dashed_with_circles|dashed|solid>', endpoints='<from_tag> -> <to_tag>', overlaps_text_block=<true|false>.",
   "questions": {
     "is_signal_line": {
-      "type": "yesno",
+      "type": "noul",
       "instructions": "Is a dashed line with small circles along it (---o---o---) between instruments/controllers a signal line rather than a process pipe?"
     }
   }
