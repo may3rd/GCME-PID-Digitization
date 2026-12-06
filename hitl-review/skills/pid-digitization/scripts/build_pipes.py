@@ -35,14 +35,14 @@ S['instrument_list'] = [dict(base(n), function_letters=n['attributes'].get('func
 S['valve_list'] = [dict(base(n), size_as_drawn=sz(n['attributes']), fail_action=n['attributes'].get('fail_action', ''), set_pressure=n['attributes'].get('set_pressure', ''),
     marks=n['attributes'].get('marks', n['attributes'].get('lock', '')), line_id=lines_of(n['id']), line_no=lnos_of(n['id']), attributes=J(n['attributes'])) for n in m['nodes'] if n['kind'] == 'valve']
 S['special_items_list'] = [dict(base(n), category=n['kind'], size_as_drawn=sz(n['attributes']), line_id=lines_of(n['id']), line_no=lnos_of(n['id']), attributes=J(n['attributes']))
-    for n in m['nodes'] if n['kind'] in ('special', 'reducer', 'spec_break', 'offpage')]
+    for n in m['nodes'] if n['kind'] in ('special', 'reducer', 'spec_break')]
 S['line_list'] = [dict(line_id=L['line_id'], sheet=SHEET, line_no=L['line_no'] or '', line_no_status=L['line_no_status'], line_no_basis=L.get('line_no_basis', ''),
     size=L.get('size', ''), stretch_sizes=' | '.join(f"{z['size'] or 'HOLD'}" for z in L['edge_sizes']), fluid=L.get('fluid', ''), spec=L.get('spec', ''),
     insulation=L.get('insulation', ''), thickness_class=L.get('thickness_class', ''), service=L.get('service', ''), **{'from': lbl(L['from'])}, to=lbl(L['to']),
     inline_items_in_order=' > '.join(lbl(x) for x in L['run']), flow=L.get('flow', ''), flow_status=L.get('flow_status', ''), direction_basis=L.get('direction_basis', ''),
     status=L.get('status', ''), hold_reason=L.get('hold_reason', '')) for L in m['lines']]
 S['hold_list'] = list(csv.DictReader(open('model/holds.csv')))
-S['offpage_list'] = [dict(o, text=N.get(o['item_id'], {}).get('attributes', {}).get('text', '')) for o in m['off_page_connectors']]
+S['offpage_list'] = [dict(o, tag=N.get(o['item_id'], {}).get('tag', '') or o.get('destination', ''), line_id=lines_of(o['item_id']) or o.get('line_id', ''), text=N.get(o['item_id'], {}).get('attributes', {}).get('text', '')) for o in m['off_page_connectors']]
 wb = openpyxl.Workbook(); wb.remove(wb.active)
 for name, rows in S.items():
     cols = list(dict.fromkeys(k for r in rows for k in r))

@@ -257,7 +257,7 @@ def _build(job, name, src):
     runs = {}
     for l in model.get("lines", []):
         lid = l["line_id"]
-        run = l.get("run") or list(dict.fromkeys(x for e in edges if e.get("line_id") == lid for x in (end(e, "source", "from"), end(e, "target", "to")) if x))
+        run = list(dict.fromkeys((l.get("nodes") or []) + (l.get("run") or []) + [x for e in edges if e.get("line_id") == lid for x in (end(e, "source", "from"), end(e, "target", "to")) if x]))
         # unlabelled equipment ports are "EQ-id:side@y" -> the equipment; "OPEN@x,y" ends are not objects
         runs[lid] = [n.split(":")[0] if n.split(":")[0] in nsheet else n for n in run if not n.startswith("OPEN@")]
         pts = pairs(l.get("path_native_px") or l.get("path_px") or "")

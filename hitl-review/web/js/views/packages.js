@@ -173,7 +173,8 @@ function drawInsp() {
     const line = !grouped && M.listOf[id] === 'line';
     const act = grouped ? 'goLineNo' : line && r.line_id ? 'goLine' : 'go';
     const arg = grouped ? r.line_no : line ? (r.line_id || id) : id;
-    return `<button class="chip click" data-act="${act}" data-arg="${esc(arg)}" title="${esc(r.type || '')}">${esc(r.tag || r.line_no || id)}${r.status === 'HOLD' ? ' ⚠' : ''}</button>`;
+    const label = (line || grouped) ? (r.line_no || r.tag || id) : (r.tag || id);
+    return `<button class="chip click" data-act="${act}" data-arg="${esc(arg)}" title="${esc(r.type || '')}">${esc(label)}${r.status === 'HOLD' ? ' ⚠' : ''}</button>`;
   }).join(' ');
   put(box, `<div class="stack"><span class="eyebrow">${esc(t('pk.title'))}</span><h3 class="row"><span class="dot" style="width:12px;height:12px;background:${esc(p.color)}"></span>${esc(p.name)}</h3>
       <div class="row small muted">${avatar(p.owner || p.by || '?', 'sm')}${esc(p.owner || '—')} · <span class="${seen[p.id] && seen[p.id] !== (p.status || 'draft') ? 'pop-in' : ''}">${esc(t('pk.st.' + (p.status || 'draft')))}</span> · ${esc(t('pk.sections', {n: p.lines.length}))}</div></div>

@@ -110,6 +110,7 @@ export function model(D, S) {
       for (const l of L) for (const n of D.runs[l] || []) N.add(n);
       for (const id in rowOf) if (listOf[id] !== 'line' && L.has(rowOf[id].line_id)) N.add(id);
       for (const [a, b] of D.bubbles) { if (N.has(b)) N.add(a); else if (N.has(a)) N.add(b); }  // tag bubble <-> valve body
+      for (const s of D.lists.signal?.rows || []) { if (N.has(s.source)) N.add(s.target); else if (N.has(s.target)) N.add(s.source); }
       for (const n of [...N]) if (D.nz[n]) N.add(D.nz[n]);                                        // nozzle -> its equipment
       return {L, N};
     },
