@@ -117,7 +117,7 @@ function limitMarks(p) {
 function paint() {
   const p = pk(), {L, N} = p ? M.pkgNodes(p) : {L: new Set(), N: new Set()}, other = new Set(app.S.packages.filter(x => x.id !== cur).flatMap(x => x.lines || []));
   V.ov.style.setProperty('--pk', p?.color || COLORS[0]);
-  V.paint(s => L.has(s.id) || N.has(s.id) ? 'pk' : other.has(s.id) ? 'pk-other' : '');
+  V.paint(s => L.has(s.id) || (N.has(s.id) && M.listOf[s.id] !== 'equipment') ? 'pk' : other.has(s.id) ? 'pk-other' : '');
   V.setPins([], () => 'ok');
   V.setMarks(p ? limitMarks(p) : []);
   V.setMarkups(app.S.markups);

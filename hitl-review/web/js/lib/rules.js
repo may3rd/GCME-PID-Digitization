@@ -110,14 +110,18 @@ export function model(D, S) {
       for (const l of L) for (const n of D.runs[l] || []) N.add(n);
       for (const id in rowOf) if (listOf[id] !== 'line' && L.has(rowOf[id].line_id)) N.add(id);
       for (const [a, b] of D.bubbles) { if (N.has(b)) N.add(a); else if (N.has(a)) N.add(b); }  // tag bubble <-> valve body
-      for (const s of D.lists.signal?.rows || []) { if (N.has(s.source)) N.add(s.target); else if (N.has(s.target)) N.add(s.source); }
+      for (const s of D.lists.signal?.rows || []) {
+        if (N.has(s.source) && listOf[s.source] !== 'equipment' && listOf[s.target] !== 'equipment') N.add(s.target);
+        else if (N.has(s.target) && listOf[s.target] !== 'equipment' && listOf[s.source] !== 'equipment') N.add(s.source);
+      }
       for (const n of [...N]) if (D.nz[n]) N.add(D.nz[n]);                                        // nozzle -> its equipment
       return {L, N};
     },
     pkgLimits(p) {
       const {L, N} = M.pkgNodes(p), out = [];
       for (const n of N) {
-        const adj = (linesAt[n] || []).filter(l => !L.has(l)), r = rowOf[n] || {}, base = {at: n, tag: r.tag || '', type: r.type || 'junction'};
+        const isEq = listOf[n] === 'equipment';
+        const adj = isEq ? [] : (linesAt[n] || []).filter(l => !L.has(l)), r = rowOf[n] || {}, base = {at: n, tag: r.tag || '', type: r.type || 'junction'};
         if (adj.length) out.push({...base, limit: 'adjoining line (not in package)', detail: adj.map(l => `${l} ${M.eff(l, 'line_no') || ''}`).join(', ')});
         if (listOf[n] === 'offpage' || /off-?page/i.test(r.type || '')) out.push({...base, limit: 'off-page connector', detail: `${r.connector_number || ''} ${r.text || ''}`.trim()});
         if (D.nz[n]) out.push({...base, limit: 'equipment nozzle', detail: rowOf[D.nz[n]]?.tag || D.nz[n]});
