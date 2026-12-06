@@ -6,6 +6,7 @@ the network. It is limited to scripts stored in the job, a time limit and a full
 import base64, os, shutil, subprocess, sys
 
 MAX_TEXT = 60_000      # characters returned by read_text / run_python
+KEY_ENV = {"openrouter": "OPENROUTER_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
 MAX_IMAGE = 1568       # px on the long side sent to the model
 
 
@@ -33,9 +34,11 @@ SPECS = [
 
 
 class Toolbox:
-    def __init__(self, job, skill, on_phase=None):
+    def __init__(self, job, skill, on_phase=None, cfg=None):
         self.job, self.skill = os.path.realpath(job), os.path.realpath(skill)
         self.on_phase = on_phase or (lambda n: None)
+        key, name = (cfg or {}).get("key"), KEY_ENV.get((cfg or {}).get("provider"))
+        self.env = {**os.environ, **({name: key} if key and name else {})}   # the skill's scripts call the provider themselves
 
     def specs(self):
         return SPECS
@@ -118,7 +121,7 @@ class Toolbox:
             raise ToolError("run_python needs a .py file (job folder, or skill:/)")
         try:
             r = subprocess.run([sys.executable, "-X", "utf8", p, *[str(x) for x in args or []]], cwd=self.job, capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", timeout=max(1, min(int(timeout_s), 1800)), stdin=subprocess.DEVNULL)
+                               encoding="utf-8", errors="replace", timeout=max(1, min(int(timeout_s), 1800)), stdin=subprocess.DEVNULL, env=self.env)
         except subprocess.TimeoutExpired:
             raise ToolError(f"timed out after {timeout_s} s")
         out = (r.stdout + ("\n[stderr]\n" + r.stderr if r.stderr.strip() else "")).strip()

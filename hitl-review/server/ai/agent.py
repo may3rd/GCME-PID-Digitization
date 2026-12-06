@@ -44,7 +44,7 @@ def _text(content):
 
 def run_agent(ctx, task):
     """Run the digitization agent to its final text answer."""
-    tb = Toolbox(ctx.job, ctx.skill, on_phase=ctx.on_phase)
+    tb = Toolbox(ctx.job, ctx.skill, on_phase=ctx.on_phase, cfg=ctx.cfg)
     system, tools = prompts.system(ctx.skill), tb.specs()
     msgs = [{"role": "user", "content": [{"type": "text", "text": task}]}]
     ctx.log("start", agent="digitization", text=task)
