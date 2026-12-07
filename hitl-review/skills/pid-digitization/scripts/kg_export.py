@@ -115,12 +115,14 @@ def _coord_size(model: dict, job: Optional[pathlib.Path] = None) -> tuple[int, i
 
 
 def _direction(edge: dict) -> str:
-    """shown | inferred | hold -- never upgrade a HOLD to a drawn direction."""
+    """shown | inferred | bidirectional | hold -- never upgrade a HOLD to a drawn direction."""
     d = (edge.get("direction") or edge.get("flow") or "").strip()
     basis = (edge.get("direction_basis") or edge.get("flow_basis") or "").strip()
     status = (edge.get("flow_status") or "").upper()
     if status == "HOLD" or (not d and not basis):
         return "hold"
+    if d == "bidirectional":
+        return "bidirectional"
     if status == "INFERRED" or d.upper().startswith("INFERRED") or basis.upper().startswith("INFERRED"):
         return "inferred"
     if basis:
@@ -319,8 +321,9 @@ def convert(model: dict, page: int, job: Optional[pathlib.Path] = None,
                             "confidence": 0.85})
 
     sheet = {
-        "drawing_number": str(model.get("drawing") or model.get("drawing_no") or model.get("job") or ""),
-        "revision": str(model.get("revision") or ""),
+        # merge_pipes.py stores the title block as a dict under "drawing"
+        "drawing_number": str((model.get("drawing") or {}).get("drawing_no", "") if isinstance(model.get("drawing"), dict) else (model.get("drawing") or "")) or str(model.get("drawing_no") or model.get("job") or ""),
+        "revision": str(model.get("revision") or ((model.get("drawing") or {}).get("revision", "") if isinstance(model.get("drawing"), dict) else "")),
         "drawing_type": "pid",
     }
     sheet = {k: v for k, v in sheet.items() if v}
@@ -390,7 +393,7 @@ def _signal_type(text: str) -> str:
 def _weakest(edges: list[dict]) -> str:
     """A line is only as directed as its weakest edge: one HOLD edge holds the line."""
     got = {_direction(e) for e in edges}
-    return "hold" if "hold" in got else ("inferred" if "inferred" in got else "shown")
+    return next((d for d in ("hold", "inferred", "bidirectional") if d in got), "shown")
 
 
 def _line(lid: str, lno: str, seq: list[str], section: dict[str, str],

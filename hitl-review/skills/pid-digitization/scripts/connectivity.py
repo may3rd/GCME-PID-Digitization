@@ -113,7 +113,7 @@ for e in m['edges']:
                           pclass=l.get('spec', ''), ins=l.get('insulation', ''), seg=f"{e['line_id']} ({l.get('kind', '')})",
                           hold=l.get('status') == 'HOLD' or e['status'] == 'HOLD',
                           seg_notes=[x for x in (l.get('hold_reason') and f"[HOLD] {l['hold_reason']}", l.get('notes') and f"[AS-READ] {l['notes']}") if x],
-                          flow=e.get('flow_status') in ('OK', 'DRAWN', 'ARROW_CONFIRMED'), flow_basis=l.get('flow_basis', '') or e.get('direction_basis', ''), note=e.get('hold_reason', '')))
+                          flow=e.get('flow_status') in ('OK', 'DRAWN', 'ARROW_CONFIRMED') and e.get('flow') != 'bidirectional', flow_basis=l.get('flow_basis', '') or e.get('direction_basis', ''), note=e.get('hold_reason', '')))
     else:
         st = e.get('signal_type', '')
         edges.append(dict(s=s, t=t, kind='sense' if 'capillary' in st or 'impulse' in st else 'signal', line=e['id'],

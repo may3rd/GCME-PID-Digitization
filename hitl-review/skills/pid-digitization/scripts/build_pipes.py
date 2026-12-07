@@ -54,7 +54,7 @@ S['valve_list'] = [dict(base(n), size_as_drawn=sz(n['attributes']), fail_action=
 S['special_items_list'] = [dict(base(n), category=n['kind'], size_as_drawn=sz(n['attributes']), line_id=lines_of(n['id']), line_no=lnos_of(n['id']), attributes=J(n['attributes']))
     for n in m['nodes'] if n['kind'] in ('special', 'reducer', 'spec_break')]
 S['line_list'] = [dict(line_id=L['line_id'], sheet=SHEET, line_no=L['line_no'] or '', line_no_status=L['line_no_status'], line_no_basis=L.get('line_no_basis', ''),
-    size=L.get('size', ''), stretch_sizes=' | '.join(f"{z['size'] or 'HOLD'}" for z in L['edge_sizes']), fluid=L.get('fluid', ''), spec=L.get('spec', ''),
+    size=L.get('size', ''), stretch_sizes=' | '.join(z['size'] or ('N/A' if z['status'] == 'N/A' else 'HOLD') for z in L['edge_sizes']), fluid=L.get('fluid', ''), spec=L.get('spec', ''),
     insulation=L.get('insulation', ''), thickness_class=L.get('thickness_class', ''), service=L.get('service', ''), **{'from': lbl(L['from'])}, to=lbl(L['to']),
     inline_items_in_order=' > '.join(lbl(x) for x in L['run']), flow=L.get('flow', ''), flow_status=L.get('flow_status', ''), direction_basis=L.get('direction_basis', ''),
     status=L.get('status', ''), hold_reason=L.get('hold_reason', '')) for L in m['lines']]
@@ -99,8 +99,12 @@ for n in m['nodes']:
 with open(f'deliver/{JOB}_connectivity_model.json', 'w', encoding='utf-8') as fh:
     json.dump(cm_out, fh, indent=2, ensure_ascii=False)
 shutil.copy('model/edges.csv', f'deliver/{JOB}_connectivity_edges.csv')
-shutil.copy(f'dexpi/{JOB}.xml', f'deliver/{JOB}.xml')
-for f in ('dexpi_graph.html', 'dexpi_roundtrip.md'): shutil.copy(f'dexpi/graph/{f}', f'deliver/{f}')
+import os
+if os.path.isfile(f'dexpi/{JOB}.xml'):  # DEXPI is gated; absent when its export is HOLD
+    shutil.copy(f'dexpi/{JOB}.xml', f'deliver/{JOB}.xml')
+    for f in ('dexpi_graph.html', 'dexpi_roundtrip.md'): shutil.copy(f'dexpi/graph/{f}', f'deliver/{f}')
+else:
+    print(f'DEXPI not exported (dexpi/{JOB}.xml absent): deliver/ carries no DEXPI files')
 # overlays
 try: font = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf', 30)
 except Exception: font = ImageFont.load_default()
@@ -136,7 +140,11 @@ overlay(f'deliver/overlay_s{SHEET}', False); overlay(f'deliver/lineno_overlay_s{
 # guard: no normalized fraction outside the raw attributes JSON column (values must be as drawn)
 import re
 FR = re.compile(r'(?<![\d/])(\d-)?\d/\d+"')
+# a slash fraction is legitimate where the sheet itself prints it that way: whitelist fractions read verbatim in line-number labels
+# ponytail: sheet-wide whitelist; once a label prints 3/4" a normalized 3/4" elsewhere on the same sheet also passes. Per-field provenance if that matters.
+PRINTED = {f.group(0) for i in json.load(open('symbols/items.json')) if i.get('category') == 'line_label' for f in FR.finditer(i.get('tag') or '')}
 hits = [(k, r.get('id', r.get('line_id', r.get('ref'))), c, v) for k, rows in S.items() for r in rows for c, v in r.items()
-        if c not in ('attributes', 'reason', 'hold_reason', 'line_no_basis', 'direction_basis', 'basis') and FR.search(str(v))]
+        if c not in ('attributes', 'reason', 'hold_reason', 'line_no_basis', 'direction_basis', 'basis')
+        and any(f.group(0) not in PRINTED for f in FR.finditer(str(v)))]
 if hits: sys.exit(f'normalized fractions in deliverables: {hits[:10]}')
 print({k: len(v) for k, v in S.items()})

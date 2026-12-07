@@ -304,8 +304,9 @@ def _build(job, name, src):
         if e.get("kind") != "signal":
             for x in (end(e, "source", "from"), end(e, "target", "to")):
                 line_of.setdefault(x, e.get("line_no") or "")
-    links = []
-    for i, a in enumerate(opc):
+    # packed multi-sheet jobs carry evidence-checked pairs in job.json (pack_hitl.py); the tag/line heuristic below is the fallback
+    links = [p for p in meta.get("offpage_links") or [] if all(x in centre for x in p)]
+    for i, a in enumerate(opc if not meta.get("offpage_links") else []):
         for b in opc[i + 1:]:
             sa, sb = str(a.get("sheet") or s0), str(b.get("sheet") or s0)
             ta, tb_ = str(a.get("tag") or ""), str(b.get("tag") or "")

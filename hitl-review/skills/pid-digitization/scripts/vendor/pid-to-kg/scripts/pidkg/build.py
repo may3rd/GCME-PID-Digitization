@@ -381,10 +381,10 @@ class GraphBuilder:
             self._line_paths[key] = path_ids
             for i, item in enumerate(path_ids):
                 fd = line.flow_direction
-                self._edge(segs[i], item, "FLOWS_TO", confidence=line.confidence, sheet=sheet_id,
-                           flow_direction=fd, line_number=line.line_number, drawing_type=view)
-                self._edge(item, segs[i + 1], "FLOWS_TO", confidence=line.confidence, sheet=sheet_id,
-                           flow_direction=fd, line_number=line.line_number, drawing_type=view)
+                for a, z in ((segs[i], item), (item, segs[i + 1])):
+                    for s_, t_ in ((a, z), (z, a)) if fd == "bidirectional" else ((a, z),):
+                        self._edge(s_, t_, "FLOWS_TO", confidence=line.confidence, sheet=sheet_id,
+                                   flow_direction=fd, line_number=line.line_number, drawing_type=view)
                 node = self.nodes[item]
                 if node.type == "Instrument":
                     node.attributes["inline"] = True
@@ -394,12 +394,12 @@ class GraphBuilder:
             src = self._resolve_endpoint(page, line.from_, sheet_id, f"line {line.id} 'from'")
             dst = self._resolve_endpoint(page, line.to, sheet_id, f"line {line.id} 'to'")
             fd = line.flow_direction
-            if src:
-                self._edge(src, segs[0], "FLOWS_TO", confidence=line.confidence, sheet=sheet_id,
-                           flow_direction=fd, line_number=line.line_number, drawing_type=view)
-            if dst:
-                self._edge(segs[-1], dst, "FLOWS_TO", confidence=line.confidence, sheet=sheet_id,
-                           flow_direction=fd, line_number=line.line_number, drawing_type=view)
+            for a, z in ((src, segs[0]), (segs[-1], dst)):
+                if not (a and z):
+                    continue
+                for s_, t_ in ((a, z), (z, a)) if fd == "bidirectional" else ((a, z),):
+                    self._edge(s_, t_, "FLOWS_TO", confidence=line.confidence, sheet=sheet_id,
+                               flow_direction=fd, line_number=line.line_number, drawing_type=view)
 
         for ins in ext.instruments:
             gid = self.resolve(page, ins.id)

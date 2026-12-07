@@ -68,7 +68,6 @@ export default {
       caption: [app.D.job.dwg || app.job, h ? `${h.id} ${M.name(h.ref)}` : selObj ? M.name(selObj) : ''].filter(Boolean).join('  ·  '), file: app.job}; };
     if (c.route.q.v) setTimeout(() => ctx === c && V.setViewParam(c.route.q.v), 700);   // shared link: that exact view wins over the fly-to
     else if (selHold || selObj) setTimeout(() => { if (ctx !== c) return; const h = selHold && M.holdBy(selHold); if (h?.xy && !focusObj) V.flyTo(h.xy[0] - 220, h.xy[1] - 220, h.xy[0] + 220, h.xy[1] + 220, {sheet: h.sheet}); else if (focusObj || selObj) V.focus(focusObj || selObj); }, 1600);
-    if (coach() && !selHold && !selObj) { const h = M.allHolds().find(x => M.hstate(x) === 'open'); if (h) setTimeout(() => ctx === c && !selHold && selectHold(h.id), 400); }  // first visit: land on a hold, not a dialog
     const fr = el(`<div class="fab-row" id="fab-row"><button class="fab-next" id="fab-next"></button><button class="fab-sprint" id="fab-sprint" aria-haspopup="menu"></button><button class="fab-zen" id="fab-zen" title="${esc(t('zen.on'))} (Z)" aria-label="${esc(t('zen.on'))}">${icon('fit')}<span>${esc(t('zen.short'))}</span><kbd>Z</kbd></button></div>`);
     $('#fab-next', fr).onclick = () => step(1);
     $('#fab-sprint', fr).onclick = e => sprintMenu(e.currentTarget);
@@ -96,8 +95,8 @@ export default {
     if (what === 'cursor') V.cursor(d);
     if (what === 'state') sprintTick();
   },
-  pick(x) {
-    if (!x) return;
+  pick(x, e) {
+    if (!x) { if (e && document.elementFromPoint(e.clientX, e.clientY)?.closest('.v-stage, .v-ov')) clearSel(); return; }   // empty drawing, not an overlay button: deselect
     if (x.markup) return selectMarkup(x.markup);
     if (x.hold) selectHold(x.hold, false); else if (x.id) selectObj(x.id, false);
   },
@@ -174,6 +173,7 @@ function buildRail() {
     const row = e.target.closest('[data-h],[data-o]'); if (!row) return;
     const id = row.dataset.h || row.dataset.o;
     if (e.target.matches('input[type=checkbox]') || e.ctrlKey || e.metaKey || e.shiftKey) { togglePick(id, e.shiftKey); if (!e.target.matches('input')) e.preventDefault(); return; }
+    if (id === (row.dataset.o ? selObj : selHold)) return clearSel();   // the selected row again: deselect
     row.dataset.o ? selectObj(id) : selectHold(id);
     if (matchMedia('(max-width: 1100px)').matches) { ctx.shell.ws.classList.add('no-rail'); ctx.drawStatus(); }   // compact: the drawer gets out of the way (not saved: desktop keeps its layout)
   });
@@ -381,6 +381,7 @@ function selectLineNo(no) {
   if (pts.length) V.flyTo(Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1])), {sheet});
   return true;
 }
+function clearSel() { if (!selHold && !selObj && !selMk) return; selHold = selObj = focusObj = selMk = null; after(true, true); }
 function selectMarkup(id) {
   const m = app.S.markups.find(k => k.id === id); if (!m) return;
   selMk = id; keepMk = true;   // selectHold / selectObj otherwise drop the markup selection

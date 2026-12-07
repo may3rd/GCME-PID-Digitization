@@ -54,11 +54,57 @@ CAT_COLORS = {
 }
 
 
+SIZE_TXT = re.compile(r'^\s*(\d+\s?\d/\d+|\d+/\d+|\d*[¼½¾]|\d+)"')
+
+
+def printed_size(item: dict) -> str:
+    """Printed nominal size of an inline item (valve callout), as drawn; '' when none is printed."""
+    a = item.get("attributes") or {}
+    for k in ("size_as_drawn", "body_size_as_drawn", "printed_text", "text"):
+        m = SIZE_TXT.match(str(a.get(k) or ""))
+        if m: return m.group(0).strip()
+    return ""
+
+
+def bypass_size(main: str, valves: list[str], note: str = "", reducer: bool = False) -> tuple[str, str, str, list[str]]:
+    """R25 bypass line size -> (size, status, basis, candidates). The printed bypass valve size always wins (over the
+    main-line size and any size note). No valve size: a printed size note with a leader to the bypass sets it.
+    Valves printed with different sizes, a reducer on the bypass, or nothing printed keeps the size HOLD."""
+    cands = list(dict.fromkeys(v for v in [main, *valves, note] if v))
+    if reducer:
+        return "", "HOLD", "R25: reducer on bypass; size per section", cands
+    if valves and len(set(valves)) == 1:
+        other = "; ".join(x for x in (f"main {main}" if main and main != valves[0] else "", f"note {note}" if note and note != valves[0] else "") if x)
+        return valves[0], "OK", f"R25: bypass valve size {valves[0]} wins" + (f" (differs: {other})" if other else ""), cands
+    if valves:
+        return "", "HOLD", f"R25: bypass valves printed with different sizes {'/'.join(valves)}", cands
+    if note:
+        return note, "OK", "R25: printed size note with leader to bypass (no valve size)", cands
+    return "", "HOLD", f"R25: no bypass valve size or size note (main={main or '?'} does not set it)", cands
+
+
+GENERIC_SIZE_BASES = {"parsed_from_line_no", "size pending review", "parsed_from_600dpi_line_no"}
+
+
+def edge_sizes_for(p: dict, sz: str, n: int) -> list[dict]:
+    """Per-edge sizes for a pipe with n edges. Keeps upstream per-edge sizes (reducer changes, HOLD beyond reducers)
+    when the edge count is unchanged; otherwise one entry per edge from the run size. Never fills an unprinted size."""
+    old = p.get("edge_sizes") or []
+    # ponytail: edge-count match stands in for node alignment; an R24 trim that changes nodes but not the count would keep stale entries. Upgrade: carry sizes keyed by (from, to) node pair.
+    if len(old) == n and any(e.get("basis") not in GENERIC_SIZE_BASES for e in old):
+        return old
+    return [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_line_no" if sz else "size pending review"} for _ in range(n)]
+
 def clean_tag(tag: str) -> str:
     t = re.sub(r"\s*\n\s*", "-", (tag or "").strip())
     t = re.sub(r"-{2,}", "-", t)
     t = re.sub(r"\s+", " ", t).strip()
     return t
+
+
+def is_sample_point(it: dict) -> bool:
+    """SN = sampling point (R27)."""
+    return bool(re.match(r"SN\b", str(it.get("tag") or "").strip())) or "sample point" in str(it.get("type") or "").lower()
 
 
 def is_instrument_node(it: dict) -> bool:
@@ -275,7 +321,8 @@ def build_kg_viewer_html(run: Path, bundle: Path, model: dict, job: dict) -> str
 
     kg_nodes = [n for n in kg.get("nodes", []) if n.get("type") != "Sheet"]
     sheet_node = next((n for n in kg.get("nodes", []) if n.get("type") == "Sheet"), {})
-    kg_edges = kg.get("edges", [])
+    kept_ids = {n.get("id") for n in kg_nodes}
+    kg_edges = [e for e in kg.get("edges", []) if e.get("source") in kept_ids and e.get("target") in kept_ids]  # Sheet node is dropped above; its edges would abort the graph render
     issues = kg.get("issues", [])
 
     nodes_out = []
@@ -372,6 +419,303 @@ def _pt_seg_dist_and_ori(px: float, py: float, a: list[int], b: list[int]) -> tu
     d = math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy))
     ori = "h" if abs(dx) >= abs(dy) else "v"
     return d, ori
+
+
+def arrow_tip_sign(px, b: list[int], ori: str, thr: int = 128, pad: int = 4, ratio: float = 0.93) -> int:
+    """Filled arrowhead: the base half carries more ink than the tip half along the pipe axis.
+    Returns +1 if the tip points toward +x/+y, -1 toward -x/-y, 0 if the halves do not separate (undetermined)."""
+    x0, y0, x1, y1 = b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad
+    if ori == "h":
+        prof = [sum(px[x, y] < thr for y in range(y0, y1)) for x in range(x0, x1)]
+    else:
+        prof = [sum(px[x, y] < thr for x in range(x0, x1)) for y in range(y0, y1)]
+    n = len(prof) // 2
+    lo, hi = sum(prof[:n]), sum(prof[-n:])
+    if min(lo, hi) >= ratio * max(lo, hi):
+        return 0
+    return 1 if lo > hi else -1
+
+
+MATH_SIGNS = {"√", "Σ", "×", "÷", "+", "-", "Δ", "∫", "d/dt", "f(x)", ">", "<", "±", "K", "X", "%"}
+
+
+def _gap(a: list[int], b: list[int]) -> float:
+    return math.hypot(max(0, a[0] - b[2], b[0] - a[2]), max(0, a[1] - b[3], b[1] - a[3]))
+
+
+def _ctr(b: list[int]) -> tuple[float, float]:
+    return (b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5
+
+
+def is_function_sign(it: dict) -> bool:
+    """R29: a mathematical sign drawn next to an instrument tag (function block)."""
+    typ = str(it.get("type") or "").lower()
+    txt = str((it.get("attributes") or {}).get("text") or it.get("tag") or "").strip()
+    return ("function" in typ and "block" in typ) or (it.get("category") in ("special", "note") and txt in MATH_SIGNS and "sign" in typ)
+
+
+def is_line_break(it: dict) -> bool:
+    """R28: spec / pipe class / insulation break callout."""
+    typ = str(it.get("type") or "").lower()
+    return "break" in typ and any(w in typ for w in ("spec", "insulation", "class")) and "signal" not in typ
+
+
+def is_line_jump(it: dict) -> bool:
+    """R30: line jump (tunnel) squiggle."""
+    typ = str(it.get("type") or "").lower()
+    return "jump" in typ or "squiggle" in typ
+
+
+def blind_state(px, b: list[int], dist, thr: int = 128, pad: int = 12) -> tuple[str | None, str]:
+    """R31 spectacle blind: the circle nearer the line gives the normal position. Filled (black) circle nearer = NC
+    (line blinded), open (white) circle nearer = NO. `dist(x, y)` is the distance to the line the blind sits on."""
+    dark = lambda x, y: px[int(x), int(y)] < thr
+    core = [(x, y) for x in range(b[0] - pad, b[2] + pad) for y in range(b[1] - pad, b[3] + pad)
+            if all(dark(x + dx, y + dy) for dx in (-5, 0, 5) for dy in (-5, 0, 5))]
+    if not core:
+        return None, "no filled circle found"
+    fx, fy = sum(c[0] for c in core) / len(core), sum(c[1] for c in core) / len(core)
+
+    def ext(dx, dy):
+        k = 0
+        while k < 40 and dark(fx + dx * (k + 1), fy + dy * (k + 1)):
+            k += 1
+        return k
+    r = min(ext(1, 0), ext(-1, 0), ext(0, 1), ext(0, -1)) + 0.5
+    if max(c[0] for c in core) - min(c[0] for c in core) > 2 * r or max(c[1] for c in core) - min(c[1] for c in core) > 2 * r:
+        return None, "solid ink is not a filled circle"
+    best = None
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for d in range(int(1.6 * r), int(3.2 * r) + 1):
+            ox, oy = fx + dx * d, fy + dy * d
+            if dark(ox, oy) or dark(ox + dy * r * 0.4, oy + dx * r * 0.4):
+                continue
+            ring = sum(dark(ox + math.cos(k * math.pi / 8) * rr, oy + math.sin(k * math.pi / 8) * rr) for k in range(16) for rr in (r - 2, r - 1, r, r + 1, r + 2))
+            if ring >= 40 and (best is None or ring > best[0]):
+                best = (ring, ox, oy)
+    if not best:
+        return None, f"filled circle at ({fx:.0f},{fy:.0f}) has no open circle beside it"
+    _, ox, oy = best
+    d_f, d_o = dist(fx, fy), dist(ox, oy)
+    if abs(d_f - d_o) < r:
+        return None, "filled and open circles equidistant from the line"
+    return ("NC" if d_f < d_o else "NO"), f"filled circle d={d_f:.0f} px, open circle d={d_o:.0f} px from the line"
+
+
+def _insert_inline(p: dict, nid: str, pt: tuple[float, float], node_px: dict) -> bool:
+    """Insert node nid into pipe p at point pt (on its path), splitting one edge; per-edge sizes are kept."""
+    pts = p.get("path_px") or []
+    if len(pts) < 2 or nid in (p.get("nodes") or []):
+        return False
+    def s_of(x, y):
+        best, acc = (1e18, 0.0), 0.0
+        for a, b in zip(pts, pts[1:]):
+            dx, dy = b[0] - a[0], b[1] - a[1]; l = math.hypot(dx, dy) or 1.0
+            t = max(0.0, min(1.0, ((x - a[0]) * dx + (y - a[1]) * dy) / (l * l)))
+            d = math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)
+            if d < best[0]:
+                best = (d, acc + t * l)
+            acc += l
+        return best[1]
+    nodes = p["nodes"]
+    if any(n not in node_px for n in nodes):
+        return False
+    ss = [s_of(*node_px[n]) for n in nodes]
+    s_new = s_of(*pt)
+    if ss != sorted(ss) or not (ss[0] < s_new < ss[-1]):
+        return False
+    k = next(i for i in range(len(ss) - 1) if ss[i] <= s_new <= ss[i + 1])
+    p["nodes"] = nodes[:k + 1] + [nid] + nodes[k + 1:]
+    es = p.get("edge_sizes") or []
+    if len(es) == len(nodes) - 1:
+        p["edge_sizes"] = es[:k + 1] + [dict(es[k])] + es[k + 1:]
+    return True
+
+
+def apply_line_symbol_rules(run: Path, cleaned: list[dict], pipes: list[dict], conn: dict, signals: list[dict]) -> list[str]:
+    """R28 breaks inline, R31 blind position, R32 CV between reducers, R33 stacked analyzers, R30 line-jump tunnels. Returns an audit log."""
+    log = []
+    node_px = {it["id"]: _ctr(it["bbox_px"]) for it in cleaned if it.get("bbox_px") and len(it["bbox_px"]) == 4}
+    node_px.update({t["tee_id"]: tuple(t["px"]) for t in conn.get("tees", []) if t.get("px")})
+    node_px.update({o["id"]: tuple(o["px"]) for o in conn.get("open_ends", []) if o.get("px")})
+    on_pipe = {n for p in pipes for n in p.get("nodes", [])}
+
+    # R28: spec / insulation / pipe-class breaks (and unconnected blinds) become inline nodes, like reducers.
+    #      Placed ONLY from a traced point on the line (`at_px` in conn["spec_breaks"] / conn["inline_marks"]), never
+    #      from the callout box position. At a junction, `line_no` names the line the break ends.
+    by_id = {it["id"]: it for it in cleaned}
+    core = lambda t: re.sub(r"\s+", "", str(t or ""))
+    for rec in list(conn.get("spec_breaks", [])) + list(conn.get("inline_marks", [])):
+        it = by_id.get(rec.get("id"))
+        if not it or it["id"] in on_pipe:
+            continue
+        at = rec.get("at_px")
+        if not at:
+            it["status"], it["hold_reason"] = "HOLD", it.get("hold_reason") or "R28: break position on the line not traced (no at_px)"
+            log.append(f"R28 {it['id']}: no at_px, HOLD")
+            continue
+        hit = []
+        for p in pipes:
+            pts = p.get("path_px") or []
+            if len(pts) >= 2 and min(_pt_seg_dist_and_ori(at[0], at[1], a, c)[0] for a, c in zip(pts, pts[1:])) <= 12:
+                hit.append(p)
+        if len(hit) > 1 and rec.get("line_no"):
+            hit = [p for p in hit if core(p.get("line_no")) == core(rec["line_no"])] or hit
+        if len(hit) != 1:
+            it["status"], it["hold_reason"] = "HOLD", f"R28: {len(hit)} traced lines through the break point {at}"
+            log.append(f"R28 {it['id']}: {len(hit)} lines through {at}, HOLD")
+            continue
+        p = hit[0]
+        ends = [(0, p["nodes"][0]), (len(p["nodes"]) - 1, p["nodes"][-1])]
+        end = next((k for k, n in ends if n in node_px and math.hypot(node_px[n][0] - at[0], node_px[n][1] - at[1]) <= 15), None)
+        if end is not None:  # break at the junction where this line ends: first node after that end
+            k = 1 if end == 0 else len(p["nodes"]) - 1
+            p["nodes"].insert(k, it["id"])
+            es = p.get("edge_sizes") or []
+            if len(es) == len(p["nodes"]) - 2:
+                es.insert(k - 1 if end == 0 else k - 1, dict(es[0 if end == 0 else -1]))
+            ok = True
+        else:
+            ok = _insert_inline(p, it["id"], tuple(at), node_px)
+        if ok:
+            on_pipe.add(it["id"])
+            log.append(f"R28 {it['id']} {it['type']} inline on {p['line_id']} {p.get('line_no') or ''} at {at}")
+        else:
+            it["status"], it["hold_reason"] = "HOLD", f"R28: break point {at} not between nodes of {p['line_id']}"
+            log.append(f"R28 {it['id']}: not placed on {p['line_id']}, HOLD")
+
+    # R31: spectacle blind normal position from which circle is nearer the line
+    s01 = run / "pages" / "s01.png" if run else None
+    ink = Image.open(s01).convert("L").load() if s01 and s01.is_file() else None
+    for it in cleaned:
+        typ = str(it.get("type") or "").lower()
+        if "blind" not in typ or not it.get("bbox_px"):
+            continue
+        own = [p for p in pipes if it["id"] in p.get("nodes", [])]
+        if ink is None or not own:
+            st, why = None, "no raster" if ink is None else "blind not on a traced line"
+        else:
+            segs = [(a, c) for p in own for a, c in zip(p["path_px"], p["path_px"][1:])]
+            st, why = blind_state(ink, it["bbox_px"], lambda x, y: min(_pt_seg_dist_and_ori(x, y, a, c)[0] for a, c in segs))
+            if st is None and "equidistant" not in why:
+                # paddle blind (spade / slip blind): one solid plate with a handle between flanges, no circle pair
+                st, why = "NC", f"paddle blind, no spectacle circle pair ({why}); a paddle blind blocks flow"
+                it.setdefault("attributes", {})["blind_type"] = "paddle blind"
+        a = it.setdefault("attributes", {})
+        if st:
+            a["normal_position"], a["normal_position_basis"] = st, f"R31: {why}"
+            it["status"], it["hold_reason"] = "OK", ""
+        else:
+            it["status"], it["hold_reason"] = "HOLD", f"R31 spectacle blind position not determined: {why}"
+        log.append(f"R31 {it['id']}: {st or 'HOLD'} ({why})")
+
+    # R32: a control valve between two reducers may differ from the line size. Its printed body size sizes the
+    #      reducer-CV-reducer edges. Station exception to R25: pipe from those inner reducers out to the next reducer
+    #      takes the station block-valve size when every printed valve size in that span agrees (reducer size unprinted).
+    is_red = lambda n: "reducer" in str(by_id.get(n, {}).get("type") or "").lower()
+    def fill(es, j, size, basis):
+        if es[j].get("status") == "HOLD" or not es[j].get("size"):
+            es[j] = dict(es[j], size=size, status="OK", basis=basis)
+    def drop_reader_holds(r1, r2):
+        if r1 and r2:
+            # ponytail: reader hold px is a section start; a px AT a reducer could be the section leaving the station,
+            # so only px strictly between the reducers (>12 px from both) is dropped. Upgrade: key reader holds by node pair.
+            near = lambda q: _pt_seg_dist_and_ori(q[0], q[1], r1, r2)[0] <= 12 and min(math.dist(q, r1), math.dist(q, r2)) > 12
+            conn["holds"] = [h for h in conn.get("holds", []) if not ("size" in str(h.get("reason", "")).lower() and h.get("px") and near(h["px"]))]
+    for it in cleaned:
+        if "control valve" not in str(it.get("type") or "").lower():
+            continue
+        body, tag = printed_size(it), it.get("tag") or it["id"]
+        for p in pipes:
+            ns, es = p.get("nodes") or [], p.get("edge_sizes") or []
+            k = ns.index(it["id"]) if it["id"] in ns else -1
+            if not (0 < k < len(ns) - 1 and is_red(ns[k - 1]) and is_red(ns[k + 1])) or len(es) != len(ns) - 1:
+                continue
+            it.setdefault("attributes", {})["between_reducers"] = [ns[k - 1], ns[k + 1]]
+            if body:
+                for j in (k - 1, k):
+                    fill(es, j, body, f"R32: {tag} body {body} between reducers {ns[k - 1]}/{ns[k + 1]}; may differ from line size {p.get('size') or '?'}")
+            span = (k - 1, k + 1)
+            lo = next((j for j in range(k - 2, -1, -1) if is_red(ns[j])), None)
+            hi = next((j for j in range(k + 2, len(ns)) if is_red(ns[j])), None)
+            vs = {printed_size(by_id[n]) for n in ns[lo:hi + 1] if n != it["id"] and by_id.get(n, {}).get("category") == "valve"} if lo is not None and hi is not None else set()
+            if len(vs) == 1 and "" not in vs:
+                v = vs.pop()
+                for j in list(range(lo, k - 1)) + list(range(k + 1, hi)):
+                    fill(es, j, v, f"R32 station exception (inferred): block valves {v} between reducers {ns[lo]}/{ns[hi]} around {tag}; reducer size not printed")
+                span = (lo, hi)
+                log.append(f"R32 {it['id']}: station pipe {v} from block valves between {ns[lo]}/{ns[hi]}")
+            else:
+                log.append(f"R32 {it['id']}: station pipe not sized (outer reducers {ns[lo] if lo is not None else '-'}/{ns[hi] if hi is not None else '-'}, valve sizes {sorted(vs) or 'none'})")
+            drop_reader_holds(node_px.get(ns[span[0]]), node_px.get(ns[span[1]]))
+            log.append(f"R32 {it['id']}: CV body {body or 'not printed'} between {ns[k - 1]}/{ns[k + 1]} on {p.get('line_id')}")
+
+    # R33: stacked analyzer bubbles with the same tag plus a letter (AI 0901A, AI 0901B, ...) are ONE analyzer measuring
+    #      several components. Each unconnected member links to the connected member of its stack.
+    linked = on_pipe | {x for sg in signals for x in (sg.get("from_item"), sg.get("to_item"))}
+    groups: dict[str, list[dict]] = {}
+    for it in cleaned:
+        m = re.fullmatch(r"(A[A-Z]*\s*-?\s*\d+)([A-Z])", str(it.get("tag") or "").strip())
+        if m and it.get("category") == "instrument" and it.get("bbox_px"):
+            groups.setdefault(re.sub(r"\s+", " ", m.group(1)), []).append(it)
+    for base, mem in groups.items():
+        mem.sort(key=lambda i: i["tag"])
+        def chain(axis):  # bubbles touching one after another along one axis
+            o = sorted(mem, key=lambda i: _ctr(i["bbox_px"])[axis])
+            return all(_gap(x["bbox_px"], y["bbox_px"]) <= 20 for x, y in zip(o, o[1:]))
+        stacked = len(mem) > 1 and (chain(1) or chain(0))
+        anchors = [i for i in mem if i["id"] in linked]
+        if not stacked or not anchors:
+            if len(mem) > 1:
+                log.append(f"R33 {base}: {'not stacked' if not stacked else 'no connected member'}, unchanged")
+            continue
+        a0 = anchors[0]
+        for it in mem:
+            it.setdefault("attributes", {})["analyzer_group"] = base
+            if it["id"] in linked:
+                continue
+            it["attributes"]["same_analyzer_as"] = a0["id"]
+            signals.append({"id": f"s01-STACK-{it['id']}", "signal_type": "", "meaning": f"R33 stacked analyzer {base}: same analyzer as {a0.get('tag')}, another measured component",
+                            "from_item": a0["id"], "to_item": it["id"], "path_px": [], "stack": True, "status": "OK", "hold_reason": ""})
+            if str(it.get("hold_reason") or "").startswith("R23"):
+                it["status"], it["hold_reason"] = "OK", ""
+            log.append(f"R33 {it['id']} {it.get('tag')}: same analyzer as {a0['id']} {a0.get('tag')}")
+
+    # R30: paired line-jump squiggles are a tunnel: the line continues from one to the other
+    jumps = [it for it in cleaned if is_line_jump(it) and it.get("bbox_px")]
+    def partners(j):
+        jx, jy = _ctr(j["bbox_px"])
+        return [k for k in jumps if k is not j and (abs(_ctr(k["bbox_px"])[1] - jy) <= 20 or abs(_ctr(k["bbox_px"])[0] - jx) <= 20)]
+    done = set()
+    for j in jumps:
+        pj = partners(j)
+        if j["id"] in done or len(pj) != 1 or len(partners(pj[0])) != 1:
+            continue
+        k = pj[0]
+        att = {x["id"]: [s for s in signals if x["id"] in (s.get("from_item"), s.get("to_item"))] for x in (j, k)}
+        if any(len(v) != 1 for v in att.values()):
+            log.append(f"R30 {j['id']}/{k['id']}: each squiggle needs exactly one attached line, left HOLD")
+            continue
+        sj, sk = att[j["id"]][0], att[k["id"]][0]
+        src, dst = (j, k) if sj.get("to_item") == j["id"] else (k, j)
+        signals.append({"id": f"s01-JUMP-{src['id']}", "signal_type": sj.get("signal_type") or sk.get("signal_type") or "",
+                        "meaning": "R30 line jump (tunnel) between paired squiggles", "from_item": src["id"], "to_item": dst["id"],
+                        "path_px": [], "jump": True, "status": "OK", "hold_reason": ""})
+        for x in (j, k):
+            x["status"], x["hold_reason"] = "OK", ""
+        for sg in (sj, sk):
+            if sg.get("status") == "HOLD" and re.search(r"squiggle|jump", str(sg.get("hold_reason") or ""), re.I):
+                sg["status"], sg["hold_reason"] = "OK", ""
+        done |= {j["id"], k["id"]}
+        log.append(f"R30 jump {src['id']} -> {dst['id']} paired (aligned squiggles)")
+    return log
+
+
+def _reverse_pipe(p: dict) -> None:
+    p["nodes"] = list(reversed(p.get("nodes") or []))
+    p["path_px"] = list(reversed(p.get("path_px") or []))
+    if p.get("edge_sizes"):
+        p["edge_sizes"] = list(reversed(p["edge_sizes"]))
 
 
 def _poly_len(pts: list[list[int]]) -> float:
@@ -534,7 +878,7 @@ def apply_crossing_jump_r13_r20(run: Path, accepted: list[dict], conn: dict) -> 
             p1["path_px"] = pts1 + (pts2[1:] if pts1 and pts2 and math.hypot(pts1[-1][0] - pts2[0][0], pts1[-1][1] - pts2[0][1]) <= 35.0 else pts2)
             sz = p1.get("size") or p2.get("size") or ""
             p1["size"] = sz
-            p1["edge_sizes"] = [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_line_no" if sz else "size pending review"} for _ in range(max(0, len(p1["nodes"]) - 1))]
+            p1["edge_sizes"] = edge_sizes_for(p1, sz, max(0, len(p1["nodes"]) - 1))
             if p1.get("flow_status") == "HOLD" and p2.get("flow_status") != "HOLD":
                 p1["flow_status"] = p2["flow_status"]
                 p1["flow"] = p2.get("flow", "forward")
@@ -543,7 +887,7 @@ def apply_crossing_jump_r13_r20(run: Path, accepted: list[dict], conn: dict) -> 
             # Remove fake tee from crossing pipe & tees list
             p_cross["nodes"] = [x for x in p_cross["nodes"] if x != tid]
             csz = p_cross.get("size") or ""
-            p_cross["edge_sizes"] = [{"size": csz, "status": "OK" if csz else "HOLD", "basis": "parsed_from_line_no" if csz else "size pending review"} for _ in range(max(0, len(p_cross["nodes"]) - 1))]
+            p_cross["edge_sizes"] = edge_sizes_for(p_cross, csz, max(0, len(p_cross["nodes"]) - 1))
             accepted.remove(p2)
             conn["tees"] = [t for t in conn.get("tees", []) if t["tee_id"] != tid]
             tee_px.pop(tid, None)
@@ -638,7 +982,7 @@ def resolve_pipe_overlaps_and_qa(run: Path, cleaned: list[dict], kept_pipes: lis
                 new_nodes.append(x)
         target_p["nodes"] = new_nodes
         sz = target_p.get("size") or ""
-        target_p["edge_sizes"] = [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_line_no" if sz else "size pending review"} for _ in range(max(0, len(new_nodes) - 1))]
+        target_p["edge_sizes"] = edge_sizes_for(target_p, sz, max(0, len(new_nodes) - 1))
 
     for p in ordered:
         pts = p.get("path_px", [])
@@ -691,8 +1035,9 @@ def resolve_pipe_overlaps_and_qa(run: Path, cleaned: list[dict], kept_pipes: lis
         best_chain = max(chains, key=_poly_len) if chains else []
         rem_len = _poly_len(best_chain) if len(best_chain) >= 2 else 0.0
 
-        # Case 1: Redundant duplicate (no significant non-overlapping span remains)
-        if rem_len < 30.0 or (ov_len_total > 0 and rem_len < 0.15 * tot_len and rem_len < 80.0):
+        # Case 1: Redundant duplicate (no significant non-overlapping span remains). Only a pipe that overlaps another
+        #         can be a duplicate: a short pipe with no overlap (e.g. a 3/4" drain stub to a valve edge) is kept.
+        if overlapping_parents and (rem_len < 30.0 or (ov_len_total > 0 and rem_len < 0.15 * tot_len and rem_len < 80.0)):
             for par in overlapping_parents:
                 for nid in p.get("nodes", []):
                     _insert_node_on_pipe(par, nid)
@@ -748,7 +1093,7 @@ def resolve_pipe_overlaps_and_qa(run: Path, cleaned: list[dict], kept_pipes: lis
                 dedup_n = (dedup_n + [oe_id]) if len(dedup_n) == 1 else [f"OE-{p['line_id']}-A", oe_id]
             p["nodes"] = dedup_n
             sz = p.get("size") or ""
-            p["edge_sizes"] = [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_line_no" if sz else "size pending review"} for _ in range(max(0, len(dedup_n) - 1))]
+            p["edge_sizes"] = edge_sizes_for(p, sz, max(0, len(dedup_n) - 1))
             removed_log.append({
                 "action": "trimmed_partial_overlap", "line_id": p["line_id"],
                 "line_no": p.get("line_no", ""), "overlapping_with": [x["line_id"] for x in overlapping_parents],
@@ -811,7 +1156,7 @@ def resolve_pipe_overlaps_and_qa(run: Path, cleaned: list[dict], kept_pipes: lis
                 p1["status"] = "OK"
                 p1["hold_reason"] = ""
             sz = p1.get("size") or ""
-            p1["edge_sizes"] = [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_line_no" if sz else "size pending review"} for _ in range(max(0, len(merged_nodes) - 1))]
+            p1["edge_sizes"] = edge_sizes_for(p1, sz, max(0, len(merged_nodes) - 1))
             accepted.pop(i2)
             conn["tees"] = [t for t in conn.get("tees", []) if t["tee_id"] != tid]
             merged_deg2 += 1
@@ -838,65 +1183,35 @@ def resolve_pipe_overlaps_and_qa(run: Path, cleaned: list[dict], kept_pipes: lis
     return accepted, qa_report
 
 
-def assign_line_numbers_and_flow(cleaned: list[dict], kept_pipes: list[dict], conn: dict) -> tuple[int, int]:
+def assign_line_numbers_and_flow(cleaned: list[dict], kept_pipes: list[dict], conn: dict, run: Path | None = None) -> tuple[int, int]:
     """Step 6d (600 DPI line-label assignment + unnumbered stub handling) & Step 6e (R19/R21/flow-arrow propagation)."""
-    # --- Step 6d: Match 600 DPI printed line-number labels from items.json onto pipes ---
-    label_candidates = []
+    # --- Step 6d: printed line-number label -> pipe ONLY through its traced leader endpoint ---
+    #     `attributes.leader_end_px` on the label item, within 12 px of exactly one pipe. Never by distance from the
+    #     label text to a pipe (a label sits beside several lines; bypasses and drains picked up wrong numbers that way).
+    assigned_ln, unplaced = 0, []
     for it in cleaned:
-        tag = (it.get("tag") or "").strip()
-        m = LINE_NUM_RE.search(tag)
+        m = LINE_NUM_RE.search((it.get("tag") or "").strip())
         if not m:
             continue
-        b = it.get("bbox_px")
-        if not b or len(b) != 4:
+        end = (it.get("attributes") or {}).get("leader_end_px")
+        hit = [p for p in kept_pipes if end and len(p.get("path_px") or []) >= 2
+               and min(_pt_seg_dist_and_ori(end[0], end[1], a_, b_)[0] for a_, b_ in zip(p["path_px"], p["path_px"][1:])) <= 12]
+        if len(hit) != 1:
+            unplaced.append(f"{it['id']} {m.group(0).strip()}: " + ("no traced leader_end_px" if not end else f"leader end touches {len(hit)} pipes"))
             continue
-        bw, bh = b[2] - b[0], b[3] - b[1]
-        ori = "h" if bw >= bh else "v"
-        label_candidates.append({
-            "id": it["id"], "line_no": m.group(0).strip(), "match": m,
-            "cx": (b[0] + b[2]) * 0.5, "cy": (b[1] + b[3]) * 0.5, "ori": ori,
-        })
-
-    assigned_ln = 0
-    for lbl in label_candidates:
-        scored = []
-        for p in kept_pipes:
-            pts = p.get("path_px", [])
-            if len(pts) < 2:
-                continue
-            best_d_same, best_d_any = 1e9, 1e9
-            for a, bpt in zip(pts, pts[1:]):
-                d, sori = _pt_seg_dist_and_ori(lbl["cx"], lbl["cy"], a, bpt)
-                if d < best_d_any:
-                    best_d_any = d
-                if sori == lbl["ori"] and d < best_d_same:
-                    best_d_same = d
-            eff_d = best_d_same if best_d_same <= 180.0 else (best_d_any + 40.0)
-            scored.append((eff_d, best_d_any, p))
-        scored.sort(key=lambda x: x[0])
-        if not scored or scored[0][1] > 210.0:
-            continue
-        winner = scored[0][2]
-        # Skip if already assigned a different valid line number (avoid overwriting confirmed Pass 3 label)
+        winner = hit[0]
         if winner.get("line_no") and winner.get("line_no_status") == "OK":
             continue
-        m = lbl["match"]
-        winner["line_no"] = lbl["line_no"]
-        winner["line_no_status"] = "OK"
-        winner["line_no_basis"] = f"matched_600dpi_line_label:{lbl['id']}"
-        winner["size"] = m.group("size") or winner.get("size") or ""
-        winner["fluid"] = m.group("service") or ""
-        winner["service_code"] = m.group("service") or ""
-        winner["spec"] = m.group("spec") or ""
-        winner["insulation"] = m.group("ins") or ""
-        winner["status"] = "OK"
-        winner["hold_reason"] = ""
+        printed_size = m.string[m.start("size"):m.end("size") + 1] if m.group("size") else ""  # size with its printed inch mark
+        winner.update(line_no=m.group(0).strip(), line_no_status="OK", line_no_basis=f"label {it['id']} leader end {end}",
+                      size=printed_size or winner.get("size") or "", fluid=m.group("service") or "", service_code=m.group("service") or "",
+                      spec=m.group("spec") or "", insulation=m.group("ins") or "", status="OK", hold_reason="")
         sz = winner["size"]
-        winner["edge_sizes"] = [
-            {"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_600dpi_line_no" if sz else "size pending review"}
-            for _ in range(max(0, len(winner.get("nodes", [])) - 1))
-        ]
+        winner["edge_sizes"] = [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_600dpi_line_no" if sz else "size pending review"}
+                                for _ in range(max(0, len(winner.get("nodes", [])) - 1))]
         assigned_ln += 1
+    if unplaced:
+        print(f"Step 6d: {len(unplaced)} line labels not placed by leader (pipe numbers from the trace stand): " + "; ".join(unplaced[:8]), flush=True)
 
     # Classify genuinely short unnumbered drain/vent/blankoff stubs cleanly (matches Gold L20..L24)
     for p in kept_pipes:
@@ -930,24 +1245,48 @@ def assign_line_numbers_and_flow(cleaned: list[dict], kept_pipes: list[dict], co
                 opc_dir.setdefault(it["id"], ad)
     psv_ids = {it["id"] for it in cleaned if it.get("category") == "valve" and ("safety" in (it.get("type") or "").lower() or "relief" in (it.get("type") or "").lower())}
 
+    s01 = run / "pages" / "s01.png" if run else None
+    ink = Image.open(s01).convert("L").load() if s01 and s01.is_file() else None  # no raster -> arrow direction undetermined -> no DRAWN
+
     propagated_flow = 0
     for p in kept_pipes:
         pts = p.get("path_px", [])
         nodes = p.get("nodes", [])
         if not nodes:
             continue
-        # 1) 600 DPI flow_arrow hit on pipe confirms DRAWN
-        if p.get("flow_status") != "DRAWN" and len(pts) >= 2:
+        # 1) 600 DPI flow arrows on the pipe: DRAWN only when every arrow's tip direction (from ink) agrees.
+        #    Arrows on the same line pointing opposite ways -> R26 bi-directional line (DRAWN). Never overrides a direction
+        #    conflict already recorded upstream.
+        if p.get("flow_status") != "DRAWN" and "conflict" not in str(p.get("direction_basis") or "") and len(pts) >= 2:
+            votes = {}
             for fa in flow_arrows:
                 b = fa["bbox_px"]
                 fx, fy = (b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5
-                dmin = min(_pt_seg_dist_and_ori(fx, fy, a, bpt)[0] for a, bpt in zip(pts, pts[1:]))
-                if dmin <= 45.0:
-                    p["flow_status"] = "DRAWN"
-                    p["flow"] = "forward"
-                    p["direction_basis"] = f"600dpi_flow_arrow:{fa['id']}"
-                    propagated_flow += 1
-                    break
+                dmin, k = min((_pt_seg_dist_and_ori(fx, fy, a, bpt)[0], i) for i, (a, bpt) in enumerate(zip(pts, pts[1:])))
+                if dmin > 45.0:
+                    continue
+                a, bpt = pts[k], pts[k + 1]
+                ori = "h" if abs(bpt[0] - a[0]) >= abs(bpt[1] - a[1]) else "v"
+                bw, bh = b[2] - b[0], b[3] - b[1]
+                if (ori == "h" and bh > 1.2 * bw) or (ori == "v" and bw > 1.2 * bh):
+                    continue  # arrow drawn across this segment: it belongs to a crossing/branch line
+                seg = (bpt[0] - a[0]) if ori == "h" else (bpt[1] - a[1])
+                tip = arrow_tip_sign(ink, b, ori) if ink else 0
+                if tip and seg:
+                    votes[fa["id"]] = 1 if (tip > 0) == (seg > 0) else -1
+            if len(set(votes.values())) > 1:
+                p["flow_status"] = "DRAWN"
+                p["flow"] = "bidirectional"
+                p["direction_basis"] = "R26 bi-directional line, 600dpi flow arrows both ways: " + ", ".join(f"{i} {'with' if v > 0 else 'against'} node order" for i, v in sorted(votes.items()))
+                propagated_flow += 1
+            elif votes:
+                if next(iter(votes.values())) < 0:
+                    _reverse_pipe(p)
+                    pts, nodes = p["path_px"], p["nodes"]
+                p["flow_status"] = "DRAWN"
+                p["flow"] = "forward"
+                p["direction_basis"] = "600dpi_flow_arrow:" + ",".join(sorted(votes)) + " (tip direction from ink)"
+                propagated_flow += 1
         # 2) Rule R19: Off-page connector attachment direction (pointed-tip = in, flat-end = out)
         if p.get("flow_status") == "HOLD":
             s_dir = opc_dir.get(nodes[0])
@@ -958,8 +1297,7 @@ def assign_line_numbers_and_flow(cleaned: list[dict], kept_pipes: list[dict], co
                 p["direction_basis"] = "R19 off-page connector direction"
                 propagated_flow += 1
             elif e_dir == "in" or s_dir == "out":
-                p["nodes"] = list(reversed(nodes))
-                p["path_px"] = list(reversed(pts))
+                _reverse_pipe(p)
                 p["flow_status"] = "INFERRED"
                 p["flow"] = "forward"
                 p["direction_basis"] = "R19 off-page connector direction (oriented)"
@@ -1067,6 +1405,7 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
             if str(nid).startswith("T"):
                 pipes_by_tee[nid].append(p)
     bypass_cleared_lids = set()
+    item_by_id_2b = {it["id"]: it for it in cleaned}
     for p in conn.get("pipes", []):
         if str(p.get("line_no") or "").strip():
             continue
@@ -1079,19 +1418,48 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
         ]
         if shared_mains:
             main = shared_mains[0]
-            if not p.get("size") and main.get("size"):
-                p["size"] = main["size"]
-                p["size_basis"] = f"bypass_from_main:{main.get('line_id', '')}"
+            if not p.get("size"):  # R25: unprinted bypass size from main line, bypass valve and size-note leader
+                inline = [item_by_id_2b[n] for n in nodes if n in item_by_id_2b]
+                valves = [s for s in (printed_size(i) for i in inline if i.get("category") == "valve") if s]
+                note = str((p.get("size_note") or {}).get("text") or "").strip()
+                sz, sst, sbasis, cands = bypass_size(str(main.get("size") or ""), valves, note,
+                                                     any(i.get("category") == "reducer" for i in inline))
+                p["size_basis"] = f"{sbasis} (main {main.get('line_id', '')})"
+                if sz:
+                    p["size"], p["size_status"] = sz, sst
+                    p["edge_sizes"] = [{"size": sz, "status": sst, "basis": p["size_basis"]} for _ in range(max(0, len(p.get("nodes") or []) - 1))]
+                else:
+                    p["size_candidate"] = cands
             if str(p.get("flow_status") or "").upper() == "HOLD" and main.get("flow"):
                 p["flow"] = main["flow"]
                 p["flow_status"] = "INFERRED"
                 p["direction_basis"] = f"bypass_from_main:{main.get('line_id', '')}"
             p["line_no_status"] = "OK"
             p["line_no_basis"] = f"bypass_of:{main.get('line_no', '')}"
-            p["status"] = "OK"
-            p["hold_reason"] = ""
+            p["status"] = "OK" if p.get("size") else "HOLD"
+            p["hold_reason"] = "" if p.get("size") else f"bypass size not established ({p.get('size_basis', 'R25')})"
             bypass_cleared_lids.add(p.get("line_id", ""))
             cleared_det += 1
+    # R27: a line connected to an SN sample point is treated like a bypass: no line number and no size are required
+    for p in conn.get("pipes", []):
+        sn = next((item_by_id_2b[n] for n in p.get("nodes") or [] if is_sample_point(item_by_id_2b.get(n, {}))), None)
+        if not sn:
+            continue
+        basis = f"R27 sample point line ({sn.get('tag') or sn['id']})"
+        if not str(p.get("line_no") or "").strip():
+            p["line_no_status"] = "OK"
+            if not str(p.get("line_no_basis") or "").startswith("bypass_of:"):
+                p["line_no_basis"] = basis
+        if not p.get("size"):
+            p["size_status"], p["size_basis"] = "N/A", f"{basis}: size not required"
+            p.pop("size_candidate", None)
+            n_e = max(0, len(p.get("nodes") or []) - 1)
+            old = (p.get("edge_sizes") or [])[:n_e] + [{}] * max(0, n_e - len(p.get("edge_sizes") or []))
+            p["edge_sizes"] = [e if e.get("size") and e.get("status") != "HOLD" else {"size": "", "status": "N/A", "basis": p["size_basis"]} for e in old]  # printed edge sizes kept
+        if p.get("status") == "HOLD" and re.search(r"line number|size|bypass", str(p.get("hold_reason") or ""), re.I):
+            p["status"], p["hold_reason"] = "OK", ""
+        bypass_cleared_lids.add(p.get("line_id", ""))
+        cleared_det += 1
     if bypass_cleared_lids:
         conn["holds"] = [h for h in conn.get("holds", []) if not any(h.get("id") == f"H-{lid}" or h.get("ref") == lid for lid in bypass_cleared_lids)]
 
@@ -1122,7 +1490,8 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
         nodes = [n for n in (p.get("nodes") or []) if not str(n).startswith("OPEN@")]
         cats = [item_by_id.get(n, {}).get("category", "tee" if str(n).startswith("T") else "") for n in nodes]
         valves = [item_by_id[n] for n in nodes if item_by_id.get(n, {}).get("category") == "valve"]
-        if len(valves) >= 1 and len(nodes) <= 3 and all(c in ("valve", "tee", "") for c in cats):
+        through = p.get("bypass") or (len(cats) >= 2 and cats[0] == "tee" and cats[-1] == "tee")  # tee-valve-tee is a bypass, not a stub: no open end
+        if len(valves) >= 1 and len(nodes) <= 3 and all(c in ("valve", "tee", "") for c in cats) and not through:
             candidates.append(("tapped_valve", (p, valves[0])))
 
     if not candidates:
@@ -1315,6 +1684,18 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
         lbl["category"] = "note"
         cleaned.append(lbl)
 
+    # 1c. R29: a mathematical sign next to an instrument tag defines that instrument's function
+    insts = [it for it in cleaned if it["category"] == "instrument" and it.get("bbox_px")]
+    for sg in [it for it in cleaned if is_function_sign(it) and it.get("bbox_px")]:
+        near = [i for i in insts if _gap(sg["bbox_px"], i["bbox_px"]) <= 20]
+        if len(near) != 1:
+            continue
+        sign = str((sg.get("attributes") or {}).get("text") or sg.get("tag") or "").strip() or sg.get("type", "")
+        a = near[0].setdefault("attributes", {})
+        a["computing_function"], a["computing_function_basis"] = sign, f"R29: sign {sg['id']} drawn next to the tag"
+        id_remap[sg["id"]] = near[0]["id"]
+        cleaned.remove(sg)
+
     # 2. Bind every nozzle to its parent equipment node
     next_id = len(cleaned) + 100
     nozzle_port_name: dict[str, str] = {}
@@ -1394,7 +1775,7 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
         p["nodes"] = new_nodes
         p["ports"] = ports
         sz = p.get("size") or ""
-        p["edge_sizes"] = [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_line_no" if sz else "size pending review"} for _ in range(max(0, len(new_nodes) - 1))]
+        p["edge_sizes"] = edge_sizes_for(p, sz, max(0, len(new_nodes) - 1))
         kept_pipes.append(p)
 
     # Anchor pipe endpoints cleanly onto off-page connector bbox edges (wide 200px boxes miss center-distance checks!)
@@ -1420,14 +1801,20 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
                     nodes.append(best_oid)
         p["nodes"] = nodes
         sz = p.get("size") or ""
-        p["edge_sizes"] = [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_line_no" if sz else "size pending review"} for _ in range(max(0, len(nodes) - 1))]
+        p["edge_sizes"] = edge_sizes_for(p, sz, max(0, len(nodes) - 1))
 
     # Step 6d & 6e: Deterministic 600 DPI line-number assignment & R19/R21/arrow flow propagation
-    assigned_ln, propagated_flow = assign_line_numbers_and_flow(cleaned, kept_pipes, conn)
+    assigned_ln, propagated_flow = assign_line_numbers_and_flow(cleaned, kept_pipes, conn, run)
     print(f"Step 6d/6e deterministic pass: assigned_line_numbers={assigned_ln}, propagated_flow={propagated_flow}")
 
     # Step 6f / Rule R24: Eliminate all overlapping pipe sections, merge degree-2 continuations, and run hard Overlap QA Gate
     kept_pipes, overlap_qa = resolve_pipe_overlaps_and_qa(run, cleaned, kept_pipes, conn)
+
+    # R28 breaks inline, R31 spectacle blind position, R30 line-jump tunnels
+    rule_log = apply_line_symbol_rules(run, cleaned, kept_pipes, conn, signals)
+    (run / "audit").mkdir(parents=True, exist_ok=True)
+    (run / "audit/line_symbol_rules.json").write_text(json.dumps(rule_log, indent=2, ensure_ascii=False) + "\n")
+    print(f"R28-R33 line symbol rules: {len(rule_log)} actions (audit/line_symbol_rules.json)")
 
     # Never invent instrument links by proximity (all instrument tubes & signals must come from actual traced lines!)
     # Rule R23 QA Gate: flag any remaining floating valve, field measurement instrument, or off-page connector as HOLD
@@ -1446,9 +1833,9 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
             it["status"] = "HOLD"
             it["hold_reason"] = it.get("hold_reason") or "R23: floating valve must connect to pipe or equipment"
             r23_holds += 1
-        elif cat == "offpage" and iid not in pipe_linked:
+        elif cat == "offpage" and iid not in pipe_linked and iid not in sig_nbrs:
             it["status"] = "HOLD"
-            it["hold_reason"] = it.get("hold_reason") or "R23: floating off-page connector must connect to a pipe"
+            it["hold_reason"] = it.get("hold_reason") or "R23: floating off-page connector must connect to a pipe or signal line"
             r23_holds += 1
         elif cat == "instrument" and iid not in pipe_linked and iid not in sig_nbrs:
             it["status"] = "HOLD"
@@ -1465,7 +1852,7 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
         p["nodes"] = [nid for nid in p.get("nodes", []) if nid in valid_node_ids]
         if len(p["nodes"]) >= 2:
             sz = p.get("size") or ""
-            p["edge_sizes"] = [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_line_no" if sz else "size pending review"} for _ in range(len(p["nodes"]) - 1)]
+            p["edge_sizes"] = edge_sizes_for(p, sz, len(p["nodes"]) - 1)
             final_pipes.append(p)
     kept_pipes = final_pipes
     for idx_p, p in enumerate(kept_pipes, start=1):

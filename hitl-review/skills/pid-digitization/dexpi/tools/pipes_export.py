@@ -79,8 +79,12 @@ CLS = {"gate valve": P + "GateValve", "check valve": P + "CheckValve", "control 
        "concentric reducer": P + "PipeReducer", "spectacle blind": P + "LineBlind", "blank-off": P + "BlindFlange",
        "removable spool": P + "PipeFitting", "orifice plate (flow element body)": P + "FlowMeasuringElement",
        "Coriolis flow meter (flow element)": P + "MassFlowMeasuringElement", "pipe class break": P + "PropertyBreak",
-       "strainer (T-type)": P + "Strainer", "SN item (box tag)": P + "PipeFitting", "branch tee": P + "PipeTee"}
-EQ = {"centrifugal pump": E + "CentrifugalPump", "shell and tube heat exchanger": E + "TubularHeatExchanger"}
+       "strainer (T-type)": P + "Strainer", "SN item (box tag)": P + "PipeFitting", "branch tee": P + "PipeTee",
+       # 14780-8120-25-21-0010 (classes looked up in schema/dexpi-xml-models-2.0.1/Plant.xml)
+       "safety relief valve": P + "SafetyValveOrFitting", "ball valve": P + "BallValve", "globe valve": P + "GlobeValve",
+       "reducer": P + "PipeReducer", "blankoff": P + "BlindFlange", "orifice flow element": P + "FlowMeasuringElement",
+       "inline item box": P + "PipeFitting", "pressure pickup (pilot sensing point)": P + "PipeFitting"}
+EQ = {"centrifugal pump": E + "CentrifugalPump", "shell and tube heat exchanger": E + "TubularHeatExchanger", "vessel (column)": E + "ProcessColumn"}
 SKIP_ATTR = lambda k: k in PROVENANCE or k.endswith("_px") or k in ("ports",)
 
 
