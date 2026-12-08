@@ -136,6 +136,7 @@ with tempfile.TemporaryDirectory() as t:
     C.apply_line_symbol_rules(run, c5, [p5], conn5, [])
     assert [z["size"] for z in p5["edge_sizes"]] == ['6"', '4"', '4"', '3"', '3"', '4"', '4"', '6"'], p5["edge_sizes"]
     assert [h["id"] for h in conn5["holds"]] == ["H5"], conn5["holds"]
+    assert [z["status"] for z in p5["edge_sizes"]][1:7] == ["INFERRED", "INFERRED", "OK", "OK", "INFERRED", "INFERRED"], p5["edge_sizes"]  # station pipe inferred, CV body printed
     p5b = dict(p5, edge_sizes=[{"size": "", "status": "HOLD"} for _ in range(8)]); c5[5]["attributes"] = {}     # one block valve unprinted -> no exception
     C.apply_line_symbol_rules(run, c5, [p5b], {"tees": conn3["tees"]}, [])
     assert [z["status"] for z in p5b["edge_sizes"]] == ["HOLD"] * 3 + ["OK"] * 2 + ["HOLD"] * 3, p5b["edge_sizes"]
@@ -171,4 +172,70 @@ assert C.bypass_size('6"', ['4"', '4"'])[:2] == ('4"', "OK")
 assert C.bypass_size('4"', ['4"'], '3"')[:2] == ('4"', "OK")
 assert C.bypass_size('6"', ['4"', '3"'])[:2] == ("", "HOLD")
 assert C.bypass_size('6"', [], '2"')[:2] == ('2"', "OK") and C.bypass_size('6"', [])[:2] == ("", "HOLD")
+# R34-R36 deduction: everything set is INFERRED, disagreement stays HOLD
+H_, K_ = (lambda: {"size": "", "status": "HOLD", "basis": "not printed"}), (lambda z: {"size": z, "status": "OK", "basis": "printed"})
+items = [{"id": "R1", "category": "special", "type": "reducer", "attributes": {"size_as_drawn": '6"x8"'}},
+         {"id": "R2", "category": "special", "type": "reducer", "attributes": {"size_as_drawn": '3"X2"'}},
+         {"id": "V1", "category": "valve", "type": "gate valve"}, {"id": "V2", "category": "valve", "type": "gate valve", "attributes": {"size_as_drawn": '2"'}},
+         {"id": "V3", "category": "valve", "type": "gate valve", "attributes": {"size_as_drawn": '¾"'}}, {"id": "EQ", "category": "equipment"},
+         {"id": "V4", "category": "valve", "type": "gate valve", "attributes": {"size_as_drawn": '1"'}}]
+P = lambda lid, ns, es, **k: {"line_id": lid, "nodes": ns, "edge_sizes": es, "path_px": [[0, i] for i in range(len(ns))], "flow": "HOLD", "flow_status": "HOLD", **k}
+a1 = P("A1", ["EQ", "V1", "R1"], [K_('8"'), H_()])        # R35: V1 passes 8" on; R34: other side of 6"x8" is 6"
+a2 = P("A2", ["R1", "T1"], [H_()])
+a3 = P("A3", ["T1", "T2"], [H_()])                         # tee-bounded, no source: stays HOLD (never crosses a tee)
+a4 = P("A4", ["T2", "V2", "EQ"], [K_('3"'), H_()])         # V2 printed 2" vs 3" edge on one run: conflict, HOLD
+a5 = P("A5", ["R2", "EQ"], [H_()])                         # 3"x2" with no known side: HOLD
+a6 = P("A6", ["T2", "V3"], [H_()])                         # stub to an end valve: takes the valve size
+a7 = P("A7", ["T1", "V4", "T2"], [H_(), H_()], bypass=True)  # bypass: R25 owns it
+cn = {"tees": [{"tee_id": "T1", "px": [0, 0]}, {"tee_id": "T2", "px": [0, 0]}], "pipes": [a1, a2, a3, a4, a5, a6, a7]}
+C.apply_deduction_rules(None, items, cn)
+assert a1["edge_sizes"][1]["size"] == '8"' and a1["edge_sizes"][1]["status"] == "INFERRED", a1
+assert a2["edge_sizes"][0]["size"] == '6"' and a2["edge_sizes"][0]["basis"].startswith("R34"), a2
+assert a3["edge_sizes"][0]["status"] == "HOLD" and a4["edge_sizes"][1]["status"] == "HOLD" and a4["size_candidate"] == ['2"', '3"'], (a3, a4)
+assert a5["edge_sizes"][0]["status"] == "HOLD" and a6["edge_sizes"][0]["size"] == '¾"' and all(z["status"] == "HOLD" for z in a7["edge_sizes"]), (a5, a6, a7)
+# R36: in + in at a tee -> third out (reversed so node order = flow, edge sizes flip with it); in + out -> undetermined
+f1 = P("F1", ["X1", "T"], [K_('2"')], flow="forward", flow_status="DRAWN")
+f2 = P("F2", ["X2", "T"], [K_('2"')], flow="forward", flow_status="DRAWN")
+f3 = P("F3", ["X3", "V1", "T"], [K_('4"'), K_('3"')])      # drawn toward the tee: must be reversed
+g1 = P("G1", ["Y1", "U"], [K_('2"')], flow="forward", flow_status="DRAWN")
+g2 = P("G2", ["U", "Y2"], [K_('2"')], flow="forward", flow_status="DRAWN")
+g3 = P("G3", ["U", "Y3"], [K_('2"')])
+cf = {"tees": [{"tee_id": "T", "px": [0, 0]}, {"tee_id": "U", "px": [0, 0]}], "pipes": [f1, f2, f3, g1, g2, g3]}
+C.apply_deduction_rules(None, items, cf)
+assert f3["flow_status"] == "INFERRED" and f3["nodes"] == ["T", "V1", "X3"] and [z["size"] for z in f3["edge_sizes"]] == ['3"', '4"'], f3
+assert g3["flow_status"] == "HOLD", g3
+# Label leader seed: 3" label's leader touches the tee-valve-tee segment; R35 sizes that run and no further (runs stop at tees)
+it2 = [{"id": "PU", "category": "equipment", "bbox_px": [90, 90, 110, 110]},
+       {"id": "RD", "category": "special", "type": "reducer", "bbox_px": [190, 90, 210, 110], "attributes": {"size_as_drawn": '3"x1½"'}},
+       {"id": "GV", "category": "valve", "type": "gate valve", "bbox_px": [490, 90, 510, 110]},
+       {"id": "LBL", "category": "line_label", "tag": '3"-PYL-21-003010-B2A1-NI', "bbox_px": [600, 40, 900, 60], "attributes": {"leader_end_px": [600, 102]}}]
+pl = {"line_id": "L8", "line_no": '3"-PYL-21-003010-B2A1-NI', "line_no_status": "OK", "nodes": ["PU", "RD", "TA", "GV", "TB"], "path_px": [[100, 100], [900, 100]],
+      "edge_sizes": [H_() for _ in range(4)], "flow": "forward", "flow_status": "DRAWN"}
+C.apply_deduction_rules(None, it2, {"tees": [{"tee_id": "TA", "px": [300, 100]}, {"tee_id": "TB", "px": [900, 100]}], "pipes": [pl]})
+assert [z["size"] for z in pl["edge_sizes"]] == ["", "", '3"', '3"'], pl["edge_sizes"]  # RD->TA is its own run (reducer..tee): no source, so R34 cannot orient
+for t in ('¾"-PYL-21-003028-B2A1-NI', '6"-S1.5-66-060107-MS11-H', '4"-SC40-21-005003-MS13-H', '1½"-F-21-003014-B2A1-NI', '12"-PG-21-010015-B1A1-PP'):
+    assert C._ln_key(t) == t, (t, C._ln_key(t))
+# Tier 2 size callout: a bare printed 1½" whose leader ends on one pipe sizes that run; an AxB callout is not a pipe size
+with tempfile.TemporaryDirectory() as t3:
+    r3 = Path(t3); (r3 / "lines").mkdir()
+    (r3 / "lines/reread.json").write_text(__import__("json").dumps({"size_callouts": [
+        {"id": "SC1", "text": '1½"', "leader_end_px": [400, 103]}, {"id": "SC2", "text": '4"X8"', "leader_end_px": [400, 103]}]}))
+    br = {"line_id": "BR", "nodes": ["TA", "GV", "TB"], "path_px": [[300, 100], [900, 100]], "edge_sizes": [H_(), H_()], "flow": "forward", "flow_status": "DRAWN"}
+    lg = C.apply_deduction_rules(r3, it2[:3], {"tees": [{"tee_id": "TA", "px": [300, 100]}, {"tee_id": "TB", "px": [900, 100]}], "pipes": [br]})
+    assert [z["size"] for z in br["edge_sizes"]] == ['1½"', '1½"'] and "size callout SC1" in br["edge_sizes"][1]["basis"], br
+    assert any(x.get("id") == "SC2" for x in lg), lg
+# Through-tee: the collinear run takes the size across tee TT; the perpendicular branch does not
+it4 = [{"id": "X1", "category": "equipment", "bbox_px": [90, 490, 110, 510]}, {"id": "X2", "category": "equipment", "bbox_px": [890, 490, 910, 510]},
+       {"id": "X3", "category": "equipment", "bbox_px": [490, 890, 510, 910]}]
+hl = {"line_id": "HL", "nodes": ["X1", "TT"], "path_px": [[100, 500], [500, 500]], "edge_sizes": [K_('4"')]}
+hr = {"line_id": "HR", "nodes": ["TT", "X2"], "path_px": [[500, 500], [900, 500]], "edge_sizes": [H_()]}
+bv = {"line_id": "BV", "nodes": ["TT", "X3"], "path_px": [[500, 500], [500, 900]], "edge_sizes": [H_()]}
+C.apply_deduction_rules(None, it4, {"tees": [{"tee_id": "TT", "px": [500, 500]}], "pipes": [hl, hr, bv]})
+assert hr["edge_sizes"][0]["size"] == '4"' and "through tee TT" in hr["edge_sizes"][0]["basis"] and bv["edge_sizes"][0]["status"] == "HOLD", (hr, bv)
+# R34 check: an inference that puts the same size on both sides of a reducer is reverted to HOLD
+it5 = [{"id": "Q1", "category": "equipment", "bbox_px": [90, 90, 110, 110]}, {"id": "RQ", "category": "special", "type": "reducer", "bbox_px": [490, 90, 510, 110], "attributes": {"size_as_drawn": '3"x2"'}},
+       {"id": "VQ", "category": "valve", "type": "gate valve", "bbox_px": [690, 90, 710, 110], "attributes": {"size_as_drawn": '2"'}}, {"id": "Q2", "category": "equipment", "bbox_px": [890, 90, 910, 110]}]
+pq = {"line_id": "PQ", "nodes": ["Q1", "RQ", "VQ", "Q2"], "path_px": [[100, 100], [900, 100]], "edge_sizes": [K_('2"'), H_(), H_()]}
+lq = C.apply_deduction_rules(None, it5, {"tees": [], "pipes": [pq]})
+assert [z["status"] for z in pq["edge_sizes"]] == ["OK", "HOLD", "HOLD"] and "R34 check" in pq["edge_sizes"][1]["basis"], pq
 print("test_flow_arrow: OK")

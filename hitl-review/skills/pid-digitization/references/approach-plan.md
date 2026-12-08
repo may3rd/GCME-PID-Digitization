@@ -5,13 +5,21 @@
 
 ---
 
+## Model selection
+
+Every step runs on the model chosen in HITL-Review AI settings (`model`) unless the user names another model for that step. Step keys: `crop` (drawing-area bbox), `metadata` (title block), `symbols` (Step 2), `trace` (Steps 6 / 6a / 6b), `recover` (R23, Step 6c), `reread` (tier 2).
+- Record overrides in `RUN/model_config.json`: `{"default": "", "steps": {"trace": "<model id>"}}`. Treat it as a hashed run input; an empty file or empty values mean the default above.
+- Scripts (`scripts/model_select.py`): `--model M` for all steps, `--step-model STEP=M` (repeatable) per step, or `model_config.json`; order is `--step-model`, config step, `--model`, config default, env `GARNET_MODEL`, the provider's own default. The pipeline prints the models it will use.
+- In-session reads (`crop`, `metadata`, `reread`, or any step run by an agent): do them yourself on the default model; when a step names a different model, run that read in a sub-agent on that model.
+- Record the exact model per tile, batch and step in the audit. Never switch a step's model silently.
+
 ## Pipeline Steps
 
 | Step | Work | AI model to be used | Output / gate |
 |---|---|---|---|
 | 1 | Crop drawing area, prepare source, tile, and triage | **GPT-6.1 Terra** (`openai/gpt-6.1-terra`) on 150 DPI overview for crop bbox; `prepare_tiles.py` + `offline_triage.py` (no AI) | **Hard stop:** do not proceed until the drawing-area crop is verified. |
 | 1.1 | Read P&ID metadata | OpenCode Go DeepSeek V4.1 Flash (small vision) | Record exact printed metadata and source evidence in `drawing_metadata.json` and the run output. |
-| 2 | Detect symbols and lines | Choose GPT-6.1 Terra, Gemini 4 Carbon, Grok 4.7, or Claude Opus 5.5 | Log the exact provider/model for each tile or batch; preserve raw detections. |
+| 2 | Detect symbols and lines | the **step model** | Log the exact provider/model for each tile or batch; preserve raw detections. |
 | 2.1 | Create and review tile overlays | No AI model; deterministic renderer and visual review | Create one overlay per tile and review it before consolidation. |
 | 3 | Deduplicate overlaps and combine detection tiles | Deterministic Python/SAHI-style merging script (no AI) | Combine tile detections into sheet coordinates; keep provenance; do not join unsupported paths. |
 | 4 | Consolidate and classify symbols | `offline_consolidate.py` (no AI); DeepSeek V4.1 Flash only for unresolved `uncertain` classes | Apply S1–S5; ambiguous classifications remain HOLD. |
@@ -34,7 +42,7 @@
 - Record exact printed values, including sheet number, drawing title, revision, project/unit, and any printed status/date fields, in `drawing_metadata.json` and the run output. Preserve raw transcription, source region, and confidence/status for each field. Unreadable or conflicting values stay `HOLD`; never infer missing metadata.
 
 ### Step 2 — Symbol & Line Detection (300 DPI Standard)
-- Run symbol and line detection on routed tiles using **GPT-6.1 Terra, Gemini 4 Carbon, Grok 4.7, or Claude Opus 5.5**. Record the exact provider/model per tile or batch; do not silently change models or call other bots.
+- Run symbol and line detection on routed tiles using the **step model**. Record the exact provider/model per tile or batch; do not silently change models or call other bots.
 - Use the versioned symbol and line detection prompts in `references/` unchanged except for their input blocks. Save the rendered prompt and hash for each call; preserve raw response and provider/model provenance.
 - Enforce compact structured JSON output in sheet coordinates with source tile IDs/origins, bounding boxes or polylines, raw printed text/tags, and explicit `HOLD` flags for uncertain items.
 - Escalate individual crops to **600 DPI** only when 300 DPI leaves small text (reducer callouts, instrument tags, line numbers) ambiguous, unless the person explicitly selected another DPI for the run.

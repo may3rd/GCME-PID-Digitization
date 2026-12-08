@@ -102,16 +102,39 @@ for n in notes:
     if n['status'] == 'HOLD': hold('note', n['id'], n['text'][:60], n['bbox_px'], n['hold_reason'], 'symbols')
 for L in lines:
     px = L['path_px'][0]
-    if L.get('status') == 'HOLD': hold('line', L['line_id'], 'line status', px, L.get('hold_reason', ''), 'lines')
+    dup_ln = L.get('line_no_status') == 'HOLD' and 'line number' in str(L.get('hold_reason', '')).lower()  # same fact as the line_no row
+    if L.get('status') == 'HOLD' and not dup_ln: hold('line', L['line_id'], 'line status', px, L.get('hold_reason', ''), 'lines')
     if L.get('line_no_status') == 'HOLD': hold('line', L['line_id'], 'line_no', px, 'no line number drawn / not readable for this pipe (' + L.get('line_no_basis', '') + ')', 'lines')
     for k, z in enumerate(L['edge_sizes']):
         if z['status'] == 'HOLD': hold('line', L['line_id'], f"size {L['nodes'][k]}->{L['nodes'][k+1]}", px, z['basis'], 'lines')
     if L.get('flow_status') == 'HOLD': hold('line', L['line_id'], 'flow', px, 'no flow arrow drawn and no pump/check/PSV basis', 'lines')
+    inf = [f"{L['nodes'][k]}->{L['nodes'][k+1]} {z['size']}" for k, z in enumerate(L['edge_sizes']) if z['status'] == 'INFERRED']
+    if inf: hold('inferred', L['line_id'], 'size (confirm)', px, 'INFERRED, confirm: ' + '; '.join(inf) + ' | ' + L['edge_sizes'][next(k for k, z in enumerate(L['edge_sizes']) if z['status'] == 'INFERRED')]['basis'], 'lines')
+    if L.get('flow_status') == 'INFERRED': hold('inferred', L['line_id'], 'flow (confirm)', px, 'INFERRED, confirm: ' + str(L.get('direction_basis', '')), 'lines')
 for s in c['signals']:
     if s.get('status') == 'HOLD': hold('signal', s['id'], 'signal', s['path_px'][0], s.get('hold_reason', ''), 'lines')
-known = {(h['ref']) for h in H}
+# reader holds (lines/connections.json "holds", ids H001..): a pipe_size / pipe_flow / pipe_identity hold whose px lies on exactly
+# one final line is that line's fact. Still HOLD there -> its reason is added to the line's row; settled -> archived, not a row.
+def _d(q, a, b):
+    (x, y), (x1, y1), (x2, y2) = q, a, b; L2 = (x2 - x1) ** 2 + (y2 - y1) ** 2
+    t = 0 if not L2 else max(0, min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / L2))
+    return ((x - x1 - t * (x2 - x1)) ** 2 + (y - y1 - t * (y2 - y1)) ** 2) ** 0.5
+FIELD = {'pipe_size': 'size', 'pipe_flow': 'flow', 'pipe_identity': 'line_no'}
+superseded, appended = [], 0
+BLANKET = {'parsed_from_line_no', 'parsed_from_600dpi_line_no', 'size pending review'}  # a whole-line fill does not settle a reader's size doubt
 for h in c['holds']:
-    if h['id'] not in known: hold('reader', h['id'], 'line reader hold', h.get('px', ''), h['reason'], 'lines')
+    f = FIELD.get(h['reason'].split(':')[0].strip()); q = h.get('px')
+    on = [L for L in lines if f and q and len(L['path_px']) >= 2 and min(_d(q, a, b) for a, b in zip(L['path_px'], L['path_px'][1:])) <= 12]
+    if len(on) != 1 or (f == 'size' and all(z.get('basis') in BLANKET for z in on[0]['edge_sizes'])):
+        hold('reader', h['id'], 'line reader hold', q or '', h['reason'], 'lines'); continue
+    L = on[0]
+    rows = [r for r in H if r['ref'] == L['line_id'] and r['category'] == 'line' and r['what'].split(' ')[0] == f]
+    if rows: rows[0]['reason'] += f" | reader {h['id']}: {h['reason']}"; appended += 1; continue
+    st = {'size': ','.join(sorted({z['status'] for z in L['edge_sizes']})), 'flow': L.get('flow_status', ''), 'line_no': L.get('line_no_status', '')}[f]
+    superseded.append(dict(reader_hold=h['id'], px=q, reason=h['reason'], line_id=L['line_id'], field=f, final_status=st,
+                           final_basis={'size': '; '.join(sorted({z['basis'] for z in L['edge_sizes']}))[:300], 'flow': L.get('direction_basis', ''), 'line_no': L.get('line_no_basis', '')}[f]))
+with open('model/reader_holds_superseded.csv', 'w', newline='') as f_:
+    w = csv.DictWriter(f_, ['reader_hold', 'px', 'reason', 'line_id', 'field', 'final_status', 'final_basis']); w.writeheader(); w.writerows(superseded)
 deg = collections.Counter(x for e in edges for x in (e['source'], e['target']))
 isolated = [n['id'] for n in nodes if deg[n['id']] == 0]
 sig_ann = [x for x in isolated if next(n for n in nodes if n['id'] == x)['attributes'].get('on_signal_between')]
@@ -138,4 +161,7 @@ print('isolated', isolated)
 if __name__ == '__main__':
     # self-check: every edge resolves, every pipe chain is reproduced edge for edge
     assert sum(len(p['nodes']) - 1 for p in c['pipes']) == sum(1 for e in edges if e['kind'] == 'process')
+    # every reader hold is a row, evidence on a line row, or archived as superseded: none dropped
+    assert sum(1 for h in H if h['category'] == 'reader') + appended + len(superseded) == len(c['holds']), 'reader hold conservation'
+    print('reader holds:', len(c['holds']), '-> rows', sum(1 for h in H if h['category'] == 'reader'), 'on line rows', appended, 'superseded', len(superseded))
     assert len(set(e['id'] for e in edges)) == len(edges)

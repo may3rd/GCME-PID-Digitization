@@ -35,8 +35,8 @@ PSV_TAG_RE = re.compile(r"^(?:PSV|PRV|RV|SV)[-\s]?\d", re.I)
 CV_TAG_RE = re.compile(r"^(?:PV|FV|LV|TV|XV|PCV|FCV|LCV|TCV|SDV|BDV|MOV|HV)[-\s]?\d", re.I)
 SIZE_CALLOUT_RE = re.compile(r'^(?:\d+(?:\s*\d+/\d+|/\d+)?|[¼½¾])\s*["\'”]\s*(?:[Xx×]\s*(?:\d+(?:/\d+)?|[¼½¾])\s*["\'”]?|[A-Z]{0,2})$')
 LINE_NUM_RE = re.compile(
-    r'(?P<size>\d+(?:\s*\d+/\d+|/\d+|[½¼¾])?)["\'”]\s*[-–]\s*'
-    r'(?P<service>[A-Z]{1,4})\s*[-–]\s*(?P<unit>\d{2,4})\s*[-–]\s*(?P<seq>\d{4,6}[A-Z]?)'
+    r'(?P<size>\d+(?:\s*\d+/\d+|/\d+|[½¼¾])?|[½¼¾])["\'”]\s*[-–]\s*'  # 3", 1½", ¾"
+    r'(?P<service>[A-Z][A-Z0-9.]{0,5})\s*[-–]\s*(?P<unit>\d{2,4})\s*[-–]\s*(?P<seq>\d{4,6}[A-Z]?)'  # service PYL, F, S1.5, SC40
     r'(?:\s*[-–]\s*(?P<spec>[A-Z0-9]{2,6}))?(?:\s*[-–]\s*(?P<ins>[A-Z0-9]{1,4}))?'
 )
 LINE_PALETTE = [
@@ -613,9 +613,9 @@ def apply_line_symbol_rules(run: Path, cleaned: list[dict], pipes: list[dict], c
     #      reducer-CV-reducer edges. Station exception to R25: pipe from those inner reducers out to the next reducer
     #      takes the station block-valve size when every printed valve size in that span agrees (reducer size unprinted).
     is_red = lambda n: "reducer" in str(by_id.get(n, {}).get("type") or "").lower()
-    def fill(es, j, size, basis):
+    def fill(es, j, size, basis, status="OK"):
         if es[j].get("status") == "HOLD" or not es[j].get("size"):
-            es[j] = dict(es[j], size=size, status="OK", basis=basis)
+            es[j] = dict(es[j], size=size, status=status, basis=basis)
     def drop_reader_holds(r1, r2):
         if r1 and r2:
             # ponytail: reader hold px is a section start; a px AT a reducer could be the section leaving the station,
@@ -642,7 +642,7 @@ def apply_line_symbol_rules(run: Path, cleaned: list[dict], pipes: list[dict], c
             if len(vs) == 1 and "" not in vs:
                 v = vs.pop()
                 for j in list(range(lo, k - 1)) + list(range(k + 1, hi)):
-                    fill(es, j, v, f"R32 station exception (inferred): block valves {v} between reducers {ns[lo]}/{ns[hi]} around {tag}; reducer size not printed")
+                    fill(es, j, v, f"R32 station exception (inferred): block valves {v} between reducers {ns[lo]}/{ns[hi]} around {tag}; reducer size not printed", "INFERRED")
                 span = (lo, hi)
                 log.append(f"R32 {it['id']}: station pipe {v} from block valves between {ns[lo]}/{ns[hi]}")
             else:
@@ -1183,14 +1183,58 @@ def resolve_pipe_overlaps_and_qa(run: Path, cleaned: list[dict], kept_pipes: lis
     return accepted, qa_report
 
 
+def _label_text(it: dict) -> str:
+    """Printed text of a line_label item: its tag, or attributes.text when the reader left the tag empty."""
+    return str(it.get("tag") or (it.get("attributes") or {}).get("text") or "")
+
+
+def _ln_key(t: str) -> str:
+    m = LINE_NUM_RE.search(str(t or "").replace("”", '"').replace("''", '"'))
+    return m.group(0).strip() if m else ""
+
+
+def apply_reread_inputs(run: Path | None, cleaned: list[dict]) -> list[dict]:
+    """Tier 2 reads (lines/reread.json, from 600 DPI crops made by reread_crops.py): leader ends of printed line labels and
+    printed valve sizes the first read missed. A label read whose text differs from the label as first read, or a size
+    that is not a printed size, is not used (logged). Never overwrites a value the first read recorded."""
+    f = run / "lines/reread.json" if run else None
+    if not f or not f.is_file():
+        return []
+    rr, by, log = json.loads(f.read_text()), {it["id"]: it for it in cleaned}, []
+    for e in rr.get("label_leaders", []):
+        it = by.get(e.get("id")) or {}
+        ok = it.get("category") == "line_label" and e.get("leader_end_px") and _ln_key(_label_text(it)) and _ln_key(_label_text(it)) == _ln_key(e.get("text"))
+        if ok and not (it.get("attributes") or {}).get("leader_end_px"):
+            it.setdefault("attributes", {}).update(leader_end_px=e["leader_end_px"], leader_source=f"600 DPI re-read {e.get('crop', '')}")
+        log.append({"kind": "label_leader", "id": e.get("id"), "used": bool(ok), "read": e.get("text"), "first_read": _label_text(it), "leader_end_px": e.get("leader_end_px")})
+    for e in rr.get("valve_sizes", []):
+        it, sz = by.get(e.get("id")) or {}, str(e.get("size_as_drawn") or "").strip()
+        ok = it.get("category") == "valve" and bool(SIZE_TXT.match(sz)) and not printed_size(it)
+        if ok:
+            it.setdefault("attributes", {}).update(size_as_drawn=sz, size_source=f"600 DPI re-read {e.get('crop', '')}")
+        log.append({"kind": "valve_size", "id": e.get("id"), "used": ok, "read": sz})
+    (run / "audit").mkdir(parents=True, exist_ok=True)
+    (run / "audit/reread_applied.json").write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n")
+    used = collections.Counter(x["kind"] for x in log if x["used"])
+    print(f"Tier 2 re-read inputs: {dict(used)} used of {len(log)} (audit/reread_applied.json)", flush=True)
+    return log
+
+
 def assign_line_numbers_and_flow(cleaned: list[dict], kept_pipes: list[dict], conn: dict, run: Path | None = None) -> tuple[int, int]:
     """Step 6d (600 DPI line-label assignment + unnumbered stub handling) & Step 6e (R19/R21/flow-arrow propagation)."""
     # --- Step 6d: printed line-number label -> pipe ONLY through its traced leader endpoint ---
     #     `attributes.leader_end_px` on the label item, within 12 px of exactly one pipe. Never by distance from the
     #     label text to a pipe (a label sits beside several lines; bypasses and drains picked up wrong numbers that way).
     assigned_ln, unplaced = 0, []
-    for it in cleaned:
-        m = LINE_NUM_RE.search((it.get("tag") or "").strip())
+    # Tier 2: 600 DPI crop re-reads (scripts/reread_crops.py) are labels like any other, placed by their leader end.
+    # A re-read is accepted only when the same string is already printed elsewhere on the sheet; otherwise it is
+    # recorded as a candidate on the line it points to and the line number stays HOLD (no text layer to check against).
+    rr_path = run / "lines/reread.json" if run else None
+    reread = json.loads(rr_path.read_text()).get("new_labels", []) if rr_path and rr_path.is_file() else []
+    is_red6 = {it["id"] for it in cleaned if "reducer" in str(it.get("type") or "").lower()}
+    printed = {_ln_key(_label_text(it)) for it in cleaned if it.get("category") == "line_label"} - {""}
+    for it in cleaned + [dict(r, tag=r.get("text", ""), attributes={"leader_end_px": r.get("leader_end_px")}, reread=True) for r in reread]:
+        m = LINE_NUM_RE.search((_label_text(it) if it.get("category") == "line_label" else it.get("tag") or "").strip())
         if not m:
             continue
         end = (it.get("attributes") or {}).get("leader_end_px")
@@ -1202,13 +1246,21 @@ def assign_line_numbers_and_flow(cleaned: list[dict], kept_pipes: list[dict], co
         winner = hit[0]
         if winner.get("line_no") and winner.get("line_no_status") == "OK":
             continue
+        if it.get("reread") and m.group(0).strip() not in printed:
+            winner["line_no_candidate"] = m.group(0).strip()
+            winner["line_no_basis"] = f"{winner.get('line_no_basis') or ''}; 600 DPI re-read {it['id']} reads '{m.group(0).strip()}', not printed elsewhere on the sheet: candidate only".lstrip("; ")
+            continue
         printed_size = m.string[m.start("size"):m.end("size") + 1] if m.group("size") else ""  # size with its printed inch mark
-        winner.update(line_no=m.group(0).strip(), line_no_status="OK", line_no_basis=f"label {it['id']} leader end {end}",
+        winner.update(line_no=m.group(0).strip(), line_no_status="OK", line_no_basis=f"label {it['id']} leader end {end}" + (f" (600 DPI re-read {it.get('crop', '')}, repeats a printed label)" if it.get("reread") else ""),
                       size=printed_size or winner.get("size") or "", fluid=m.group("service") or "", service_code=m.group("service") or "",
                       spec=m.group("spec") or "", insulation=m.group("ins") or "", status="OK", hold_reason="")
-        sz = winner["size"]
-        winner["edge_sizes"] = [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_600dpi_line_no" if sz else "size pending review"}
-                                for _ in range(max(0, len(winner.get("nodes", [])) - 1))]
+        sz, n_e = winner["size"], max(0, len(winner.get("nodes", [])) - 1)
+        if any(n in is_red6 for n in winner.get("nodes", [])):  # the label sizes only the segment its leader touches; R35/R34 carry it on
+            old = (winner.get("edge_sizes") or [])[:n_e]; old += [{}] * (n_e - len(old))
+            winner["edge_sizes"] = [o if o.get("size") and o.get("status") in ("OK", "INFERRED") else
+                                    {"size": "", "status": "HOLD", "basis": f"reducer on the line: line-number size {sz} sizes only the labelled segment (R35/R34)"} for o in old]
+        else:
+            winner["edge_sizes"] = [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_600dpi_line_no" if sz else "size pending review"} for _ in range(n_e)]
         assigned_ln += 1
     if unplaced:
         print(f"Step 6d: {len(unplaced)} line labels not placed by leader (pipe numbers from the trace stand): " + "; ".join(unplaced[:8]), flush=True)
@@ -1347,6 +1399,271 @@ CLIP_HINT_RE = re.compile(r"\b(clipp?ed|outside the|beyond the|tile edge|edge of
 LINE_SIZE_RE = re.compile(r'^(\d+(?:\s+\d+/\d+|/\d+|[½¼¾])?)["\'”]?')
 
 
+def _size_key(s: str) -> str:
+    """Comparison key only (never written back): 3" == 3'' == 3”."""
+    return re.sub(r'["”\'\s]', "", str(s)).lower()
+
+
+def apply_deduction_rules(run: Path | None, cleaned: list[dict], conn: dict) -> list[dict]:
+    """R34 reducer callout, R35 size continuity, R36 flow continuity / tee balance. Deterministic and order-independent
+    (fixpoint). Every value set here is INFERRED with its basis; any disagreement between sources stays HOLD.
+    Bypasses (R25) and sample-point lines (R27) are left to their own rules. Returns the audit log."""
+    log: list[dict] = []
+    by_id = {it["id"]: it for it in cleaned}
+    tees = {t["tee_id"] for t in conn.get("tees", [])}
+    cat = lambda n: "junction" if n in tees else str(by_id.get(n, {}).get("category") or "")
+    is_red = lambda n: "reducer" in str(by_id.get(n, {}).get("type") or "").lower()
+    allp = [p for p in conn.get("pipes", []) if len(p.get("nodes") or []) >= 2]
+    deg = collections.Counter(n for p in allp for a, b in zip(p["nodes"], p["nodes"][1:]) for n in (a, b))
+    own = lambda p: not (p.get("bypass") or str(p.get("line_no_basis") or "").startswith("bypass_of:")
+                         or str(p.get("size_basis") or "").startswith("R27")) and len(p.get("edge_sizes") or []) == len(p["nodes"]) - 1
+
+    # ---- R35 runs: edges joined through degree-2 inline valves / fittings / inline instruments. Tees, reducers,
+    #      equipment, off-page connectors and line ends bound a run: size may change there.
+    E = [(p, j) for p in allp if own(p) for j in range(len(p["nodes"]) - 1)]
+    at = collections.defaultdict(list)
+    for i, (p, j) in enumerate(E):
+        at[p["nodes"][j]].append(i); at[p["nodes"][j + 1]].append(i)
+    root = list(range(len(E)))
+    def find(i):
+        while root[i] != i:
+            root[i] = root[root[i]]; i = root[i]
+        return i
+    passable = lambda n: deg[n] == 2 and len(at[n]) == 2 and cat(n) in ("valve", "special", "instrument") and not is_red(n)
+    for n, ii in at.items():
+        if passable(n):
+            root[find(ii[0])] = find(ii[1])
+    runs = collections.defaultdict(list)
+    for i in range(len(E)):
+        runs[find(i)].append(i)
+    run_of = {i: find(i) for i in range(len(E))}
+    es = lambda i: E[i][0]["edge_sizes"][E[i][1]]
+    # Label leader seeds: a printed line label whose leader end touches exactly one final pipe sizes the edge it touches
+    # (edge located by projecting node centres and the leader end onto the traced path). A label whose number differs
+    # from that pipe's number seeds nothing.
+    tee_px = {t["tee_id"]: t.get("px") for t in conn.get("tees", [])}
+    def ctr(n):
+        b = by_id.get(n, {}).get("bbox_px")
+        return tee_px.get(n) or ([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] if b else None)
+    def arc(path, q):  # (distance to polyline, arc length of the projection)
+        best, s0 = (1e9, 0.0), 0.0
+        for a, b in zip(path, path[1:]):
+            L = math.dist(a, b)
+            t = 0 if not L else max(0.0, min(1.0, ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / L ** 2))
+            d = math.dist(q, (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
+            if d < best[0]:
+                best = (d, s0 + t * L)
+            s0 += L
+        return best
+    eidx = {(id(p), j): i for i, (p, j) in enumerate(E)}
+    seeds = collections.defaultdict(dict)
+    rr = run / "lines/reread.json" if run else None
+    callouts = json.loads(rr.read_text()).get("size_callouts", []) if rr and rr.is_file() else []
+    for it in cleaned + [{"id": e.get("id"), "category": "size_callout", "tag": e.get("text", ""), "attributes": {"leader_end_px": e.get("leader_end_px")}} for e in callouts]:
+        if it["category"] == "size_callout":  # bare printed pipe size with a leader (tier 2 re-read); reducer callouts (AxB) excluded
+            m_ = SIZE_TXT.match(str(it.get("tag") or ""))
+            if not m_ or re.search(r"[xX×]", it["tag"]) or not it["attributes"]["leader_end_px"]:
+                log.append({"rule": "R35", "action": "size callout not used", "id": it["id"], "text": it.get("tag")}); continue
+            it = dict(it, category="line_label", tag=m_.group(0).strip(), callout=True)
+        end, lk = (it.get("attributes") or {}).get("leader_end_px"), (it["tag"] if it.get("callout") else _ln_key(_label_text(it)))
+        if it.get("category") != "line_label" or not end or not lk:
+            continue
+        hits = [p for p in allp if len(p.get("path_px") or []) >= 2 and arc(p["path_px"], end)[0] <= 12]
+        if len(hits) != 1 or not own(hits[0]):
+            continue
+        p = hits[0]
+        if not it.get("callout") and _ln_key(p.get("line_no")) and _ln_key(p.get("line_no")) != lk:
+            log.append({"rule": "R35", "action": "HOLD (label leader on a line with another number)", "label": it["id"], "line": p.get("line_id"), "label_no": lk, "line_no": p.get("line_no")})
+            continue
+        s, ss = arc(p["path_px"], end)[1], [arc(p["path_px"], c)[1] if c else None for c in map(ctr, p["nodes"])]
+        j = None if None in ss or any(b < a for a, b in zip(ss, ss[1:])) else next((k for k in range(len(ss) - 1) if ss[k] <= s <= ss[k + 1]), None)
+        if j is None:
+            continue
+        if it.get("callout"):
+            size, what = lk, f"printed size callout {it['id']} {lk}"
+        else:
+            m = LINE_NUM_RE.search(lk); size, what = m.string[m.start("size"):m.end("size") + 1], f"label {it['id']} {lk}"
+        seeds[run_of[eidx[(id(p), j)]]].setdefault(_size_key(size), (size, f"{what} (leader end {end} on {p.get('line_id')} {p['nodes'][j]}->{p['nodes'][j + 1]})"))
+    label = lambda i: f"{E[i][0].get('line_id')} {E[i][0]['nodes'][E[i][1]]}->{E[i][0]['nodes'][E[i][1] + 1]}"
+
+    def cands(r):  # {size key: (printed text, source)} from every size source on the run
+        c = dict(seeds.get(r, {}))
+        for i in runs[r]:
+            z = es(i)
+            if z.get("size") and z.get("status") in ("OK", "INFERRED"):
+                c.setdefault(_size_key(z["size"]), (z["size"], f"edge {label(i)} ({z['status']}: {z.get('basis', '')})"))
+        nodes = {n for i in runs[r] for n in E[i][0]["nodes"][E[i][1]:E[i][1] + 2] if cat(n) == "valve" and (passable(n) or deg[n] == 1)}  # inline or stub-end valve
+        for n in sorted(nodes):
+            s = printed_size(by_id[n])
+            if s:
+                c.setdefault(_size_key(s), (s, f"valve {by_id[n].get('tag') or n} printed {s}"))
+        for p in {id(E[i][0]): E[i][0] for i in runs[r]}.values():  # line-number size, only on a pipe with no reducer in it
+            m = LINE_NUM_RE.search(str(p.get("line_no") or ""))
+            if m and p.get("line_no_status") == "OK" and not any(is_red(n) for n in p["nodes"]):
+                s = m.string[m.start("size"):m.end("size") + 1]
+                c.setdefault(_size_key(s), (s, f"line number {p['line_no']}"))
+        return c
+
+    def fill(r, size, why, rule):
+        n = 0
+        for i in runs[r]:
+            z = es(i)
+            if z.get("status") == "HOLD":
+                E[i][0]["edge_sizes"][E[i][1]] = dict(z, size=size, status="INFERRED", basis=f"{rule}: {why} (was HOLD: {z.get('basis', '')})")
+                log.append({"rule": rule, "edge": label(i), "size": size, "basis": why}); n += 1
+        return n
+
+    # Through-tee continuation: at a tee with three arms, the two arms whose traced paths leave the tee in opposite
+    # directions are the run; the third (perpendicular) arm is the branch. A run with no size source of its own takes
+    # the single size of the collinear run across the tee. Never into or out of the branch.
+    def point_at(path, s):
+        for a, b in zip(path, path[1:]):
+            L = math.dist(a, b)
+            if s <= L:
+                return (a[0] + (b[0] - a[0]) * s / max(L, 1e-9), a[1] + (b[1] - a[1]) * s / max(L, 1e-9))
+            s -= L
+        return tuple(path[-1])
+    def arm_dir(i, t):  # unit direction of edge i leaving tee t, from the traced path
+        p, j = E[i]
+        st, other = arc(p["path_px"], tee_px[t])[1], arc(p["path_px"], ctr(p["nodes"][j + 1 if p["nodes"][j] == t else j]) or tee_px[t])[1]
+        q = point_at(p["path_px"], st + (20 if other > st else -20)); v = (q[0] - tee_px[t][0], q[1] - tee_px[t][1]); n = math.hypot(*v)
+        return (v[0] / n, v[1] / n) if n > 5 else None
+    through = []  # (run a, run b, tee)
+    for t in tees:
+        ii = at.get(t, [])
+        if len(ii) != 3 or deg[t] != 3 or not tee_px.get(t):
+            continue
+        dv = [arm_dir(i, t) for i in ii]
+        if None in dv:
+            continue
+        cos = lambda a, b: dv[a][0] * dv[b][0] + dv[a][1] * dv[b][1]
+        pairs = [(a, b) for a, b in ((0, 1), (0, 2), (1, 2)) if cos(a, b) < -0.95]
+        if len(pairs) == 1:
+            a, b = pairs[0]; c = 3 - a - b
+            if abs(cos(a, c)) < 0.3 and abs(cos(b, c)) < 0.3 and run_of[ii[a]] != run_of[ii[b]]:
+                through.append((run_of[ii[a]], run_of[ii[b]], t))
+
+    conflicts: set = set()
+    changed = True
+    while changed:
+        changed = False
+        for ra, rb, t in through:
+            for a, b in ((ra, rb), (rb, ra)):
+                if a in conflicts or cands(a) or not any(es(i).get("status") == "HOLD" for i in runs[a]):
+                    continue
+                cb = cands(b)
+                if len(cb) == 1:
+                    (size, src), = cb.values()
+                    changed |= fill(a, size, f"straight through tee {t} from the collinear run: {src}", "R35") > 0
+        for r in runs:
+            if r in conflicts or not any(es(i).get("status") == "HOLD" for i in runs[r]):
+                continue
+            c = cands(r)
+            if len(c) == 1:
+                (size, src), = c.values()
+                changed |= fill(r, size, f"same run as {src}", "R35") > 0
+            elif len(c) > 1:
+                conflicts.add(r)
+                for i in runs[r]:
+                    if es(i).get("status") == "HOLD":
+                        E[i][0].setdefault("size_candidate", [])
+                        E[i][0]["size_candidate"] = sorted(set(E[i][0]["size_candidate"]) | {v[0] for v in c.values()})
+                log.append({"rule": "R35", "action": "HOLD (sources disagree)", "edges": [label(i) for i in runs[r]], "sources": [v[1] for v in c.values()]})
+        # R34: a reducer callout names both sizes; the side whose run size is known fixes the other side
+        for n in sorted(x for x in at if is_red(x) and len(at[x]) == 2 and deg[x] == 2):
+            call = re.split(r"\s*[xX×]\s*", str((by_id[n].get("attributes") or {}).get("size_as_drawn") or "").strip())
+            if len(call) != 2 or not all(SIZE_TXT.match(s if s.endswith(('"', "”", "'")) else s + '"') for s in call) or _size_key(call[0]) == _size_key(call[1]):
+                continue
+            r1, r2 = run_of[at[n][0]], run_of[at[n][1]]
+            if r1 == r2:
+                continue
+            for a, b in ((r1, r2), (r2, r1)):
+                ca, cb = cands(a), cands(b)
+                if len(ca) == 1 and not cb and b not in conflicts and any(es(i).get("status") == "HOLD" for i in runs[b]):
+                    ka = next(iter(ca)); keys = [_size_key(s) for s in call]
+                    if ka not in keys:
+                        conflicts.add(b)
+                        log.append({"rule": "R34", "action": "HOLD (known side matches neither callout size)", "reducer": n, "callout": "x".join(call), "known": ca[ka][0]})
+                        continue
+                    other = call[1 - keys.index(ka)]
+                    changed |= fill(b, other, f"reducer {by_id[n].get('tag') or n} callout {by_id[n]['attributes']['size_as_drawn']}, other side {ca[ka][0]} ({ca[ka][1]})", "R34") > 0
+
+    # R34 check: a reducer joins two different sizes, and its printed callout names both. If the sizes the pass left on
+    # its two sides are equal, or one is not in the callout, the INFERRED edges on both sides go back to HOLD.
+    # ponytail: reverts the two adjacent runs only; a fill made further on from a reverted run stands. Upgrade: carry provenance per edge.
+    for n in sorted(x for x in at if is_red(x) and len(at[x]) == 2 and deg[x] == 2):
+        r1, r2 = run_of[at[n][0]], run_of[at[n][1]]
+        k1, k2 = (_size_key(es(at[n][0]).get("size") or ""), _size_key(es(at[n][1]).get("size") or ""))
+        call = [_size_key(x) for x in re.split(r"\s*[xX×]\s*", str((by_id[n].get("attributes") or {}).get("size_as_drawn") or "").strip()) if x]
+        bad = (k1 and k1 == k2) or (len(call) == 2 and any(k and k not in call for k in (k1, k2)))
+        inf = [i for r in (r1, r2) for i in runs[r] if es(i).get("status") == "INFERRED" and str(es(i).get("basis", "")).startswith(("R34", "R35"))]
+        if bad and inf:
+            for i in inf:
+                z = es(i)
+                E[i][0]["edge_sizes"][E[i][1]] = {"size": "", "status": "HOLD", "basis": f"R34 check: reducer {by_id[n].get('tag') or n} {(by_id[n].get('attributes') or {}).get('size_as_drawn') or '(no callout)'} contradicts sizes {k1 or '?'} / {k2 or '?'}; inference {z['size']} reverted ({z['basis'][:160]})"}
+                E[i][0]["size_candidate"] = sorted(set(E[i][0].get("size_candidate") or []) | {z["size"]})
+            log.append({"rule": "R34", "action": "HOLD (reducer contradicts inferred sizes, reverted)", "reducer": n, "sides": [k1, k2], "reverted": [label(i) for i in inf]})
+
+    # ---- R36: flow by continuity and balance. At a node that is not equipment / off-page / line end, if every arm but
+    #      one has a known direction and those all flow the same way (all in, or all out), the last arm flows the other
+    #      way. One in + one out says nothing about a third arm. Bi-directional and N/A lines block the node.
+    known = lambda p: p.get("flow") in ("forward", "reverse") and str(p.get("flow_status") or "").upper() in ("DRAWN", "INFERRED", "OK")
+    unknown = lambda p: str(p.get("flow_status") or "").upper() == "HOLD"
+    blocked: set = set()
+    changed = True
+    while changed:
+        changed = False
+        arms = collections.defaultdict(list)  # node -> [(pipe, 'in' | 'out' | None (unknown) | 'x' (blocks), end_index)]
+        for p in allp:
+            ns, rev = p["nodes"], p.get("flow") == "reverse"
+            for j in range(len(ns) - 1):
+                for n, d, end in ((ns[j], "out", j), (ns[j + 1], "in", j + 1)):
+                    if known(p):
+                        arms[n].append((p, {"out": "in", "in": "out"}[d] if rev else d, end))
+                    else:
+                        arms[n].append((p, None if unknown(p) and id(p) not in blocked else "x", end))
+        props = collections.defaultdict(set)
+        why = {}
+        for n, A in arms.items():
+            if n not in tees and cat(n) not in ("valve", "special", "instrument"):
+                continue
+            if any(d == "x" for _, d, _ in A):
+                continue
+            unk = [a for a in A if a[1] is None]
+            kd = {d for _, d, _ in A if d}
+            if len(unk) != 1 or len(kd) != 1 or len(A) < 2:
+                continue
+            p, _, end = unk[0]
+            need = "out" if kd == {"in"} else "in"
+            ns = p["nodes"]
+            if 0 < end < len(ns) - 1:
+                continue
+            fwd = (end == 0) == (need == "out")
+            props[id(p)].add(fwd)
+            src = [f"{q.get('line_id')} {d}" for q, d, _ in A if d]
+            why.setdefault(id(p), []).append(f"at {n}: {', '.join(src)} -> this line flows {need}")
+        for p in allp:
+            v = props.get(id(p))
+            if not v:
+                continue
+            if len(v) > 1:
+                blocked.add(id(p))
+                log.append({"rule": "R36", "action": "HOLD (ends disagree)", "line": p.get("line_id"), "basis": why[id(p)]})
+                changed = True
+                continue
+            if not next(iter(v)):
+                _reverse_pipe(p)
+            p.update(flow="forward", flow_status="INFERRED", direction_basis="R36 " + "; ".join(why[id(p)]))
+            log.append({"rule": "R36", "line": p.get("line_id"), "basis": why[id(p)], "reversed": not next(iter(v))})
+            changed = True
+    if run:
+        (run / "audit").mkdir(parents=True, exist_ok=True)
+        (run / "audit/deduction_rules.json").write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n")
+    cnt = collections.Counter(e["rule"] + (" HOLD" if "action" in e else "") for e in log)
+    print(f"R34-R36 deduction: {dict(cnt)} (audit/deduction_rules.json)", flush=True)
+    return log
+
+
 def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
     """Step 6g: Post-stitch deterministic + Jev HOLD triage across notes, off-page boxes, alarm tags, PSVs, and line size/flow."""
     cleared_det = 0
@@ -1462,6 +1779,8 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
         cleared_det += 1
     if bypass_cleared_lids:
         conn["holds"] = [h for h in conn.get("holds", []) if not any(h.get("id") == f"H-{lid}" or h.get("ref") == lid for lid in bypass_cleared_lids)]
+
+    apply_deduction_rules(run, cleaned, conn)  # R34-R36 before Jev: deterministic values first
 
     api_key = _load_typesafe_key()
     if not api_key:
@@ -1804,6 +2123,7 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
         p["edge_sizes"] = edge_sizes_for(p, sz, max(0, len(nodes) - 1))
 
     # Step 6d & 6e: Deterministic 600 DPI line-number assignment & R19/R21/arrow flow propagation
+    apply_reread_inputs(run, cleaned)  # tier 2: label leader ends, valve sizes
     assigned_ln, propagated_flow = assign_line_numbers_and_flow(cleaned, kept_pipes, conn, run)
     print(f"Step 6d/6e deterministic pass: assigned_line_numbers={assigned_ln}, propagated_flow={propagated_flow}")
 

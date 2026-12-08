@@ -21,6 +21,8 @@ from pathlib import Path
 
 from PIL import Image
 
+import model_select
+
 Image.MAX_IMAGE_PIXELS = None
 SIZE_RE = re.compile(r'^(\d+(?:\s+\d+/\d+|/\d+|[½¼¾])?)\s*["\'”]?')
 LINE_PARSE_RE = re.compile(
@@ -508,7 +510,8 @@ def main() -> None:
     parser.add_argument("--revision", type=str, default="Z1")
     parser.add_argument("--provider", choices=("codex", "openrouter", "anthropic", "openai", "gemini"), default="openrouter", help="Vision backend (openrouter, codex, anthropic, openai, gemini)")
     parser.add_argument("--symbol-reasoning", choices=("high", "default"), default="high", help="Reasoning effort for tile symbol detection")
-    parser.add_argument("--model", type=str, default="", help="Optional model override")
+    parser.add_argument("--model", type=str, default="", help="Model for every step (default: RUN/model_config.json, env GARNET_MODEL, else the provider default)")
+    parser.add_argument("--step-model", action="append", default=[], metavar="STEP=MODEL", help="Model for one step: symbols, trace, recover (repeatable; beats --model)")
     args = parser.parse_args()
 
     bundle = Path(__file__).resolve().parent.parent
@@ -519,8 +522,11 @@ def main() -> None:
     api_key = load_provider_key(args.provider) if args.provider in PROVIDER_ENV_VARS else ""
     metrics = []
 
-    def call_model(prompt: str, img_path: Path, high_reasoning: bool = False) -> dict:
-        return call_vision_provider(args.provider, api_key, prompt, img_path, high_reasoning=high_reasoning, model=args.model)
+    model_for = model_select.chooser(run, args.model, args.step_model)
+    print("[models] " + ", ".join(f"{k}={model_for(k) or 'provider default'}" for k in ("symbols", "trace", "recover")), flush=True)
+
+    def call_model(prompt: str, img_path: Path, high_reasoning: bool = False, step: str = "symbols") -> dict:
+        return call_vision_provider(args.provider, api_key, prompt, img_path, high_reasoning=high_reasoning, model=model_for(step))
 
     # Step 1: prep.py (uncropped HITL-Review tiles & preview)
     t0 = time.perf_counter()
@@ -551,7 +557,7 @@ def main() -> None:
                      .replace("{{origin_x}}", str(ox)).replace("{{origin_y}}", str(oy))
                      .replace("{{width}}", str(w)).replace("{{height}}", str(h))
                      .replace("{{dpi}}", str(render_dpi)).replace("{{source_sha256}}", src_sha))
-        res = call_model(p, run / f, high_reasoning=(args.symbol_reasoning == "high"))
+        res = call_model(p, run / f, high_reasoning=(args.symbol_reasoning == "high"), step="symbols")
         dets = res["parsed"].get("detections", [])
         done_tiles += 1
         print(f"[Step 2] Tile {done_tiles}/{len(tiles)} ({Path(f).stem}): {len(dets)} detections ({res['elapsed_s']}s)", flush=True)
@@ -598,14 +604,14 @@ def main() -> None:
     print(f"[Step 6a] Running Pass 1 full-sheet topology ({pw}x{ph} px)...", flush=True)
     pt_tmpl = (refs / "pipe-tracing-prompt.md").read_text()
     pt_prompt = pt_tmpl.replace("{{sheet_id}}", "01").replace("{{preview_150dpi}}", prev_path.name).replace("{{width}}", str(pw)).replace("{{height}}", str(ph))
-    pt_res = call_model(pt_prompt, prev_path, high_reasoning=True)
+    pt_res = call_model(pt_prompt, prev_path, high_reasoning=True, step="trace")
     pparsed = pt_res["parsed"]
     print(f"[Step 6a] Pass 1 done: {len(pparsed.get('pipes', []))} pipes, {len(pparsed.get('tees', []))} tees, {len(pparsed.get('signals', []))} signals ({pt_res['elapsed_s']}s)", flush=True)
     metrics.append({"step": f"6a {args.provider} High v5 topology pass 1", "calls": 1, "provider": args.provider, "cost": round(pt_res["usage"].get("cost", 0.0) or 0.0, 6), "elapsed_s": pt_res["elapsed_s"]})
 
     # Step 6b: High Pass 2 completeness audit (missed branches, bypasses, risers, tees, signals, device_metadata)
     print("[Step 6b] Running Pass 2 completeness audit...", flush=True)
-    p2_res = call_model(build_pass2_prompt(pw, ph, pparsed), prev_path, high_reasoning=True)
+    p2_res = call_model(build_pass2_prompt(pw, ph, pparsed), prev_path, high_reasoning=True, step="trace")
     p2 = p2_res["parsed"]
     print(f"[Step 6b] Pass 2 done: +{len(p2.get('pipes', []))} pipes, +{len(p2.get('tees', []))} tees, +{len(p2.get('signals', []))} signals ({p2_res['elapsed_s']}s)", flush=True)
     metrics.append({"step": f"6b {args.provider} High topology pass 2 (branches/tees/signals)", "calls": 1, "provider": args.provider, "cost": round(p2_res["usage"].get("cost", 0.0) or 0.0, 6), "elapsed_s": p2_res["elapsed_s"]})
@@ -934,8 +940,8 @@ def main() -> None:
     # Step 6c: Rule R23 Pass 3 zoomed 300 DPI recovery for any floating valves or measurement instruments
     t_r23 = time.perf_counter()
     r23_cmd = ["python3", str(scripts / "recover_floating.py"), str(run), "--provider", args.provider]
-    if args.model:
-        r23_cmd += ["--model", args.model]
+    if model_for("recover"):
+        r23_cmd += ["--model", model_for("recover")]
     subprocess.run(r23_cmd, check=False)
     metrics.append({"step": f"6c {args.provider} R23 Pass 3 floating-symbol 300dpi recovery", "provider": args.provider, "elapsed_s": round(time.perf_counter() - t_r23, 2)})
 
