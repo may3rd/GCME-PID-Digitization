@@ -78,7 +78,10 @@ export function menu(anchor, items) {
     ? `<div class="label eyebrow">${esc(it.label)}</div>` : `<button role="menuitem" data-i="${i}">${it.icon ? icon(it.icon) : ''}<span class="grow">${esc(it.text)}</span>${it.hint ? `<kbd>${esc(it.hint)}</kbd>` : ''}</button>`).join('')}</div>`);
   document.body.append(m);
   const r = anchor.getBoundingClientRect();
-  m.style.top = r.bottom + 6 + 'px';
+  const below = innerHeight - r.bottom - 14, up = r.top - 14;   // not enough room under the anchor (a button at the bottom of the window): open above it, else fit the larger side
+  const up_ = m.offsetHeight > below && up > below;
+  m.style.maxHeight = Math.max(120, up_ ? up : below) + 'px'; m.style.overflowY = 'auto';
+  m.style.top = (up_ ? Math.max(8, r.top - 6 - m.offsetHeight) : r.bottom + 6) + 'px';
   m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px';
   const close = () => { m.remove(); removeEventListener('pointerdown', out, true); removeEventListener('keydown', key, true); };
   const out = e => { if (!m.contains(e.target)) close(); };

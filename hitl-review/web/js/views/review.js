@@ -367,6 +367,10 @@ function selectHold(id, fly = true, push = true) {
   after(push, objChanged);
   const i = vl.items().findIndex(x => x.id === id); if (i >= 0) vl.scrollTo(i);
 }
+function flyPoint({xy: [x, y], sheet}) {
+  V.flyTo(x - 220, y - 220, x + 220, y + 220, {sheet});
+  setTimeout(() => V.ping(x, y), 450);
+}
 function selectObj(id, fly = true, push = true) {
   if (!keepMk) selMk = null;
   const line = M.D.lists.line?.rows.find(r => r.line_id === id || M.rowOf[id] && r === M.rowOf[id]);
@@ -768,7 +772,7 @@ function buildInsp() {
     assign: (h, b) => assignMenu(b, [h]),
     flag: id => flag(id),
     check: id => toggleCheck([id]),
-    go: id => selectObj(id),
+    go: id => { const q = !M.shapeOf[id] && M.D.points?.[id]; q ? flyPoint(q) : selectObj(id); },   // a tee or corner has no box: jump the drawing to it, keep the selection
     geom: () => toggleEdit(), undo: () => undoLast(), redo: () => redoLast(),
     lineTool: k => lineTool(k),
     objDel: () => selObj && deleteObject(selObj),
@@ -1152,7 +1156,7 @@ function sprintMenu(btn) {
 function sprintTick() {
   const b = $('#fab-sprint'); if (!b || !app.job) return;
   const s = sprint();
-  if (!s) { b.className = 'fab-sprint'; b.innerHTML = `${icon('play')}<span>${esc(t('sp.short'))}</span>`; b.title = t('sp.title'); return; }
+  if (!s) { b.className = 'fab-sprint'; b.style.removeProperty('--fill'); b.innerHTML = `${icon('play')}<span>${esc(t('sp.short'))}</span>`; b.title = t('sp.title'); return; }
   const n = sprintDone(s), left = s.start + s.mins * 6e4 - Date.now(), p = Math.min(1, n / s.goal), C = 2 * Math.PI * 9;
   if (n >= s.goal || left <= 0) {   // finished: one summary, then back to idle
     ls.set('sprint:' + app.job, null);
@@ -1161,7 +1165,9 @@ function sprintTick() {
     return sprintTick();
   }
   const mm = Math.floor(left / 6e4), ss = Math.floor(left / 1000) % 60;
-  b.className = 'fab-sprint on' + (left < 6e4 ? ' late' : ''); b.title = t('sp.running', {n, g: s.goal});
+  b.className = 'fab-sprint on' + (left < 6e4 ? ' late' : '') + (Date.now() - s.start < 1500 ? ' go' : '');   // 'go': the fill sweeps in from the left once, at the start
+  b.style.setProperty('--fill', (1 - left / (s.mins * 6e4)).toFixed(4));   // the primary-colour fill grows left to right with the time used
+  b.title = t('sp.running', {n, g: s.goal});
   b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="r-bg"/><circle cx="12" cy="12" r="9" class="r-fg" stroke-dasharray="${C}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}" transform="rotate(-90 12 12)"/></svg>
     <b class="num">${n}/${s.goal}</b><span class="num">${mm}:${String(ss).padStart(2, '0')}</span>`;
 }
@@ -1169,8 +1175,11 @@ function sprintTick() {
 // ---------- focus mode: panes away, drawing fills the screen, one hold at a time in a dock at the bottom
 function setZen(on) {
   if (zen === on) return;
-  zen = on; const ws = ctx?.shell.ws; if (!ws) return;
-  ws.classList.toggle('zen', on);
+  const ws = ctx?.shell.ws; if (!ws) return;
+  zen = on; ws.classList.toggle('zen', on);
+  $('#zen-exit')?.remove();
+  if (on) { const b = el(`<button type="button" class="zen-exit" id="zen-exit">${icon('x')}<span>${esc(t('zen.off'))}</span><kbd>Esc</kbd></button>`); b.onclick = () => setZen(false); $('#canvas').append(b); }   // always in view, whatever the window height
+  if (on) toast(t('zen.hint'), {kind: 'ok', timeout: 3500});
   renderDock();
   if (!on) return;   // leaving: nothing scheduled (an open Infer box or the next view must not be disturbed)
   const h = selHold && ['open', 'defer'].includes(M.hstate(M.holdBy(selHold))) ? M.holdBy(selHold) : visibleHolds().find(x => M.hstate(x) === 'open') || M.allHolds().find(x => M.hstate(x) === 'open');

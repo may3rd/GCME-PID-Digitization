@@ -494,7 +494,7 @@ export class Viewer {
     const R = this.root;
     let drag = null, moved = false, pts = new Map(), pinch = null, hist = [];
     R.addEventListener('pointerdown', e => {
-      if (e.target.closest('.v-tools, .v-mini, .v-legend, .v-nav, .v-thumbs')) return;
+      if (e.target.closest('.v-tools, .v-mini, .v-legend, .v-nav, .v-thumbs, .dock, .fab-row, .zen-exit')) return;   // buttons over the drawing: a press must not start a pan (its pointer capture swallows the click)
       const eh = e.target.closest?.('[data-eh]');
       if (eh && this.edit && e.button === 0) {
         let h = eh.dataset.eh;

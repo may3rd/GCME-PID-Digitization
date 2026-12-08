@@ -621,6 +621,7 @@
  "welcome.got": "Got it",
  "zen.on": "Focus mode",
  "zen.off": "Leave focus mode",
+ "zen.hint": "Focus mode on. Press Esc to leave.",
  "zen.short": "Focus",
  "zen.left": "{n} open",
  "v.night": "Night drawing (dark sheet)",

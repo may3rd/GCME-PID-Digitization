@@ -101,6 +101,7 @@ function ensureWorkspace(reset) {
     const w = ls.get('panes', {}); if (w.rail) document.documentElement.style.setProperty('--rail-w', w.rail + 'px'); if (w.insp) document.documentElement.style.setProperty('--insp-w', w.insp + 'px');
     shell.ws.classList.toggle('no-rail', !!w.noRail); shell.ws.classList.toggle('no-insp', !!w.noInsp);
   }
+  else if (!shell.ws.isConnected) main.prepend(shell.ws);   // the sign-in form emptied main (session lost): the workspace must come back with its page
   if (reset && app.D) { shell.viewer.files = `/files/${enc(app.job)}/`; shell.viewer.setJob(app.D); }
 }
 function resizers() {
@@ -411,7 +412,8 @@ function start() {
   route();
 }
 addEventListener('hashchange', route);
-setAuthLost(() => { app.me = null; app.es?.close(); toast(t('login.expired'), {kind: 'err'}); signIn(false); });
+setAuthLost(() => { app.me = null; app.es?.close(); { const c = shell.current; shell.current = null; try { c?.mod.unmount?.(); } catch {} }   // the sign-in form replaces the page: a view kept as 'current' would be updated on dead DOM after the next sign-in
+  toast(t('login.expired'), {kind: 'err'}); signIn(false); });
 
 (async () => {
   const meP = api('me');   // in flight while the dictionaries load
