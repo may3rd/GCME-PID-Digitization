@@ -30,13 +30,20 @@ def event_input_unit():
     job = tempfile.mkdtemp(prefix="hitl-events-")
     try:
         log = events.JobLog(job)
-        bad = ([None], [{"type": "comment", "target": "H001", "data": []}])
+        bad = ([None], [{"type": "comment", "target": "H001", "data": []}],
+               [{"type": "geom", "target": "O1", "data": {"bbox": [1, 2, 3]}}], [{"type": "geom", "target": "O1", "data": {"path": [[0, 0]]}}], [{"type": "geom", "target": "O1", "data": {}}],
+               [{"type": "geom", "target": "O1", "data": {"path": [[0, 0], [float("nan"), 1]]}}], [{"type": "obj.add", "target": "A1", "data": {"kind": "blob", "sheet": "01"}}],
+               [{"type": "obj.add", "target": "A1", "data": {"kind": "valve"}}], [{"type": "geom", "target": "L1", "data": {"path": [[0, 0], [1, 1]], "run": [1]}}],
+               [{"type": "edit", "target": "O1", "data": {"col": "kind", "value": "line"}}])
         for evs in bad:
             try:
                 log.append(evs, {"user": "u", "name": "U"})
                 check(False, "malformed event rejected")
             except ValueError:
                 check(log.all() == [], "malformed event rejected without writing to the log")
+        log.append([{"type": "geom", "target": "L1", "data": {"path": [[0, 0], [5, 5]], "run": ["a"], "from": "x", "to": "y"}}, {"type": "edit", "target": "O1", "data": {"col": "kind", "value": "instrument"}},
+                    {"type": "obj.add", "target": "A1", "data": {"kind": "junction", "sheet": "01", "bbox": [0, 0, 1, 1]}}, {"type": "obj.delete", "target": "O1"}], {"user": "u", "name": "U"})
+        check(len(log.all()) == 4, "valid geometry events accepted")
     finally:
         shutil.rmtree(job, ignore_errors=True)
 
@@ -187,7 +194,82 @@ SYNTH = [E(1, "decide", "H001", {"d": "accept", "note": ""}), E(2, "comment", "H
          E(8, "check", "O1"), E(9, "check", "O2"), E(10, "edit", "O2", {"col": "tag", "value": "X"}), E(11, "uncheck", "O1"), E(12, "check", "O3"),
          E(13, "markup.save", "MK1", {"kind": "cloud", "sheet": "01", "pts": [[0, 0], [100, 80]], "text": "", "ref": "O1", "hold": "H002"}),
          E(14, "markup.save", "MK2", {"kind": "text", "sheet": "01", "pts": [[5, 5], [5, 5]], "text": "note", "ref": "", "hold": ""}), E(15, "markup.delete", "MK2"),
-         E(16, "rebase", "job", {"map": {"H001": "H003", "H002": "H001"}, "gone": [], "added": [], "carried": 2, "holds": []})]
+         E(16, "rebase", "job", {"map": {"H001": "H003", "H002": "H001"}, "gone": [], "added": [], "carried": 2, "holds": []}),
+         E(17, "obj.add", "A1", {"kind": "valve", "sheet": "01", "bbox": [10, 10, 30, 30]}), E(18, "geom", "A1", {"bbox": [12, 12, 32, 32]}),
+         E(19, "geom", "L1", {"path": [[0, 0], [10, 0]], "run": ["a"], "from": "x", "to": "y"}), E(20, "obj.delete", "O2"), E(21, "obj.delete", "L2", {"into": "L1"}),
+         E(22, "obj.restore", "L2"), E(23, "geom", "L1", {"reset": True}), E(24, "obj.delete", "A1"), E(25, "obj.add", "A1", {"kind": "valve", "sheet": "01", "bbox": [1, 1, 5, 5]}),
+         E(26, "obj.delete", "O3", {"into": "L1"}), E(27, "geom", "O3", {"bbox": [1, 2, 3, 4]})]
+
+
+def geometry_unit():
+    """apply_geometry on a small model: pipe L1 N1 -V1(8")- V2(6")- N2, signal edge V1->T1, off-page entry on V2, scale 2."""
+    import copy
+    m = {"nodes": [{"id": i, "sheet": "01", "kind": k, "xy_px": [x, 0], "bbox_px": [x - 1, -1, x + 1, 1]} for i, k, x in
+                   (("N1", "equipment", 0), ("V1", "valve", 10), ("V2", "valve", 20), ("N2", "equipment", 30), ("T1", "instrument", 40))],
+         "edges": [{"id": "L1-E1", "source": "N1", "target": "V1", "line_id": "L1", "size": '8"'}, {"id": "L1-E2", "source": "V1", "target": "V2", "line_id": "L1", "size": '8"'},
+                   {"id": "L1-E3", "source": "V2", "target": "N2", "line_id": "L1", "size": '6"'}, {"id": "S1", "kind": "signal", "source": "V1", "target": "T1"}],
+         "lines": [{"line_id": "L1", "from": "N1", "to": "N2", "run": ["V1", "V2"], "edge_sizes": [{"size": '8"'}, {"size": '8"'}, {"size": '6"'}]}],
+         "off_page_connectors": [{"id": "OP1", "item_id": "V2"}], "isolated_nodes": ["V2", "T1"]}
+    st = {"added": {"A1": {"kind": "junction", "sheet": "01", "bbox": [21, 1, 25, 5], "by": "u", "at": "2026-01-01"}, "A2": {"kind": "valve", "sheet": "01", "bbox": [0, 0, 2, 2]}},
+          "deleted": {"V2": {}, "A2": {}}, "geom": {"N1": {"bbox": [1, 2, 3, 4]}, "A1": {"bbox": [21, 1, 25, 5]}}}
+    base = copy.deepcopy(m)
+    r = WB.apply_geometry(m, st, 2)
+    ids = {n["id"] for n in m["nodes"]}
+    n1, a1 = next(n for n in m["nodes"] if n["id"] == "N1"), next(n for n in m["nodes"] if n["id"] == "A1")
+    check(ids == {"N1", "V1", "N2", "T1", "A1"} and r["added"] == 1 and r["deleted"] == 1 and r["moved"] == 1, "apply_geometry: add, move and delete counts (a deleted added object never lands)")
+    check(n1["bbox_px"] == [0, 1, 2, 2] and a1["bbox_px"] == [10, 0, 12, 2] and a1["attributes"]["point_px"] == a1["xy_px"] == [11, 1] and a1["source"].startswith("HITL u 2026-01-01"), "apply_geometry: coordinates divided by coord_scale and rounded")
+    check([e["id"] for e in m["edges"]] == ["L1-E1", "L1-E2", "S1"] and m["edges"][1]["target"] == "N2" and m["edges"][1]["size"] == "HOLD" and r["holds"][0][0] == "L1-E2" and m["edges"][0] == base["edges"][0] and m["edges"][2] == base["edges"][3],
+          "apply_geometry: pipe joined across the deleted valve, untouched edges identical, size change across it gives HOLD")
+    check(m["lines"][0]["run"] == ["V1"] and [z["size"] for z in m["lines"][0]["edge_sizes"]] == ['8"', "HOLD"] and not m["off_page_connectors"] and m["isolated_nodes"] == ["T1"],
+          "apply_geometry: line run, edge_sizes, off-page and isolated lists follow the deletion")
+    m3 = copy.deepcopy(base)
+    r3 = WB.apply_geometry(m3, {"deleted": {"V1": {}}}, 1)
+    check([e["id"] for e in m3["edges"]] == ["L1-E1", "L1-E3"] and not r3["holds"] and m3["edges"][0]["target"] == "V2", "apply_geometry: deleting a valve removes its signal edge, equal sizes give no HOLD")
+    m2 = copy.deepcopy(base)
+    WB.apply_geometry(m2, {"deleted": {"N2": {}, "V2": {}}}, 1)
+    check(m2["lines"][0]["to"] == "OPEN@30,0" and not m2["off_page_connectors"] and m2["isolated_nodes"] == ["T1"] and all(e.get("source") in {n["id"] for n in m2["nodes"]} and e.get("target") in {n["id"] for n in m2["nodes"]} for e in m2["edges"]),
+          "apply_geometry: a deleted line end becomes OPEN@x,y, no reference to a missing object is left")
+
+
+def line_unit():
+    """apply_geometry on lines: L1 N1 -V1(8")- V2(6")- N2 and L2 N2 - N3, scale 2."""
+    import copy
+    def mk():
+        e = lambda i, a, b, sz, ln="L1": {"id": i, "kind": "process", "source": a, "target": b, "a": a, "b": b, "line_id": ln, "line": ln, "size": sz, "status": "OK", "hold_reason": "", "sheet": "01"}
+        return {"nodes": [{"id": i, "sheet": "01", "kind": "equipment" if i[0] == "N" else "valve", "xy_px": [0, 0]} for i in ("N1", "V1", "V2", "N2", "N3")],
+                "edges": [e("L1-E01", "N1", "V1", "8"), e("L1-E02", "V1", "V2", "8"), e("L1-E03", "V2", "N2", "6"), e("L2-E01", "N2", "N3", "6", "L2")],
+                "lines": [{"line_id": "L1", "sheet": "01", "from": "N1", "to": "N2", "run": ["V1", "V2"], "nodes": ["N1", "V1", "V2", "N2"], "path_px": [[0, 0], [30, 0]], "path_native_px": [[0, 0]],
+                           "edge_sizes": [{"size": "8"}, {"size": "8"}, {"size": "6"}]},
+                          {"line_id": "L2", "sheet": "01", "from": "N2", "to": "N3", "run": [], "nodes": ["N2", "N3"], "edge_sizes": [{"size": "6"}]}],
+                "off_page_connectors": [{"id": "OP1", "line_id": "L2"}]}
+    base = mk()
+    # split L1 at a new junction J between V1 and V2: L1 = N1 V1 J, A1 = J V2 N2 (the edge V2-N2 moves to A1, keeps its id)
+    m = mk(); st = {"added": {"J": {"kind": "junction", "sheet": "01", "bbox": [20, 0, 24, 4]}, "A1": {"kind": "line", "sheet": "01", "path": [[40, 0], [60, 0]], "run": ["V2"], "from": "J", "to": "N2"}},
+                    "geom": {"L1": {"path": [[0, 0], [40, 0]], "run": ["V1"], "from": "N1", "to": "J"}}}
+    r = WB.apply_geometry(m, st, 2)
+    E = {e["id"]: e for e in m["edges"]}; L = {l["line_id"]: l for l in m["lines"]}
+    check(E["L1-E01"] == base["edges"][0] and E["L1-E03"]["line_id"] == "A1" and E["L1-E03"]["source"] == "V2" and L["L1"]["to"] == "J" and L["A1"]["from"] == "J" and L["L1"]["path_px"] == [[0, 0], [20, 0]] and "path_native_px" not in L["L1"],
+          "apply_geometry: split keeps surviving edge ids (the moved edge too), halves the path coordinates, drops path_native_px")
+    new = [e for e in m["edges"] if e["id"] not in {x["id"] for x in base["edges"]}]
+    check(sorted((e["source"], e["target"], e["line_id"], e["size"]) for e in new) == [("J", "V2", "A1", "8"), ("V1", "J", "L1", "8")] and not r["holds"],
+          "apply_geometry: split edges copy the edge they replace (no HOLD when sizes agree)")
+    check(all(e["source"] in {n["id"] for n in m["nodes"]} and e["target"] in {n["id"] for n in m["nodes"]} for e in m["edges"]) and len(L["L1"]["edge_sizes"]) == 2, "apply_geometry: split leaves no edge on a missing node, edge_sizes follow")
+    # combine A1 back into L1 (L1 = N1 V1 V2 N2), A1 deleted into L1: its edges move across
+    st2 = {"added": st["added"], "geom": {"L1": {"path": [[0, 0], [60, 0]], "run": ["V1", "V2"], "from": "N1", "to": "N2"}}, "deleted": {"A1": {"into": "L1"}, "J": {}}}
+    m2 = copy.deepcopy(m); WB.apply_geometry(m2, {"added": {}, "geom": st2["geom"], "deleted": {"A1": {"into": "L1"}}}, 2)
+    check("A1" not in {l["line_id"] for l in m2["lines"]} and {e["line_id"] for e in m2["edges"] if e["id"].startswith(("L1", "A1"))} == {"L1"} and "L1-E03" in {e["id"] for e in m2["edges"]},
+          "apply_geometry: combine re-points the absorbed line's edges, the absorbed line is gone")
+    # trim: L1 stops at V1 (to = open end): edges after V1 go, the end is OPEN@
+    m3 = mk(); WB.apply_geometry(m3, {"geom": {"L1": {"path": [[0, 0], [10, 0]], "run": ["V1"], "from": "N1", "to": "OPEN@5,0"}}}, 2)
+    check([e["id"] for e in m3["edges"] if e["line_id"] == "L1"] == ["L1-E01"] and m3["lines"][0]["to"] == "OPEN@5,0" and m3["lines"][0]["nodes"] == ["N1", "V1"], "apply_geometry: trim removes the edges past the cut, the end is OPEN@x,y")
+    # extend over a reducer: a run that skips V2 spans two sizes -> HOLD and a hold row
+    m4 = mk(); r4 = WB.apply_geometry(m4, {"geom": {"L1": {"run": ["V1"], "from": "N1", "to": "N2"}}}, 2)
+    bad = [e for e in m4["edges"] if e["line_id"] == "L1" and e["size"] == "HOLD"]
+    check(len(bad) == 1 and bad[0]["source"] == "V1" and bad[0]["target"] == "N2" and r4["holds"][0][0] == bad[0]["id"] and bad[0]["geom_hold"], "apply_geometry: a new edge across two different sizes is HOLD with a hold row")
+    # add line, delete line (off-page entry follows into a combine, goes with a plain delete)
+    m5 = mk(); WB.apply_geometry(m5, {"added": {"A9": {"kind": "line", "sheet": "01", "path": [[0, 10], [20, 10]], "run": [], "from": "N1", "to": "N3", "by": "u", "at": "2026-01-01"}}, "deleted": {"L2": {}}}, 2)
+    check({l["line_id"] for l in m5["lines"]} == {"L1", "A9"} and [e["id"] for e in m5["edges"] if e["line_id"] == "A9"] == ["A9-E01"] and not m5["off_page_connectors"] and "L2-E01" not in {e["id"] for e in m5["edges"]},
+          "apply_geometry: added line gets a record and an edge, a deleted line takes its edges and off-page entry with it")
 
 
 def _catch(f):
@@ -199,7 +281,16 @@ def _catch(f):
 
 def main(src_jobs):
     parity(SYNTH, "synthetic fold parity")
-    check(set(events.fold(SYNTH)["checked"]) == {"O3"}, "edit clears a check, uncheck removes it")
+    geometry_unit()
+    line_unit()
+    node = shutil.which("node")
+    if node:
+        o = subprocess.run([node, os.path.join(HERE, "web", "js", "lib", "lineops.js"), "--selfcheck"], capture_output=True, text=True)
+        check(o.returncode == 0 and "lineops ok" in o.stdout, "lineops (redraw / trim / extend / split / combine) geometry")
+    check(set(events.fold(SYNTH)["checked"]) == set(), "edit / geom / obj.delete clear a check, uncheck removes it")
+    g = events.fold(SYNTH)
+    check(g["added"]["A1"]["bbox"] == [1, 1, 5, 5] and "A1" not in g["deleted"] and "L1" not in g["geom"] and "L2" not in g["deleted"] and g["deleted"]["O3"]["into"] == "L1" and g["geom"]["O3"] == {"bbox": [1, 2, 3, 4]},
+          "obj.add / delete / restore / geom fold (re-add clears delete, geom reset, restore)")
     check([m["id"] for m in events.fold(SYNTH)["markups"]] == ["MK1"], "markup.save / markup.delete fold")
     f = events.fold(SYNTH)
     check("H003" in f["holds"] and "H001" not in f["holds"] and "H001" in f["assign"] and "H003" in f["verified"] and f["markups"][0]["hold"] == "H001", "rebase re-maps holds, assign, verified and markup holds")

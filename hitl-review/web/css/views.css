@@ -696,6 +696,8 @@ mark.mention.me { background: var(--accent); color: var(--on-accent); }
 /* loop 33: trace: the traced system glows and flows, everything else steps back */
 .viewer.tracing .v-ov :is(.ln, .sig, .it):not(.tr) { opacity: .18; }
 .viewer.tracing .v-ov .pin { opacity: .35; }
+/* geometry edit or drawing: hold dots are out of the way of the handles */
+.viewer.editing .v-ov .pin, .viewer.drawing .v-ov .pin { display: none; }
 .v-ov .ln.tr { stroke: var(--accent); stroke-opacity: .95; stroke-width: 7px; stroke-dasharray: 26 18; }
 .v-ov .it.tr { stroke: var(--accent); stroke-opacity: .9; stroke-width: 4px; }
 .v-ov .it.tr-end { stroke: var(--st-defer); stroke-width: 6px; fill: color-mix(in srgb, var(--st-defer) 10%, transparent); }
@@ -792,6 +794,14 @@ mark.mention.me { background: var(--accent); color: var(--on-accent); }
 /* loop 46: team pulse on the jobs page */
 .pulse { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: var(--s-5); margin-bottom: var(--s-5); padding: var(--s-4) var(--s-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-3); box-shadow: var(--sh-1); }
 @media (max-width: 760px) { .pulse { grid-template-columns: 1fr; } }
+/* collapsible: folds to its eyebrow line; --h is set from JS to the open height while it animates */
+.pulse { position: relative; overflow: hidden; max-height: var(--h, none); transition: max-height var(--dur-3) var(--ease); }
+.pulse.shut { max-height: calc(2 * var(--s-4) + 16px); }
+.pulse .pu-p, .pulse .pu-e, .pulse .pu-team > p { transition: opacity var(--dur-2) var(--ease); }
+.pulse.shut .pu-p, .pulse.shut .pu-e, .pulse.shut .pu-team > p { opacity: 0; }
+.pu-tog { position: absolute; top: var(--s-2); right: var(--s-2); }
+.pu-tog svg { transition: transform var(--dur-3) var(--ease); transform: rotate(180deg); }
+.pulse.shut .pu-tog svg { transform: none; }
 .pu-team, .pu-feed { display: grid; gap: var(--s-2); align-content: start; min-width: 0; }
 .pu-p { display: flex; gap: var(--s-2); align-items: flex-start; } .pu-p .grow { min-width: 0; display: grid; gap: 4px; }
 .pu-bar { display: block; height: 4px; border-radius: var(--r-full); background: linear-gradient(90deg, var(--accent), var(--st-done)); width: max(4px, var(--w)); }
@@ -820,3 +830,12 @@ mark.mention.me { background: var(--accent); color: var(--on-accent); }
 .lens-c .num { color: var(--text-3); font-weight: var(--fw-b); }
 .lens-c:hover { border-color: var(--accent); color: var(--accent); }
 .lens-c[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .lens-c[aria-pressed="true"] .num { color: inherit; }
+
+/* geometry edit: symbol box handles */
+.v-ov .e-body { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: var(--accent); stroke-width: 2px; stroke-dasharray: 8 5; cursor: move; pointer-events: all; }
+.v-ov .e-path { fill: none; stroke: var(--accent); stroke-width: 3px; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.v-ov .e-draft { stroke-dasharray: 8 5; }
+.v-ov .e-m { fill: var(--accent); fill-opacity: .55; stroke: var(--paper); stroke-width: 1px; pointer-events: all; cursor: copy; }
+.v-ov .e-h { fill: var(--paper); stroke: var(--accent); stroke-width: 2px; pointer-events: all; }
+.v-ov .e-h[data-eh="nw"], .v-ov .e-h[data-eh="se"] { cursor: nwse-resize; } .v-ov .e-h[data-eh="ne"], .v-ov .e-h[data-eh="sw"] { cursor: nesw-resize; }
+.v-ov .e-h[data-eh="n"], .v-ov .e-h[data-eh="s"] { cursor: ns-resize; } .v-ov .e-h[data-eh="e"], .v-ov .e-h[data-eh="w"] { cursor: ew-resize; }

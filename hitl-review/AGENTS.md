@@ -110,6 +110,7 @@ Each line is `{seq, at (UTC), by (user), name (display), type, target, data}`. T
 | `package.delete` | |
 | `check`, `uncheck` | object id target, `data` `{}`; conflict key `k:<id>`. An `edit` on the object clears its check (inside `fold()`) |
 | `markup.save`, `markup.delete` | reviewer markup on the drawing. `data`: `{kind: cloud\|arrow\|text, sheet, pts: [[x,y],[x,y]] (sheet px), text (≤ 500, required for text), ref, hold}`; conflict key `m:<id>`. The server validates `markup.save` (400 on bad data) |
+| `obj.add`, `obj.delete`, `obj.restore`, `geom` | symbol and line editing, all with conflict key `g:<id>`; the server validates them (400). `obj.add` target is a new id `A-<user>-<base36>`, `data` `{kind: equipment\|valve\|instrument\|special\|offpage\|junction\|line, sheet, bbox?, path?, run?, from?, to?}`. `obj.delete` `{into?}` (`into` = absorbed by a combine), `obj.restore` undoes it. `geom` `{bbox}` for a symbol, `{path, run, from, to}` or `{run}` for a line, `{reset: true}` to go back. Coordinates are 600 dpi sheet px. Attributes of any object, added ones included, stay ordinary `edit` events (`edit kind` moves a symbol to another list). The fold adds `added`, `deleted` and `geom` to the state; a `geom` or `obj.delete` clears the object's check |
 | `writeback`, `rollback`, `gate.approve`, `import`, `rebase` | system events; the client cannot post them |
 
 - **Conflict keys.** `key()` in `events.py` and in `store.js` are the same, as are the two `fold()`s. Change them together; `selfcheck.py` compares the two folds.
@@ -122,7 +123,7 @@ Each line is `{seq, at (UTC), by (user), name (display), type, target, data}`. T
   `jobs.match`: pass 1 same `fp` (n-th duplicate to n-th); pass 2 leftovers with the same ref + category, exactly one on each side ("reworded"). The UI shows a banner (counts, Show new, Details with the gone holds) and a `New` queue filter.
   Clients send `seen: <last seq>` with events; the server answers 409 `{rebase: true}` when `seen` is older than the last rebase (old clients without `seen` are not checked). SSE `rebase` makes other clients reload the job.
   **Cannot be matched** (gone + new; old decision stays in the event and the log): holds whose ref or category changed, holds reworded where the object has several leftover holds of that category. Edits, checks and object comments are keyed by object id: they carry over only if the id survives (Details counts the orphans; write-back reports `edits_not_in_model`). Reviewer flags `R…` are untouched. Package line ids that vanish drop out silently. Markups keep their sheet coordinates. A re-run from before this feature cannot be detected for a job that already has a log but no snapshot. Job cards on the home page use the old mapping until the job is opened.
-- **Cached fold.** `review/state.json` is the cached fold with the shape `{holds, edits, newHolds, packages, comments, assign, verified, checked, markups, reviewer}`; `checked` is `{<objectId>: {by, at}}`; `markups` is a list of `{id, kind, sheet, pts, text, ref, hold, by, at}`. `apply.py` reads it.
+- **Cached fold.** `review/state.json` is the cached fold with the shape `{holds, edits, newHolds, packages, comments, assign, verified, checked, markups, added, deleted, geom, reviewer}`; `checked` is `{<objectId>: {by, at}}`; `markups` is a list of `{id, kind, sheet, pts, text, ref, hold, by, at}`. `apply.py` reads it.
 - **Files.** `review/holds.json` (hold-list snapshot), `review/baseline-stale-*/` (retired baselines).
 - **Migration.** A `state.json` without a log (from the old single-user app) is imported once as `by: "import"` events.
 - **Undo.** Undo sends the inverse event computed from the state before the action.
@@ -180,6 +181,15 @@ SSE adds `ai.phase`, `ai.line`, `ai.usage`, `ai.done`. The self-check runs the e
    - The result goes to `review/writeback.json` and to a `writeback` event.
 6. **Rollback.** Rollback copies the baseline back. It is byte-exact; the self-check verifies this with md5.
 
+**Geometry (`apply_geometry(m, st, scale)`, pure, unit-checked in `selfcheck.py`).** Runs after `state.json` is read and before the hold rows are built.
+- Event coordinates are divided by the job's `coord_scale` (2 for 300 dpi models) and rounded.
+- Added symbols become nodes (`kind`, `sheet`, `bbox_px`, `outline_px`, `xy_px`, status OK, `source: HITL …`); moved ones get new boxes; an `edit kind` sets `node.kind`.
+- A deleted symbol leaves `nodes` and every list that names it. A pipe through it is joined across the gap, and equal sizes are kept. Different sizes make the joined edge `HOLD` with a hold row (no guess). A line end on it becomes `OPEN@x,y`. Signal edges touching it go.
+- A changed line is rebuilt from `[from, *run, to]`. An edge whose node pair survives keeps its id and every field, even when a split or combine moves it to another line. A new pair copies the edge it replaces, and gets `HOLD` when the replaced edges disagree on size. OPEN@ ends carry no edge. `path_px` is replaced and `path_native_px` dropped.
+- Deleted lines take their edges and off-page entries with them. With `into`, the edges move to the kept line.
+- When topology changed, `model/edges.csv` is rewritten from `m["edges"]` in the baseline column order. The audit block gains `added`, `deleted`, `geom`, `coord_scale`.
+- The client builds the new run, from and to (`web/js/lib/lineops.js`, pure, `--selfcheck`) and the reviewer confirms them. The server applies exactly that and never recomputes a run from geometry, because the reader's runs differ from proximity runs on most lines.
+
 `symbols/`, `lines/`, overlays and `check/` are never touched or regenerated.
 
 ## UI conventions
@@ -194,6 +204,7 @@ SSE adds `ai.phase`, `ai.line`, `ai.usage`, `ai.done`. The self-check runs the e
 - **Strings.** Every UI string goes through `t('key')`, defined in **both** `en.json` and `th.json`. Tags, line numbers, units and data values are never translated. Export column values stay English (`LBL` in `rules.js`).
 - **Workspace views.** Views that use the drawing (`review`, `packages`) set `workspace: true`. They share one `Viewer`, and `main.js` swaps fresh `#rail` / `#insp` nodes on every mount.
 - **Coordinates.** Everything is in sheet px at 600 dpi. Only the viewer scales.
+- **Editing the drawing.** `M.sync()` (rules.js) overlays the state onto `D.lists`, `D.shapes`, `D.runs` and `D.points` in place, so every reader sees added, moved and deleted objects. The viewer's edit layer (`G.edit`) handles symbol boxes (move, 8 handles) and line paths (vertex drag, midpoint adds a vertex, Alt-click removes one, Alt frees the axis snap). `V.collect()` gathers clicked points for trim, extend, split, combine and add line; Enter or double-click finishes, Esc cancels. Every line change opens a confirm dialog with the run checklist before anything is emitted.
 
 ## Checking a change
 

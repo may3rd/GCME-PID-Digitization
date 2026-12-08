@@ -2,8 +2,10 @@
 import {$, $$, ago, avatar, debounce, delegate, el, enc, esc, icon, ink, menu, reduced, store as ls, when} from '../util.js';
 import {t} from '../i18n.js';
 import {app, emit, lastEvent, lastRebase, othersOn, present} from '../store.js';
-import {editable, LISTS} from '../lib/rules.js';
+import {boxOf, editable, KIND_OF_LIST, LIST_OF_KIND, LISTS} from '../lib/rules.js';
 import {vlist} from '../ui/vlist.js';
+import {combine, extend, redraw, runOf, split, trim} from '../lib/lineops.js';
+import {along} from '../lib/rules.js';
 import {api} from '../api.js';
 import {bind} from '../ui/shortcuts.js';
 import {toast} from '../ui/toast.js';
@@ -11,7 +13,7 @@ import {burst, cheer} from '../ui/cheer.js';
 import {ask, confirmBox, dialog, invalid} from '../ui/modal.js';
 
 let ctx, M, V, vl, unbinds = [], picked = new Set(), drafts = new Map(), anchor = null, leaving = new Set();
-let selHold = null, selObj = null, focusObj = null, selMk = null, keepMk = false, tab = 'review', zen = false, traced = null;
+let selHold = null, selObj = null, focusObj = null, selMk = null, keepMk = false, tab = 'review', zen = false, traced = null, editing = false;
 const F = () => ({status: 'todo', sheet: '', cat: '', kind: '', mine: false, q: '', group: '', mode: 'holds', order: '', cstatus: 'unchecked', ...ls.get('qf', {})});
 const setF = f => { ls.set('qf', {...F(), ...f}); refreshQueue(); };
 // mode change: the status buttons differ per mode, so save first and rebuild the rail (refreshing on the old rail would count holds by 'checked'/'unchecked')
@@ -44,6 +46,7 @@ export default {
   mount(c) {
     ctx = c; M = app.M; V = c.shell.viewer; picked.clear(); if (pv.job !== app.job) { pv.clear(); thumbs.clear(); pv.job = app.job; selHold = selObj = focusObj = selMk = null; if (F().sheet && !app.D.sheets.some(x => x.id === F().sheet)) ls.set('qf', {...F(), sheet: ''}); }  // another job: its own sheets, no carried-over selection or sheet filter
     V.sheetStats = id => { const hs = M.allHolds().filter(h => h.sheet === id); return {n: hs.length, done: hs.filter(h => M.hstate(h) !== 'open').length}; }; tab = ls.get('itab', 'review');
+    V.onAddBox = addSymbol; V.onAddLine = () => addLine(); editing = false;
     buildRail(); buildInsp();
     if (F().sheet && V.sheet?.id !== F().sheet && app.D.sheets.some(x => x.id === F().sheet)) V.setSheet(F().sheet);   // the queue's sheet filter decides the sheet shown
     unbinds = keys();
@@ -86,12 +89,13 @@ export default {
     paint();
   },
   update(route) { apply(route.q); },
-  unmount() { V?.setDiff([]); if (V) V.onLasso = null; $('#away')?.remove(); if (app.job) ls.set('seen:' + app.job, app.seq); if (V) V.shareInfo = null; V?.miniRoute(null); traced = null; V?.root.classList.remove('tracing'); unbinds.forEach(f => f()); unbinds = []; present(null); if (V) V.sheetStats = null; setZen(false); V?.spot(null); V?.callout(null); $('#fab-row')?.remove(); },
+  unmount() { V?.setDiff([]); if (V) { V.onLasso = null; V.onAddBox = null; V.onAddLine = null; V.collect(null); V.setEdit(null); } editing = false; $('#away')?.remove(); if (app.job) ls.set('seen:' + app.job, app.seq); if (V) V.shareInfo = null; V?.miniRoute(null); traced = null; V?.root.classList.remove('tracing'); unbinds.forEach(f => f()); unbinds = []; present(null); if (V) V.sheetStats = null; setZen(false); V?.spot(null); V?.callout(null); $('#fab-row')?.remove(); },
   on(what, d) {
     if (what === 'state' || what === 'remote') ls.set('seen:' + app.job, app.seq);   // seen live: not news next time
-    if (what === 'state' || what === 'remote' || what === 'job') { M = app.M; refreshQueue(); paint(); renderInsp(true); }
+    if (what === 'state' || what === 'remote' || what === 'job') { M = app.M; if (selObj && !M.rowOf[selObj]) { selObj = focusObj = null; editing = false; if (selHold && !M.holdBy(selHold)) selHold = null; }   // deleted (here, by a teammate, or by an undo)
+      refreshQueue(); paint(); renderInsp(true); }
     if (what === 'presence') { refreshQueue(); renderBanner(); }
-    if (what === 'busy') renderInsp(true);
+    if (what === 'busy' || what === 'history') renderInsp(true);
     if (what === 'cursor') V.cursor(d);
     if (what === 'state') sprintTick();
   },
@@ -99,6 +103,7 @@ export default {
     if (!x) { if (e && document.elementFromPoint(e.clientX, e.clientY)?.closest('.v-stage, .v-ov')) clearSel(); return; }   // empty drawing, not an overlay button: deselect
     if (x.markup) return selectMarkup(x.markup);
     if (x.hold) selectHold(x.hold, false); else if (x.id) selectObj(x.id, false);
+    if (focusObj) V.reveal(focusObj);   // clicked on the drawing: pan only if the object is not fully in view
   },
   markup: m => addMarkup(m, {ref: selObj || '', hold: selHold || ''}),
   info(x) {
@@ -368,7 +373,7 @@ function selectObj(id, fly = true, push = true) {
   const rowId = M.rowOf[id] ? id : line ? (line.id || line.line_id) : id;
   focusObj = line?.line_id || id;
   selObj = rowId; selHold = M.holdsOf(focusObj).find(h => ['open', 'defer'].includes(M.hstate(h)))?.id || M.holdsOf(focusObj)[0]?.id || null;
-  if (fly) V.focus(focusObj);
+  if (fly) V.focus(focusObj, V.byId[focusObj]?.t === 'line' ? {minK: .04, maxK: .4} : undefined);
   after(push, true);
   const i = vl.items().findIndex(x => x.id === rowId); if (i >= 0) vl.scrollTo(i);
 }
@@ -389,6 +394,7 @@ function selectMarkup(id) {
   keepMk = false;
 }
 function after(push, objChanged) {
+  if (objChanged) editing = false;
   present(selHold || selObj);
   if (push) history.replaceState(null, '', ctx.jobHash('review', selHold ? `?hold=${enc(selHold)}` : focusObj && focusObj !== selObj ? `?line=${enc(focusObj)}` : selObj ? `?obj=${enc(selObj)}` : ''));
   refreshQueue(); paint(); renderInsp(!objChanged);
@@ -437,6 +443,7 @@ function nextOpenAfter(id) {
 
 // ---------- drawing
 function paint() {
+  V.syncShapes(M.D.shapes);
   updateFab();
   const selected = focusObj || selObj;
   const runHi = new Set(selected && M.D.runs[selected] ? [] : (M.linesAt[selected] || []));
@@ -455,6 +462,7 @@ function paint() {
   V.setMarkups(app.S.markups, selMk);
   V.setDiff(diffs());
   ghost(selHold);
+  syncEdit();
 }
 // reviewer edits, for the drawing's "changes" layer: one label per changed column, above the object's top-left corner
 function diffs() {
@@ -470,6 +478,183 @@ function ghost(hid) {
   const at = h?.xy || (sh && [Math.min(...sh.pts.map(p => p[0])), Math.min(...sh.pts.map(p => p[1]))]);
   if (!v || !box || box.hidden || !v.value.trim() || !at) return V.ghost(null);
   V.ghost({sheet: h.xy ? h.sheet : sh.sheet, x: at[0] - 20, y: at[1] - 140, cap: t('rv.ghost', {c: $(`#f-${CSS.escape(hid)}`)?.value || t('rv.value')}), text: v.value.trim()});
+}
+
+// ---------- symbol geometry (add / move / resize / delete / class)
+const isSym = k => !!KIND_OF_LIST[k] || k === 'other';
+const canLine = id => !!(id && M.listOf[id] === 'line' && M.shapeOf[id]?.t === 'line');
+const canDel = id => !!(id && M.rowOf[id] && M.listOf[id] !== 'signal');
+const canGeom = id => canDel(id) && M.shapeOf[id] && !['line', 'sig'].includes(M.shapeOf[id].t);
+function toggleEdit() { if (!canGeom(selObj) && !canLine(selObj)) return; editing = !editing; paint(); renderInsp(true); }
+function syncEdit() {
+  const id = editing && selObj, ln = id && canLine(id), s = id && (ln || canGeom(id)) && M.shapeOf[id];
+  if (!s) { if (V.edit) V.setEdit(null); editing = false; return; }
+  if (V.eDrag) return;   // a remote change must not reset a drag in progress
+  const b = ln ? s.pts : boxOf(s.pts), key = JSON.stringify(b);
+  if (V.edit?.id === id && V.edit.key === key) return;
+  const spec = {id, key, sheet: s.sheet};
+  if (ln) V.setEdit({...spec, pts: s.pts, onCommit: pts => redrawLine(id, pts)});
+  else V.setEdit({...spec, box: b, onCommit: box => emit([{type: 'geom', target: id, data: {bbox: box}}], {label: t('ge.moved')})
+    .then(ok => ok && toast(t('ge.moved'), {kind: 'ok', action: {label: t('undo.undo'), fn: undoLast}}))});
+}
+function kindRow() {
+  const cur = M.eff(selObj, 'kind'), ch = app.S.edits[selObj]?.kind !== undefined;
+  return `<dt title="kind">${esc(t('ge.class'))}</dt><dd><div class="row"><select class="select sm${ch ? ' changed' : ''}" data-col="kind" aria-label="${esc(t('ge.class'))}">${Object.keys(LIST_OF_KIND).map(x => `<option value="${x}"${x === cur ? ' selected' : ''}>${esc(LISTS[LIST_OF_KIND[x]])}</option>`).join('')}${LIST_OF_KIND[cur] ? '' : `<option value="${esc(cur)}" selected>${esc(cur || '—')}</option>`}</select>${ch ? `<button class="btn sm ghost icon" data-act="reset" data-arg="kind" title="${esc(t('rv.resetTo', {v: M.base(selObj, 'kind')}))}">${icon('undo')}</button>` : ''}</div></dd>`;
+}
+async function addSymbol(sheet, box) {
+  const types = k => [...new Set((M.D.lists[LIST_OF_KIND[k]]?.rows || []).map(r => r.type).filter(Boolean))].sort();
+  let v = null;
+  const r = await dialog({title: t('ge.addTitle'), body: `<label class="field"><span>${esc(t('ge.class'))}</span><select class="select" id="ga-k">${Object.keys(LIST_OF_KIND).map(k => `<option value="${k}">${esc(LISTS[LIST_OF_KIND[k]])}</option>`).join('')}</select></label>
+    <label class="field"><span>${esc(t('ge.type'))}</span><input class="input" id="ga-t" list="ga-tl" autocomplete="off"><datalist id="ga-tl"></datalist></label>
+    <label class="field"><span>${esc(t('ge.tag'))}</span><input class="input" id="ga-tag" autocomplete="off"></label>
+    <label class="field"><span>${esc(t('ge.desc'))}</span><input class="input" id="ga-d" autocomplete="off"></label>`,
+    onOpen: m => { const k = $('#ga-k', m), fill = () => { $('#ga-tl', m).innerHTML = types(k.value).map(x => `<option value="${esc(x)}">`).join(''); }; k.onchange = fill; fill(); $('#ga-t', m).focus(); },
+    actions: [{label: t('common.cancel'), value: null}, {label: t('ge.add'), value: 'ok', kind: 'primary'}],
+    validate: (_, m) => { const ty = $('#ga-t', m); if (!ty.value.trim()) { invalid(ty); return false; }
+      v = {kind: $('#ga-k', m).value, type: ty.value.trim(), tag: $('#ga-tag', m).value.trim(), d: $('#ga-d', m).value.trim()}; return true; }});
+  if (r !== 'ok') return;
+  const id = 'A-' + app.me.user.replace(/[^\w]/g, '') + '-' + Date.now().toString(36), cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
+  const evs = [{type: 'obj.add', target: id, data: {kind: v.kind, sheet, bbox: box}}, {type: 'edit', target: id, data: {col: 'type', value: v.type}}];
+  if (v.tag) evs.push({type: 'edit', target: id, data: {col: 'tag', value: v.tag}});
+  if (v.d) evs.push({type: 'edit', target: id, data: {col: 'description', value: v.d}});
+  // an inline symbol (valve, special item) drawn on a pipe joins that pipe's run at its place along the path
+  const on = ['valve', 'special'].includes(v.kind) && M.nearLine([cx, cy], sheet, Math.max(12, Math.min(box[2] - box[0], box[3] - box[1]) / 2 + 6));
+  if (on) { const g = M.insertInto(on.id, id, [cx, cy]); if (g.path.length > 1) evs.push({type: 'geom', target: on.id, data: {path: g.path, run: g.run, from: g.from, to: g.to}}); }
+  if (!await emit(evs, {label: t('ge.added')})) return;
+  toast(on ? t('ge.addedOn', {l: M.name(on.id)}) : t('ge.added'), {kind: 'ok', action: {label: t('undo.undo'), fn: undoLast}});
+  selectObj(id, false); editing = true; paint(); renderInsp(true);
+}
+async function deleteObject(id) {
+  if (!canDel(id)) return;
+  const holds = M.holdsOf(id).filter(h => ['open', 'defer', 'reject'].includes(M.hstate(h))), lines = M.linesAt[id] || [];
+  const sig = (M.D.lists.signal?.rows || []).filter(s => s.source === id || s.target === id).length;
+  const li = x => `<li>${x}</li>`;
+  const body = `<ul class="small stack">${[holds.length && li(esc(t('ge.dHolds', {n: holds.length}))), lines.length && li(esc(t('ge.dLines', {l: lines.map(l => M.name(l)).join(', ')}))), sig && li(esc(t('ge.dSig', {n: sig})))].filter(Boolean).join('') || li(esc(t('ge.dNone')))}</ul>`;
+  if (await dialog({title: t('ge.deleteTitle', {o: M.name(id)}), text: t('ge.deleteText'), body, actions: [{label: t('common.cancel'), value: null}, {label: t('ge.delete'), value: 'ok', kind: 'danger'}]}) !== 'ok') return;
+  const evs = [{type: 'obj.delete', target: id}, ...holds.map(h => ({type: 'decide', target: h.id, data: {d: 'accept', note: t('ge.deletedNote')}}))], at = M.centreOf(id), sheet = M.sheetOf(id);
+  lines.forEach((l, i) => { const g = M.lineGeom(l); if (g.from === id || g.to === id)   // the pipe now stops short: an open end for a reviewer to look at
+    evs.push({type: 'flag', target: 'R' + Date.now().toString(36).toUpperCase() + i, data: {category: 'reviewer flag', ref: l, xy: at && at.map(Math.round), sheet, reason: t('ge.endGone', {o: M.name(id)}), source: 'HITL ' + app.me.name}}); });
+  if (M.listOf[id] === 'line' && M.shapeOf[id]) {   // a branch that started on a tee of this pipe no longer has a pipe to join
+    const path = M.shapeOf[id].pts;
+    for (const o of Object.keys(M.D.runs)) if (o !== id) { const g = M.lineGeom(o);
+      for (const e of [g.from, g.to]) { const q = M.D.points?.[e]; if (q && along(path, q.xy).d <= 14) evs.push({type: 'flag', target: 'R' + Date.now().toString(36).toUpperCase() + o, data: {category: 'reviewer flag', ref: o, xy: q.xy.map(Math.round), sheet: q.sheet, reason: t('ge.teeGone', {o: M.name(id)}), source: 'HITL ' + app.me.name}}); } }
+  }
+  const name = M.name(id);
+  if (!await emit(evs, {label: t('ge.deleted')})) return;
+  editing = false; selHold = selObj = focusObj = null; after(true, true);
+  toast(t('ge.deletedN', {o: name}), {kind: 'ok', action: {label: t('undo.undo'), fn: undoLast}});
+}
+
+// ---------- line geometry (redraw / trim / extend / split / combine / add). Pure geometry in lib/lineops.js; the events carry the confirmed run.
+const TOL = 12;
+const newId = () => 'A-' + app.me.user.replace(/[^\w]/g, '') + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
+const LINE_ATTRS = () => ['line_no', 'size', 'spec', 'insulation'].filter(c => (M.D.lists.line?.cols || []).includes(c));
+function lctx(sheet) {
+  const near = (path, id) => { const c = M.centreOf(id), s = M.shapeOf[id]; if (!c) return false; const b = s?.t === 'box' ? boxOf(s.pts) : null;
+    return along(path, c).d <= Math.max(TOL, b ? Math.min(b[2] - b[0], b[3] - b[1]) / 2 : 0); };
+  return {centreOf: M.centreOf, openAt: M.openAt,
+    endAt(p) {
+      let best = null;   // junctions / line ends first, then the smallest symbol box around the point
+      for (const [id, q] of Object.entries(M.D.points || {})) if (q.sheet === sheet) { const d = Math.hypot(q.xy[0] - p[0], q.xy[1] - p[1]); if (d <= TOL + 2 && (!best || d < best.d)) best = {id, d}; }
+      if (best) return best.id;
+      for (const x of M.D.shapes) if (x.t === 'box' && x.sheet === sheet) { const b = boxOf(x.pts), a = (b[2] - b[0]) * (b[3] - b[1]);
+        if (p[0] >= b[0] - TOL && p[0] <= b[2] + TOL && p[1] >= b[1] - TOL && p[1] <= b[3] + TOL && (!best || a < best.a)) best = {id: x.id, a}; }
+      return best?.id || null;
+    },
+    hits: path => [...M.D.shapes.filter(x => x.t === 'box' && x.sheet === sheet && ['valve', 'special_items', 'offpage'].includes(M.listOf[x.id])).map(x => x.id),
+      ...Object.entries(M.D.points || {}).filter(([, q]) => q.sheet === sheet).map(([id]) => id)].filter(id => near(path, id))};
+}
+const lgeom = id => ({...M.lineGeom(id), path: M.shapeOf[id].pts});
+const nm = x => String(x).startsWith('OPEN@') ? t('ge.open') : M.name(x);
+// confirm strip: from -> to, the run as a checklist (pre-ticked), extra fields. Resolves {run, vals} or null
+async function confirmRun(title, r, {note = '', fields = []} = {}) {
+  const body = `<p class="small">${esc(nm(r.from))} → ${esc(nm(r.to))}</p>${note}
+    ${fields.map(f => `<label class="field"><span>${esc(f)}</span><input class="input" data-f="${esc(f)}" autocomplete="off"></label>`).join('')}
+    <ul class="stack small" aria-label="${esc(t('ge.run'))}">${r.items.map((x, i) => `<li><label class="row"><input type="checkbox" data-i="${i}"${x.keep ? ' checked' : ''}>${esc(M.name(x.id))}${x.gained ? ` <span class="chip">${esc(t('ge.gained'))}</span>` : ''}</label></li>`).join('') || `<li class="faint">${esc(t('ge.noItems'))}</li>`}</ul>`;
+  let out = null;
+  const v = await dialog({title, body, actions: [{label: t('common.cancel'), value: null}, {label: t('ge.apply'), value: 'ok', kind: 'primary'}],
+    validate: (_, m) => { out = {run: runOf(r.items.filter((x, i) => $(`[data-i="${i}"]`, m).checked)), vals: Object.fromEntries(fields.map(f => [f, $(`[data-f="${CSS.escape(f)}"]`, m).value.trim()])), picks: Object.fromEntries($$('[data-pick]', m).map(x => [x.dataset.pick, x.value]))}; return true; }});
+  return v === 'ok' ? out : null;
+}
+const lineGeomEv = (id, r, run) => ({type: 'geom', target: id, data: {path: r.path, run, from: r.from, to: r.to}});
+async function lineEmit(evs, label) {
+  if (!await emit(evs, {label})) return false;
+  toast(label, {kind: 'ok', action: {label: t('undo.undo'), fn: undoLast}}); return true;
+}
+// a vertex drag, an added or removed vertex
+async function redrawLine(id, pts) {
+  const g = lgeom(id), r = redraw(g, pts, lctx(M.shapeOf[id].sheet));
+  if (pts[0].join() === g.path[0].join()) r.from = g.from;   // an end that did not move keeps its end
+  if (pts.at(-1).join() === g.path.at(-1).join()) r.to = g.to;
+  // no confirm dialog: the proposed run (old items kept, newly passed ones added) is applied at once; Undo is on the toast
+  await lineEmit([lineGeomEv(id, r, runOf(r.items))], t('ge.redrawn'));
+  V.setEdit(null); syncEdit();   // back to the drawing as it now is (also when cancelled)
+}
+function pick(hint, many, done, from) {
+  V.collect({many, from, onDone: pts => { done(pts); }, onCancel: () => renderInsp(true)});
+  toast(t(hint), {kind: 'ok'});
+}
+const cutPoint = (fn) => pick('ge.pickCut', false, ([p]) => fn(p));
+function lineTools() {
+  return `<span class="row wrap">${[['trim', 'ge.trim'], ['extend', 'ge.extend'], ['split', 'ge.split'], ['combine', 'ge.combine']].map(([k, l]) => `<button class="btn sm ghost" data-act="lineTool" data-arg="${k}">${esc(t(l))}</button>`).join('')}</span>`;
+}
+function lineTool(k, id = selObj) {
+  if (!canLine(id)) return;
+  const sheet = M.shapeOf[id].sheet, ctx = lctx(sheet);
+  V.setEdit(null); editing = false;
+  if (k === 'trim') cutPoint(async p => {
+    const r = trim(lgeom(id), p, ctx), c = await confirmRun(t('ge.trimTitle', {l: M.name(id)}), r);
+    if (c) await lineEmit([lineGeomEv(id, r, c.run)], t('ge.trimmed'));
+  });
+  else if (k === 'extend') pick('ge.pickExtend', true, async pts => {
+    const g = lgeom(id), [a, ...rest] = pts, which = Math.hypot(a[0] - g.path[0][0], a[1] - g.path[0][1]) < Math.hypot(a[0] - g.path.at(-1)[0], a[1] - g.path.at(-1)[1]) ? 'from' : 'to';
+    if (!rest.length) return;
+    const r = extend(g, which, rest, ctx), evs = [], tl = r.tail, hit = !String(r[which]).startsWith('OPEN@') ? null : M.nearLine(tl, sheet, TOL);
+    if (hit && hit.id !== id) {   // ends on another pipe: a branch tee there, in both runs
+      const j = newId(), h = M.insertInto(hit.id, j, tl); r[which] = j;
+      evs.push({type: 'obj.add', target: j, data: {kind: 'junction', sheet, bbox: [tl[0] - 4, tl[1] - 4, tl[0] + 4, tl[1] + 4]}}, {type: 'edit', target: j, data: {col: 'type', value: 'branch tee'}},
+        {type: 'geom', target: hit.id, data: {path: h.path, run: h.run, from: h.from, to: h.to}});
+    }
+    const c = await confirmRun(t('ge.extendTitle', {l: M.name(id)}), r, {note: hit && hit.id !== id ? `<p class="small">${esc(t('ge.teeOn', {l: M.name(hit.id)}))}</p>` : ''});
+    if (c) await lineEmit([...evs, lineGeomEv(id, r, c.run)], t('ge.extended'));
+  }, lgeom(id).path.at(-1));
+  else if (k === 'split') cutPoint(async p => {
+    const g = lgeom(id), s = split(g, p, ctx), j = newId(), n = newId(), at = s.at;
+    const ok = await dialog({title: t('ge.splitTitle', {l: M.name(id)}), text: t('ge.splitText', {a: s.a.run.length, b: s.b.run.length}), actions: [{label: t('common.cancel'), value: null}, {label: t('ge.split'), value: 'ok', kind: 'primary'}]});
+    if (ok !== 'ok') return;
+    const evs = [{type: 'obj.add', target: j, data: {kind: 'junction', sheet, bbox: [at[0] - 4, at[1] - 4, at[0] + 4, at[1] + 4]}}, {type: 'edit', target: j, data: {col: 'type', value: 'line break'}},
+      {type: 'geom', target: id, data: {path: s.a.path, run: s.a.run, from: g.from, to: j}},
+      {type: 'obj.add', target: n, data: {kind: 'line', sheet, path: s.b.path, run: s.b.run, from: j, to: g.to}}];
+    for (const c of [...LINE_ATTRS(), 'fluid', 'thickness_class', 'service', 'flow']) { const v = M.eff(id, c); if (editable('line', c) && v && v !== 'HOLD' && (M.D.lists.line?.cols || []).includes(c)) evs.push({type: 'edit', target: n, data: {col: c, value: v}}); }
+    if (await lineEmit(evs, t('ge.splitDone'))) selectObj(n, false);
+  });
+  else if (k === 'combine') pick('ge.pickOther', false, async ([p]) => {
+    const o = M.nearLine(p, sheet, 24, id);
+    if (!o) return void toast(t('ge.noLine'), {kind: 'err'});
+    const A = lgeom(id), B = lgeom(o.id), c = combine(A, B, 40);
+    if (!c) return void toast(t('ge.noMeet'), {kind: 'err'});
+    const diff = LINE_ATTRS().filter(a => M.eff(id, a) !== M.eff(o.id, a));
+    const r = {...c, items: c.run.map(x => ({id: x, keep: true, gained: B.run.includes(x)}))};
+    const sel = diff.map(a => `<label class="field"><span>${esc(a)}</span><select class="select" data-pick="${esc(a)}"><option value="a">${esc(M.eff(id, a) || '–')} (${esc(M.name(id))})</option><option value="b">${esc(M.eff(o.id, a) || '–')} (${esc(M.name(o.id))})</option></select></label>`).join('');
+    const v = await confirmRun(t('ge.combineTitle', {a: M.name(id), b: M.name(o.id)}), r, {note: sel});
+    if (!v) return;
+    const evs = [lineGeomEv(id, r, v.run), {type: 'obj.delete', target: o.id, data: {into: id}},
+      ...M.holdsOf(o.id).filter(h => ['open', 'defer', 'reject'].includes(M.hstate(h))).map(h => ({type: 'decide', target: h.id, data: {d: 'accept', note: t('ge.combinedNote', {l: M.name(id)})}}))];
+    for (const a of diff) if (v.picks[a] === 'b') evs.push({type: 'edit', target: id, data: {col: a, value: M.eff(o.id, a)}});
+    await lineEmit(evs, t('ge.combined'));
+  });
+}
+function addLine() {
+  const sheet = V.sheet?.id; if (!sheet) return;
+  editing = false; V.setEdit(null);
+  pick('ge.pickLine', true, async pts => {
+    const fields = LINE_ATTRS(), g = {path: pts, run: [], from: '', to: ''}, r = redraw(g, pts, lctx(sheet));
+    const c = await confirmRun(t('ge.addLineTitle'), r, {fields});
+    if (!c) return;
+    const id = newId(), evs = [{type: 'obj.add', target: id, data: {kind: 'line', sheet, path: r.path, run: c.run, from: r.from, to: r.to}}];
+    for (const f of fields) if (c.vals[f]) evs.push({type: 'edit', target: id, data: {col: f, value: c.vals[f]}});
+    if (await lineEmit(evs, t('ge.lineAdded'))) selectObj(id, false);
+  });
 }
 
 // ---------- markup
@@ -523,6 +708,7 @@ async function decide(hid, d, noteArg) {
   pace(d);
   if (ls.get('autoNext', true) && next && selHold === hid) setTimeout(() => selectHold(next.id), willLeave ? 160 : 0);
 }
+async function redoLast() { const {redo} = await import('../store.js'); const u = await redo(); if (u) toast(t('undo.redone', {what: u.label || t('undo.change')})); }
 async function undoLast() { const {undo} = await import('../store.js'); const u = await undo(); if (u) toast(t('undo.done', {what: u.label})); }
 async function infer(hid) {
   const h = M.holdBy(hid), f = $(`#f-${CSS.escape(hid)}`)?.value, v = $(`#v-${CSS.escape(hid)}`), basis = $(`#n-${CSS.escape(hid)}`)?.value.trim() || '';
@@ -583,6 +769,9 @@ function buildInsp() {
     flag: id => flag(id),
     check: id => toggleCheck([id]),
     go: id => selectObj(id),
+    geom: () => toggleEdit(), undo: () => undoLast(), redo: () => redoLast(),
+    lineTool: k => lineTool(k),
+    objDel: () => selObj && deleteObject(selObj),
     mkGo: id => { const m = app.S.markups.find(k => k.id === id); if (!m) return; const xs = m.pts.map(p => p[0]), ys = m.pts.map(p => p[1]); V.flyTo(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), {sheet: m.sheet}); },
     mkDel: id => delMarkup(id),
     goHold: id => selectHold(id),
@@ -597,7 +786,7 @@ function buildInsp() {
   $('#insp').addEventListener('change', e => {
     const fc = /^f-(.+)$/.exec(e.target.id || ''); if (fc) { ghost(fc[1]); return fmtCheck(fc[1]); }
     const c = e.target.dataset.col; if (!c || !selObj) return;
-    const v = e.target.value, orig = String(M.rowOf[selObj][c] ?? ''), had = !!app.S.checked[selObj];
+    const v = e.target.value, orig = String(M.base(selObj, c) ?? ''), had = !!app.S.checked[selObj];
     emit([v === orig ? {type: 'edit', target: selObj, data: {col: c, reset: true}} : {type: 'edit', target: selObj, data: {col: c, value: v}}], {label: t('rv.editLabel', {c})})
       .then(ok => ok && toast(t(had ? 'rv.checkCleared' : 'rv.edited', {c}), {action: {label: t('undo.undo'), fn: undoLast}}));
   });
@@ -635,6 +824,7 @@ function renderInsp(keep) {
     ${o ? (ck => ck ? `<div class="row small ck-row"><span class="chip st-done">✓ ${esc(t('rv.checkedBy', {who: ck.by, when: ago(ck.at)}))}</span><button class="btn sm ghost" data-act="check" data-arg="${esc(selObj)}" title="M">${esc(t('rv.uncheck'))}</button></div>`
       : `<button class="btn sm" data-act="check" data-arg="${esc(selObj)}" title="M">${icon('check')}${esc(t('rv.check'))}</button>`)(app.S.checked[selObj]) : ''}
     ${selObj || focusObj ? `<button class="btn sm ghost${traced ? ' on' : ''}" data-act="trace" title="${esc(t('k.trace'))} (B)" aria-pressed="${!!traced}">${icon('link')}${esc(t('rv.trace'))}<kbd>B</kbd></button>` : ''}
+    ${canLine(selObj) ? lineTools() : ''}${canDel(selObj) ? `<span class="row">${canGeom(selObj) || canLine(selObj) ? `<button class="btn sm ghost${editing ? ' on' : ''}" data-act="geom" aria-pressed="${editing}" title="${esc(t('k.geom'))} (G)">${icon('edit')}${esc(t('ge.edit'))}<kbd>G</kbd></button>` : ''}${canGeom(selObj) || canLine(selObj) ? `<button class="btn sm ghost icon" data-act="undo" title="${esc(t('undo.undo'))} (Ctrl+Z)" aria-label="${esc(t('undo.undo'))}"${app.undo.length ? '' : ' disabled'}>${icon('undo')}</button><button class="btn sm ghost icon" data-act="redo" title="${esc(t('undo.redo'))} (Ctrl+Shift+Z)" aria-label="${esc(t('undo.redo'))}"${app.redo.length ? '' : ' disabled'}>${icon('redo')}</button>` : ''}<button class="btn sm ghost" data-act="objDel">${icon('trash')}${esc(t('ge.delete'))}</button></span>` : ''}
     <div id="ibanner"></div>`;
   renderBanner();
   const tabs = [['review', t('rv.tabReview')], ...(o ? [['data', t('rv.tabData')]] : []), ['history', t('rv.tabHistory')]];
@@ -739,15 +929,15 @@ function commentsBlock(target) {
     <div class="row"><span class="small faint">Ctrl Enter</span><span class="spacer"></span><button class="btn sm" data-act="comment" data-arg="${esc(target)}">${icon('comment')}${esc(t('rv.addComment'))}</button></div></div>`;
 }
 function dataTab() {
-  const k = M.listOf[selObj], cols = app.D.lists[k].cols, ed = app.S.edits[selObj] || {};
+  const k = M.listOf[selObj], sym = isSym(k), lc = app.D.lists[k].cols, cols = sym ? [...lc.filter(c => c !== 'kind'), ...(lc.includes('description') ? [] : ['description'])] : lc, ed = app.S.edits[selObj] || {};
   const run = M.D.runs[selObj], on = M.linesAt[selObj] || [];
   const conn = (run || on).filter(n => M.rowOf[n] && n !== selObj);
   const why = String(M.eff(selObj, 'hold_reason') || '').trim();
-  return `${why ? `<div class="why">${icon('warn')}<div><b>${esc(t('rv.why'))}</b><span>${esc(why)}</span></div></div>` : ''}<dl class="kv">${cols.map(c => {
+  return `${why ? `<div class="why">${icon('warn')}<div><b>${esc(t('rv.why'))}</b><span>${esc(why)}</span></div></div>` : ''}<dl class="kv">${sym ? kindRow() : ''}${cols.map(c => {
     const v = M.eff(selObj, c), changed = ed[c] !== undefined;
     if (!v && !editable(k, c)) return '';
     return `<dt title="${esc(c)}">${esc(c)}</dt><dd>${editable(k, c)
-      ? `<div class="row"><input class="input sm${changed ? ' changed' : ''}" data-col="${esc(c)}" value="${esc(v)}" aria-label="${esc(c)}">${changed ? `<button class="btn sm ghost icon" data-act="reset" data-arg="${esc(c)}" title="${esc(t('rv.resetTo', {v: M.rowOf[selObj][c]}))}">${icon('undo')}</button>` : ''}</div>${changed ? `<div class="small faint">${esc(t('rv.delivered'))}: <span class="mono">${esc(M.rowOf[selObj][c])}</span></div>` : ''}`
+      ? `<div class="row"><input class="input sm${changed ? ' changed' : ''}" data-col="${esc(c)}" value="${esc(v)}" aria-label="${esc(c)}">${changed ? `<button class="btn sm ghost icon" data-act="reset" data-arg="${esc(c)}" title="${esc(t('rv.resetTo', {v: M.base(selObj, c)}))}">${icon('undo')}</button>` : ''}</div>${changed ? `<div class="small faint">${esc(t('rv.delivered'))}: <span class="mono">${esc(M.base(selObj, c))}</span></div>` : ''}`
       : `<span class="small muted ellipsis" style="display:block" title="${esc(v)}">${esc(v) || '—'}</span>`}</dd>`; }).join('')}</dl>
     ${conn.length ? `<div class="stack"><span class="eyebrow">${esc(t(run ? 'rv.run' : 'rv.onLines'))}</span>${conn.map(n => `<button class="btn ghost sm" style="justify-content:flex-start" data-act="go" data-arg="${esc(n)}"><span class="dot st-${M.objState(n)}"></span>${esc(M.name(n))}<span class="faint small">${esc(n)}</span></button>`).join('')}</div>` : ''}`;
 }
@@ -774,6 +964,10 @@ export function describe(e) {
     case 'uncheck': return `${e.target}: ${t('rv.uncheck')}`;
     case 'markup.save': return `${t('mk.added')}: ${d.text || t('v.mk.' + d.kind)}`;
     case 'markup.delete': return `${e.target}: ${t('mk.deleted')}`;
+    case 'obj.add': return `${t('ge.added')}: ${d.kind}`;
+    case 'obj.delete': return d.into ? t('ge.combined', {l: d.into}) : t('ge.deleted');
+    case 'obj.restore': return t('ge.restored');
+    case 'geom': return d.reset ? t('ge.geomReset') : d.bbox ? `${t('ge.geom')}: [${d.bbox.join(', ')}]` : t('ge.geomLine');
     case 'verify': return `${e.target}: ${t('rv.verified')}`;
     case 'unverify': return `${e.target}: ${t('rv.unverify')}`;
     case 'package.save': return t('ev.pkgSave', {n: d.name || e.target});
@@ -786,8 +980,9 @@ export function describe(e) {
 async function drawCrop() {
   const box = $('#crop'), id = selObj; if (!box) return;
   const w = Math.round(box.clientWidth * Math.min(2, devicePixelRatio || 1)) || 680;
-  let c = crops.get(id + '@' + w);
-  if (!c) { try { c = await V.crop(id, w); } catch (e) { c = null; } if (c) crops.set(id + '@' + w, c); if (crops.size > 40) crops.delete(crops.keys().next().value); }
+  const sh = V.byId[id]?.pts, ck = id + '@' + w + '@' + (sh ? sh.join(';') : '');   // geometry in the key: a redrawn line must not show its old crop
+  let c = crops.get(ck);
+  if (!c) { try { c = await V.crop(id, w); } catch (e) { c = null; } if (c) crops.set(ck, c); if (crops.size > 40) crops.delete(crops.keys().next().value); }
   if (selObj !== id || !document.contains(box)) return;
   if (!c) { box.classList.add('nocrop'); box.innerHTML = `<button class="btn sm" data-act="showObj">${icon('search')}${esc(t('rv.noCrop'))}</button>`; box.firstChild.onclick = () => V.focus(id); return; }
   box.replaceChildren(c); c.style.animation = 'fade-in var(--dur-2) var(--ease)';
@@ -1023,6 +1218,8 @@ function keys() {
     bind('v', () => isLead() && curHold() && emit([{type: app.S.verified[selHold] ? 'unverify' : 'verify', target: selHold}], {label: t('rv.verify')}), {group: G, desc: t('rv.verify'), when: () => W() && isLead()}),
     bind('e', () => { if (!selObj) return; tab = 'data'; renderInsp(); $('#ib input[data-col]')?.focus(); }, {group: G, desc: t('k.edit'), when: W}),
     bind('f', () => selObj && flag(selObj), {group: G, desc: t('rv.flag'), when: W}),
+    bind('g', () => toggleEdit(), {group: G, desc: t('k.geom'), when: W}),
+    bind('delete', () => editing && selObj && deleteObject(selObj), {group: G, desc: t('k.delObj'), when: () => W() && !selMk && editing && selObj}),
     bind('c', () => { tab = 'review'; renderInsp(true); $('#cmt')?.focus(); }, {group: G, desc: t('rv.addComment'), when: W}),
     bind('n', () => { (zen ? $('#dock-n') : $(`#n-${CSS.escape(selHold || '')}`))?.focus(); }, {group: G, desc: t('k.note'), when: W}),
     bind('m', () => selObj && toggleCheck([selObj]), {group: G, desc: t('k.check'), when: W}),
@@ -1031,7 +1228,7 @@ function keys() {
     bind('shift+j', () => {}, {group: G, desc: t('k.sim'), when: () => false}),
     bind('shift+drag', () => {}, {group: G, desc: t('k.lasso'), when: () => false}),   // help-sheet entry only   // help-sheet entry only; Shift+J arrives as 'j'
     bind(['delete', 'backspace'], () => selMk && delMarkup(selMk), {group: G, desc: t('k.mkDelete'), when: () => W() && selMk}),
-    bind('escape', () => { if (V.tool) return V.setTool(null); if (zen) return setZen(false); if (traced) { trace(false); return renderInsp(true); } if (picked.size) { picked.clear(); refreshQueue(); } else { selHold = selObj = focusObj = selMk = null; present(null); history.replaceState(null, '', ctx.jobHash('review')); refreshQueue(); paint(); renderInsp(); } }, {group: G, desc: t('k.clear'), when: W}),
+    bind('escape', () => { if (V.tool) return V.setTool(null); if (zen) return setZen(false); if (editing) { editing = false; paint(); return renderInsp(true); } if (traced) { trace(false); return renderInsp(true); } if (picked.size) { picked.clear(); refreshQueue(); } else { selHold = selObj = focusObj = selMk = null; present(null); history.replaceState(null, '', ctx.jobHash('review')); refreshQueue(); paint(); renderInsp(); } }, {group: G, desc: t('k.clear'), when: W}),
     bind(['+', '='], () => V.zoomBy(1.6), {group: t('help.view'), desc: t('v.zoomIn'), when: () => ctx.shell.current?.mod.workspace}),
     bind('-', () => V.zoomBy(1 / 1.6), {group: t('help.view'), desc: t('v.zoomOut'), when: () => ctx.shell.current?.mod.workspace}),
     bind('0', () => V.fit(), {group: t('help.view'), desc: t('v.fit'), when: () => ctx.shell.current?.mod.workspace}),

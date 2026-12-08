@@ -80,6 +80,191 @@ def _run(cmd, cwd, on_line):
     return p.wait(timeout=900), "\n".join(tail)[-3000:]
 
 
+def _rect(bbox, scale):
+    """Display px (600 dpi sheet) -> model px: bbox_px, outline_px, xy_px."""
+    x0, y0, x1, y1 = [int(round(v / scale)) for v in bbox]
+    return {"bbox_px": [x0, y0, x1, y1], "outline_px": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], "xy_px": [(x0 + x1) // 2, (y0 + y1) // 2]}
+
+
+def _refs(x, gone):
+    """Does a model entry (an id, or a dict that names objects) point at a deleted object?"""
+    if isinstance(x, str):
+        return x.split(":")[0] in gone or x in gone
+    if isinstance(x, dict):
+        return any(isinstance(x.get(k), str) and _refs(x[k], gone) for k in ("id", "item_id", "node_id", "source", "target", "from", "to", "a", "b"))
+    return False
+
+
+def _rechain(m, chains, lines, absorbed, out):
+    """Rebuild the edges of every changed line from its node chain [from, *run, to] (OPEN@ ends carry no edge).
+    An edge whose node pair survives keeps its id and every field, whichever line it came from (a split or a combine moves edges).
+    A new pair copies the edge it replaces; when the replaced edges disagree on size the new edge is HOLD (no guess)."""
+    real = lambda n: n and not str(n).startswith("OPEN@")
+    snap = [e for e in m["edges"] if e.get("line_id") in chains or e.get("line_id") in absorbed]
+    own = {l: [e for e in snap if e.get("line_id") == l] for l in set(e.get("line_id") for e in snap)}
+    used, made = set(), {}
+    for lid, chain in chains.items():
+        num = max([int(e["id"].rsplit("-E", 1)[-1]) for e in snap + m["edges"] if e["id"].startswith(lid + "-E") and e["id"].rsplit("-E", 1)[-1].isdigit()] + [0])
+        new = []
+        for a, b in [(a, b) for a, b in zip(chain, chain[1:]) if real(a) and real(b) and a != b]:
+            e = next((e for e in snap if e["id"] not in used and (e.get("source"), e.get("target")) == (a, b)), None)
+            if e is None:
+                e0 = next((e for e in snap if e.get("source") == a), None)
+                e1 = next((e for e in snap if e.get("target") == b), None)
+                rep = [x for x in (e0, e1) if x]
+                if e0 and e1 and e0.get("line_id") == e1.get("line_id"):
+                    ln = own[e0["line_id"]]
+                    i0, i1 = ln.index(e0), ln.index(e1)
+                    rep = ln[i0:i1 + 1] if i0 <= i1 else [e0]
+                elif e0 and e1:
+                    rep = [e0]
+                num += 1
+                base = rep[0] if rep else {"sheet": lines[lid].get("sheet", ""), "kind": "process", "type": "pipe", "size": lines[lid].get("size", ""), "line_no": lines[lid].get("line_no", ""), "status": "OK", "hold_reason": ""}
+                e = {**base, "id": "%s-E%02d" % (lid, num), "source": a, "target": b, "a": a, "b": b, "source_port": "", "target_port": ""}
+                if len({x.get("size") for x in rep}) > 1:
+                    why = "size unclear after the line was changed (%s)" % " / ".join(str(x.get("size")) for x in rep)
+                    e.update(size="HOLD", status="HOLD", hold_reason=why, geom_hold=True)
+                    out["holds"].append((e["id"], why))
+            else:
+                used.add(e["id"])
+            e["line_id"] = e["line"] = lid
+            new.append(e)
+        made[lid] = new
+    drop = {e["id"] for e in snap}
+    first, edges = {}, []
+    for e in m["edges"]:
+        if e["id"] not in drop:
+            edges.append(e)
+        elif e.get("line_id") in made and e["line_id"] not in first:
+            first[e["line_id"]] = 1
+            edges.extend(made[e["line_id"]])
+    for lid, new in made.items():
+        if lid not in first:
+            edges.extend(new)
+    # an absorbed line's edges that were reused already sit in the kept line's list; the rest are gone with it
+    m["edges"] = edges
+    for lid, new in made.items():
+        l, was = lines[lid], own.get(lid, [])
+        if isinstance(l.get("edge_sizes"), list) and len(l["edge_sizes"]) == len(was):
+            z = {e["id"]: v for e, v in zip(was, l["edge_sizes"])}
+        else:
+            z = {}
+        l["edge_sizes"] = [z.get(e["id"]) or {"size": e.get("size", ""), "status": "HOLD" if e.get("size") == "HOLD" else "INFERRED", "basis": "HITL geometry"} for e in new]
+        l["nodes"] = [n for n in chains[lid] if real(n)]
+
+
+def _lines(m, st, scale, out):
+    """Added, redrawn, split, combined and deleted lines (rules 1, 3, 5, 6)."""
+    added, deleted, geom = st.get("added") or {}, st.get("deleted") or {}, st.get("geom") or {}
+    lines = {l["line_id"]: l for l in m.get("lines", [])}
+    for i, a in added.items():
+        if a.get("kind") != "line" or i in deleted or i in lines:
+            continue
+        l = {"line_id": i, "sheet": a["sheet"], "kind": "pipe", "status": "OK", "hold_reason": "", "from": "", "to": "", "run": [], "nodes": [], "ports": {},
+             "source": "HITL %s %s" % (a.get("by") or "?", str(a.get("at") or "")[:10])}
+        m.setdefault("lines", []).append(l); lines[i] = l; out["lines_added"] = out.get("lines_added", 0) + 1
+    into = {i: d["into"] for i, d in deleted.items() if i in lines and d.get("into")}
+    chains = {}
+    for i, l in lines.items():
+        g = {**(added.get(i) or {}), **(geom.get(i) or {})}
+        if i in deleted:
+            continue
+        if g.get("path"):
+            l["path_px"] = [[int(round(x / scale)), int(round(y / scale))] for x, y in g["path"]]; l.pop("path_native_px", None)
+        if g.get("run") is not None:
+            l["from"], l["to"], l["run"] = g.get("from") or "", g.get("to") or "", list(g["run"])
+            chains[i] = [l["from"], *l["run"], l["to"]]
+    if chains:
+        _rechain(m, chains, lines, set(into), out)
+        out["lines_changed"] = len(chains)
+    gone = {i for i in deleted if i in lines}
+    if gone:
+        m["edges"] = [e for e in m["edges"] if e.get("line_id") not in gone]
+        m["lines"] = [l for l in m["lines"] if l["line_id"] not in gone]
+        m["off_page_connectors"] = [dict(x, line_id=into[x["line_id"]]) if x.get("line_id") in into else x for x in m.get("off_page_connectors", [])
+                                    if x.get("line_id") not in gone or x.get("line_id") in into]
+        out["lines_deleted"] = len(gone)
+
+
+def apply_geometry(m, st, scale=1):
+    """Reviewer geometry events (state.json: added / deleted / geom) -> the model. Mutates m.
+    Returns {"holds": [(ref, reason)], "added", "deleted", "moved"}. Event coordinates are 600 dpi sheet px; the model is `scale` times smaller.
+    Edges the reviewer did not touch keep their id and every field."""
+    added, deleted, geom = st.get("added") or {}, st.get("deleted") or {}, st.get("geom") or {}
+    out = {"holds": [], "added": 0, "deleted": 0, "moved": 0}
+    nodes = {n["id"]: n for n in m["nodes"]}
+    for i, a in added.items():   # an added object that was deleted again never reaches the model
+        if i in deleted or a.get("kind") == "line" or i in nodes:
+            continue
+        n = {"id": i, "sheet": a["sheet"], "kind": a["kind"], "tag": "", "type": "", "attributes": {}, "status": "OK", "hold_reason": "",
+             "source": "HITL %s %s" % (a.get("by") or "?", str(a.get("at") or "")[:10])}
+        bb = (geom.get(i) or a).get("bbox")
+        if bb:
+            n.update(_rect(bb, scale))
+            if a["kind"] == "junction":
+                n["attributes"]["point_px"] = n["xy_px"]
+        m["nodes"].append(n); nodes[i] = n; out["added"] += 1
+    for i, g in geom.items():
+        if i in nodes and i not in added and i not in deleted and g.get("bbox"):
+            nodes[i].update(_rect(g["bbox"], scale)); out["moved"] += 1
+    _lines(m, st, scale, out)
+    gone = {i for i in deleted if i in nodes}
+    if not gone:
+        return out
+    at = {i: nodes[i].get("xy_px") or [0, 0] for i in gone}
+    m["nodes"] = [n for n in m["nodes"] if n["id"] not in gone]
+    E = m.get("edges", [])
+    lines = {l["line_id"]: l for l in m.get("lines", [])}
+    drop = set()
+    for x in sorted(gone):   # a pipe through it is joined across the gap; a pipe that ended there just ends earlier
+        for e1 in [e for e in E if e.get("target") == x and e.get("kind") != "signal" and e["id"] not in drop]:
+            e2 = next((e for e in E if e.get("source") == x and e.get("line_id") == e1.get("line_id") and e["id"] not in drop), None)
+            drop.add((e2 or e1)["id"])
+            if e2 is None:
+                continue
+            e1["target"] = e2["target"]
+            for k in ("target_port", "b"):
+                if k in e2:
+                    e1[k] = e2[k]
+            if e1.get("size") != e2.get("size"):   # the deleted item may be where the size changed: HOLD, no guess
+                why = "size unclear after deleting %s (%s -> %s)" % (x, e1.get("size"), e2.get("size"))
+                e1.update(size="HOLD", status="HOLD", hold_reason=why, geom_hold=True)
+                out["holds"].append((e1["id"], why))
+    for l in lines.values():
+        mine = [e for e in E if e.get("line_id") == l["line_id"]]
+        if isinstance(l.get("edge_sizes"), list) and len(l["edge_sizes"]) == len(mine):
+            l["edge_sizes"] = [{"size": "HOLD", "status": "HOLD"} if e.get("size") == "HOLD" and e.get("hold_reason", "").startswith("size unclear") else z
+                               for e, z in zip(mine, l["edge_sizes"]) if e["id"] not in drop]
+    m["edges"] = [e for e in E if e["id"] not in drop and e.get("source") not in gone and e.get("target") not in gone]
+    for l in lines.values():
+        for k in ("from", "to"):
+            if l.get(k) in gone:
+                l[k] = "OPEN@%d,%d" % tuple(at[l[k]])
+        for k in ("run", "nodes"):
+            if isinstance(l.get(k), list):
+                l[k] = [x for x in l[k] if not _refs(x, gone)]
+        if isinstance(l.get("ports"), dict):
+            l["ports"] = {k: v for k, v in l["ports"].items() if not _refs(k, gone)}
+    for k in ("off_page_connectors", "spec_breaks", "signal_annotations", "isolated_nodes"):
+        if isinstance(m.get(k), list):
+            m[k] = [x for x in m[k] if not _refs(x, gone)]
+    for n in m["nodes"]:
+        for k in ("nozzles", "ports"):
+            if isinstance(n.get(k), list):
+                n[k] = [x for x in n[k] if not _refs(x, gone)]
+    out["deleted"] = len(gone)
+    return out
+
+
+def _coord_scale(job):
+    """The factor the review used to put model px on the 600 dpi sheet (jobs.py decides it once, from job.json and the geometry)."""
+    try:
+        import jobs
+        return int(jobs.job_data(job, os.path.basename(job))["job"].get("coord_scale") or 1)
+    except Exception:
+        return 1
+
+
 def apply(job, on_step=None, on_line=None):
     """on_step(index, title, status) and on_line(index, text) report progress (both optional)."""
     on_step = on_step or (lambda *a: None)
@@ -108,6 +293,12 @@ def apply(job, on_step=None, on_line=None):
     if [ref_of(r) for r in rows] != [ref_of(r) for r in shown]:  # the app numbers holds by hold_list.csv row
         raise RuntimeError("The model holds and deliver/hold_list.csv do not list the same holds; re-run the deliverables build first.")
 
+    # ---- reviewer geometry (added / moved / deleted symbols), then the holds it leaves behind
+    scale = _coord_scale(job)
+    geo = apply_geometry(m, st, scale)
+    st = {**st, "newHolds": list(st.get("newHolds", [])) + [
+        {"id": "G%03d" % i, "ref": ref, "reason": why, "category": "size after delete", "source": "HITL geometry"} for i, (ref, why) in enumerate(geo["holds"], 1)]}
+    deleted = set(st.get("deleted") or {})
     # ---- hold rows
     out, left, forced, touched = [], defaultdict(list), set(), set()
     todo = [(f"H{i:03d}", r, False) for i, r in enumerate(rows, 1)]
@@ -145,13 +336,13 @@ def apply(job, on_step=None, on_line=None):
     edges_of = defaultdict(list)
     for e in m.get("edges", []):
         edges_of[e.get("line_id")].append(e)
-    unknown = set(edits)
+    unknown = set(edits) - deleted
     for n in m.get("nodes", []):
         unknown.discard(n["id"])
         for c, v in edits.get(n["id"], {}).items():
             if c in DERIVED or c == "line_no":  # line_no of an item comes from its line
                 continue
-            if c in ("tag", "type"):
+            if c in ("tag", "type", "kind"):
                 n[c] = v
             elif c == "data":
                 try:
@@ -174,7 +365,7 @@ def apply(job, on_step=None, on_line=None):
             l["line_no"], l["line_no_basis"] = "", "not drawn (confirmed in HITL review)"
         for e in edges_of[lid]:
             for ec, lc in (("line_no", "line_no"), ("size", "size"), ("line_kind", "kind")):
-                if ec in e and lc in l:
+                if ec in e and lc in l and not (ec == "size" and e.get("geom_hold")):
                     e[ec] = l[lc]
     for e in m.get("edges", []):
         unknown.discard(e.get("id"))
@@ -184,7 +375,8 @@ def apply(job, on_step=None, on_line=None):
         settle(e, e.get("id"))
     now = datetime.datetime.now().isoformat(timespec="seconds")
     m["hitl_review"] = {"applied_at": now, "reviewer": st.get("reviewer", ""), "holds_before": len(rows), "holds_after": len(out),
-                        "decisions": dec, "edits": edits, "new_holds": st.get("newHolds", [])}
+                        "decisions": dec, "edits": edits, "new_holds": st.get("newHolds", []),
+                        "added": st.get("added") or {}, "deleted": st.get("deleted") or {}, "geom": st.get("geom") or {}, "coord_scale": scale}
     if multi:
         m["holds"] = out
 
@@ -201,12 +393,16 @@ def apply(job, on_step=None, on_line=None):
     if os.path.exists(B("model", "edges.csv")):
         E = {e.get("id"): e for e in m["edges"]}
         er = list(csv.DictReader(open(B("model", "edges.csv"), encoding="utf-8-sig")))
-        for r in er:
-            for c in ("line_no", "status", "hold_reason"):
-                if c in r and r.get("id") in E and c in E[r["id"]]:
-                    r[c] = E[r["id"]][c]
+        cols_e = list(er[0].keys()) if er else ["id", "source", "target", "line_id", "line_no", "size", "status", "hold_reason"]
+        if any(geo.get(k) for k in ("deleted", "added", "lines_changed", "lines_deleted", "lines_added")):   # topology changed: the file follows the model, baseline column order
+            er = [{c: ("" if e.get(c) is None else e.get(c)) for c in cols_e} for e in m["edges"]]
+        else:
+            for r in er:
+                for c in ("line_no", "status", "hold_reason"):
+                    if c in r and r.get("id") in E and c in E[r["id"]]:
+                        r[c] = E[r["id"]][c]
         with open(J("model", "edges.csv"), "w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, list(er[0].keys()))
+            w = csv.DictWriter(f, cols_e)
             w.writeheader()
             w.writerows(er)
 

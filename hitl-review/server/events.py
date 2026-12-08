@@ -8,8 +8,37 @@ after that, the write is refused (409) unless `force`.
 import datetime, json, math, os, threading
 
 TYPES = {"decide", "clear", "edit", "flag", "unflag", "comment", "assign", "verify", "unverify",
-         "package.save", "package.delete", "check", "uncheck", "markup.save", "markup.delete", "rebase", "writeback", "rollback", "gate.approve", "import"}
+         "package.save", "package.delete", "check", "uncheck", "markup.save", "markup.delete", "obj.add", "obj.delete", "obj.restore", "geom", "rebase", "writeback", "rollback", "gate.approve", "import"}
+GEOM = ("obj.add", "obj.delete", "obj.restore", "geom")
+KINDS = ("equipment", "valve", "instrument", "special", "offpage", "line", "junction")
+SYMBOL_KINDS = ("equipment", "valve", "instrument", "special", "offpage")   # what `edit kind` may move an object to
 _logs, _glock = {}, threading.Lock()
+
+
+def _num(v):   # json.loads accepts NaN; browsers cannot parse it back
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def check_geom(e):
+    """Shape of obj.add / obj.delete / obj.restore / geom data and of `edit kind`. Raises ValueError."""
+    ty, d = e["type"], e.get("data") or {}
+    if ty == "edit" and d.get("col") == "kind" and not d.get("reset") and d.get("value") not in SYMBOL_KINDS:
+        raise ValueError("bad kind")
+    if ty not in GEOM:
+        return
+    if ty == "obj.add" and (d.get("kind") not in KINDS or not isinstance(d.get("sheet"), str) or not d["sheet"]):
+        raise ValueError("bad object")
+    b, p, run = d.get("bbox"), d.get("path"), d.get("run")
+    if b is not None and not (isinstance(b, list) and len(b) == 4 and all(map(_num, b))):
+        raise ValueError("bad bbox")
+    if p is not None and not (isinstance(p, list) and 2 <= len(p) <= 2000 and all(isinstance(q, list) and len(q) == 2 and all(map(_num, q)) for q in p)):
+        raise ValueError("bad path")
+    if run is not None and not (isinstance(run, list) and len(run) <= 5000 and all(isinstance(x, str) for x in run)):
+        raise ValueError("bad run")
+    if not all(isinstance(d.get(k, ""), str) for k in ("from", "to", "into", "sheet")):
+        raise ValueError("bad geometry field")
+    if ty == "geom" and not d.get("reset") and b is None and p is None:
+        raise ValueError("geom needs bbox or path")
 
 
 def key(e):
@@ -31,11 +60,13 @@ def key(e):
         return "k:" + t
     if ty.startswith("markup."):
         return "m:" + t
+    if ty in GEOM:
+        return "g:" + t
     return None
 
 
 def fold(evs):
-    S = {"holds": {}, "edits": {}, "newHolds": [], "packages": [], "comments": {}, "assign": {}, "verified": {}, "checked": {}, "markups": []}
+    S = {"holds": {}, "edits": {}, "newHolds": [], "packages": [], "comments": {}, "assign": {}, "verified": {}, "checked": {}, "markups": [], "added": {}, "deleted": {}, "geom": {}}
     pk, mk = {}, {}
     for e in evs:
         t, d, ty = e["target"], e.get("data") or {}, e["type"]
@@ -80,6 +111,20 @@ def fold(evs):
             mk[t] = {**mk.get(t, {}), **d, "id": t, "by": who, "at": e["at"]}
         elif ty == "markup.delete":
             mk.pop(t, None)
+        elif ty == "obj.add":
+            S["added"][t] = {**d, "id": t, "by": who, "at": e["at"]}
+            S["deleted"].pop(t, None)
+        elif ty == "obj.delete":   # an added object stays in `added` (so undo can restore it); consumers skip deleted ids
+            S["deleted"][t] = {"into": d.get("into", ""), "by": who, "at": e["at"]}
+            S["checked"].pop(t, None)
+        elif ty == "obj.restore":
+            S["deleted"].pop(t, None)
+        elif ty == "geom":   # replaces the object's geometry as a whole
+            S["checked"].pop(t, None)
+            if d.get("reset"):
+                S["geom"].pop(t, None)
+            else:
+                S["geom"][t] = d
         elif ty == "rebase":   # the hold list changed: re-map hold ids (system event)
             m, gone = d.get("map") or {}, {g["id"] for g in d.get("gone") or []}
             for k in ("holds", "assign", "verified", "comments"):
@@ -187,11 +232,12 @@ class JobLog:
                 raise ValueError("edit needs a column")
             if e["type"] == "markup.save":
                 d = e.get("data") or {}; p = d.get("pts"); txt = d.get("text") or ""
-                num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)   # json.loads accepts NaN; browsers cannot parse it back
+                num = _num
                 if d.get("kind") not in ("cloud", "arrow", "text") or not d.get("sheet") or not all(isinstance(d.get(k) or "", str) for k in ("sheet", "text", "ref", "hold")) \
                    or len(txt) > 500 or not (isinstance(p, list) and len(p) == 2 and all(isinstance(q, list) and len(q) == 2 and all(map(num, q)) for q in p)) \
                    or (d["kind"] == "text" and not txt.strip()):
                     raise ValueError("bad markup")
+            check_geom(e)
         with self.lock:
             self._load()
             conflicts = []

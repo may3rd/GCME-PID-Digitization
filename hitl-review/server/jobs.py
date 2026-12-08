@@ -276,6 +276,12 @@ def _build(job, name, src):
         else:
             for s in shapes:
                 s["pts"] = [[p[0] * coord_scale, p[1] * coord_scale] for p in s["pts"]]
+    kinds = {n["id"]: n.get("kind") or "" for n in nodes}   # node kind: what a reviewer's "class" edit moves between lists
+    points = {}   # tees and open ends have no box: the review needs their position (split / extend targets)
+    for n in nodes:
+        xy = n.get("xy_px") or (n.get("attributes") or {}).get("point_px")
+        if n.get("kind") in ("junction", "line_end") and isinstance(xy, list) and len(xy) == 2:
+            points[n["id"]] = {"xy": [xy[0] * coord_scale, xy[1] * coord_scale], "sheet": nsheet[n["id"]], "type": n.get("type", "")}
     centre = {s["id"]: [sum(p[0] for p in s["pts"]) // len(s["pts"]), sum(p[1] for p in s["pts"]) // len(s["pts"])] for s in shapes}
     ssheet = {s["id"]: s["sheet"] for s in shapes}
     esrc = {e.get("id"): end(e, "source", "from") for e in edges}
@@ -318,8 +324,9 @@ def _build(job, name, src):
     return {
         "job": {"name": name, "title": meta.get("title") or tb.get("title", ""), "revision": meta.get("revision") or tb.get("revision", ""),
                 "dwg": meta.get("gc_dwg_no") or tb.get("drawing_no") or model.get("job") or os.path.basename(job),
-                "writable": os.path.exists(J("model", "model.json"))},
-        "sheets": sheets, "lists": lists, "shapes": shapes, "holds": holds, "runs": runs,
+                "writable": os.path.exists(J("model", "model.json")), "coord_scale": coord_scale},
+        "sheets": sheets, "lists": lists, "shapes": shapes, "holds": holds, "runs": runs, "kinds": kinds, "points": points,
+        "ends": {l["line_id"]: [str(l.get("from") or ""), str(l.get("to") or "")] for l in model.get("lines", [])},
         "nz": {end(e, "source", "from"): end(e, "target", "to") for e in edges if e.get("kind") == "nozzle"},
         "bubbles": [[b.get("bubble"), b.get("body")] for b in model.get("tag_leaders", [])] + [[end(e, "source", "from"), end(e, "target", "to")] for e in edges if e.get("kind") == "tag_to_body"],
         "links": links,

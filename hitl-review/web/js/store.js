@@ -14,7 +14,7 @@ export const changed = (what, data) => subs.forEach(f => f(what, data));
 let conflictHandler = async () => false;
 export const setConflictHandler = f => (conflictHandler = f);
 
-function emptyState() { return {holds: {}, edits: {}, newHolds: [], packages: [], comments: {}, assign: {}, verified: {}, checked: {}, markups: []}; }
+function emptyState() { return {holds: {}, edits: {}, newHolds: [], packages: [], comments: {}, assign: {}, verified: {}, checked: {}, markups: [], added: {}, deleted: {}, geom: {}}; }
 
 // keep in step with server/events.py key()
 export function key(e) {
@@ -27,6 +27,7 @@ export function key(e) {
   if (ty.startsWith('package.')) return 'p:' + t;
   if (ty === 'check' || ty === 'uncheck') return 'k:' + t;
   if (ty.startsWith('markup.')) return 'm:' + t;
+  if (ty === 'obj.add' || ty === 'obj.delete' || ty === 'obj.restore' || ty === 'geom') return 'g:' + t;
   return null;
 }
 
@@ -57,6 +58,10 @@ export function fold(evs) {
       case 'package.delete': pk.delete(t); break;
       case 'markup.save': mk.set(t, {...(mk.get(t) || {}), ...d, id: t, by: who, at: e.at}); break;
       case 'markup.delete': mk.delete(t); break;
+      case 'obj.add': S.added[t] = {...d, id: t, by: who, at: e.at}; delete S.deleted[t]; break;
+      case 'obj.delete': S.deleted[t] = {into: d.into ?? '', by: who, at: e.at}; delete S.checked[t]; break;   // an added object stays in `added` so undo can restore it
+      case 'obj.restore': delete S.deleted[t]; break;
+      case 'geom': delete S.checked[t]; if (d.reset) delete S.geom[t]; else S.geom[t] = d; break;   // replaces the geometry as a whole
       case 'rebase': {   // the hold list changed: re-map hold ids (system event)
         const m = new Map(Object.entries(d.map || {})), gone = new Set((d.gone || []).map(g => g.id));
         for (const k of ['holds', 'assign', 'verified', 'comments'])
@@ -73,6 +78,7 @@ export function fold(evs) {
 
 function refold(what = 'state') {
   app.S = fold(app.confirmed.concat(app.pending));
+  app.M?.sync();
   changed(what);
 }
 const lastSeq = k => { for (let i = app.confirmed.length - 1; i >= 0; i--) if (key(app.confirmed[i]) === k) return app.confirmed[i].seq; return 0; };
@@ -103,6 +109,7 @@ export async function loadJob(name) {
   addConfirmed(D.events || []);
   app.S = fold(app.confirmed);
   app.M = model(D, () => app.S);
+  app.M.sync();
   app.es = stream(name, onLive);
   changed('job');
 }
@@ -141,6 +148,10 @@ function inverse(e) {
     case 'package.delete': { const p = S.packages.find(x => x.id === t); return p ? {type: 'package.save', target: t, data: strip(p)} : null; }
     case 'markup.save': { const p = S.markups.find(x => x.id === t); return p ? {type: 'markup.save', target: t, data: strip(p)} : {type: 'markup.delete', target: t}; }
     case 'markup.delete': { const p = S.markups.find(x => x.id === t); return p ? {type: 'markup.save', target: t, data: strip(p)} : null; }
+    case 'geom': { const p = S.geom[t]; return {type: 'geom', target: t, data: p || {reset: true}}; }
+    case 'obj.add': return {type: 'obj.delete', target: t};
+    case 'obj.delete': return S.deleted[t] ? null : {type: 'obj.restore', target: t};
+    case 'obj.restore': return S.deleted[t] ? {type: 'obj.delete', target: t, data: {into: S.deleted[t].into}} : null;
     default: return null;
   }
 }

@@ -350,7 +350,7 @@ on((what, d) => {
   if (what === 'rebased') { toast(t('rb.reload')); app.job = null; route(); return; }
   if (['state', 'remote', 'job'].includes(what)) { drawBar(); shell.current?.mod.on?.(what, d); drawStatus(); }
   else if (what === 'presence') { drawPresence(); shell.current?.mod.on?.(what, d); }
-  else if (what === 'conn' || what === 'busy') { drawStatus(); shell.current?.mod.on?.(what, d); }
+  else if (what === 'conn' || what === 'busy' || what === 'history') { drawStatus(); shell.current?.mod.on?.(what, d); }
   else shell.current?.mod.on?.(what, d);
   if (what === 'event' && d.by !== app.me?.user && ['writeback', 'rollback'].includes(d.type)) toast(t('ev.' + d.type, {who: d.name}));
 });

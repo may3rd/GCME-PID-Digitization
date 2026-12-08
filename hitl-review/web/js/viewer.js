@@ -36,7 +36,7 @@ export class Viewer {
     this.view = {x: 0, y: 0, k: .05}; this.sheet = null; this.shapes = []; this.pins = {}; this.tiles = new Map();
     root.classList.add('viewer'); root.dataset.peek = t('v.ovHidden');
     root.innerHTML = `<div class="v-stage"><img class="v-prev" alt="" draggable="false"><div class="v-tiles"></div></div>
-      <svg class="v-ov" aria-label="${esc(t('v.overlay'))}"><path class="gspot" fill-rule="evenodd"></path><g class="gl"></g><g class="gs"></g><g class="gi"></g><g class="gk"></g><g class="gm"></g><g class="gd"></g><g class="gp"></g></svg>
+      <svg class="v-ov" aria-label="${esc(t('v.overlay'))}"><path class="gspot" fill-rule="evenodd"></path><g class="gl"></g><g class="gs"></g><g class="gi"></g><g class="gk"></g><g class="gm"></g><g class="gd"></g><g class="gp"></g><g class="ge"></g></svg>
       <div class="v-tools" role="toolbar">
         <select class="select v-sheet" aria-label="${esc(t('v.sheet'))}"></select>
         <button class="btn sm icon ghost" data-v="thumbs" aria-pressed="false" title="${esc(t('v.thumbs'))} (T)">${icon('grid')}</button>
@@ -52,13 +52,15 @@ export class Viewer {
         <button class="btn sm icon ghost v-diff-b" data-v="diff" aria-pressed="false" hidden title="${esc(t('v.diff'))}">${icon('edit')}<b class="v-diff-n"></b></button>
         <button class="btn sm icon ghost" data-v="share" title="${esc(t('sh.title'))}" aria-haspopup="menu">${icon('share')}</button>
         ${['cloud', 'arrow', 'text'].map(k => `<button class="btn sm icon ghost v-mk" data-v="${k}" aria-pressed="false" title="${esc(t('v.mk.' + k) + ' · ' + t('v.mkHint'))}">${icon(k)}</button>`).join('')}
+        <button class="btn sm icon ghost v-mk v-sym" data-v="sym" aria-pressed="false" title="${esc(t('v.sym') + ' · ' + t('v.mkHint'))}">${icon('box')}</button>
+        <button class="btn sm icon ghost v-addline" data-v="addline" title="${esc(t('v.addLine'))}">${icon('line')}</button>
       </div>
       <div class="v-mini"><img alt="" draggable="false"><svg class="v-mdots" aria-hidden="true"></svg><div class="vp"></div></div>
       <div class="v-thumbs" hidden><div class="v-thumbs-g" role="listbox" aria-label="${esc(t('v.thumbs'))}"></div></div>
       <button class="v-nav prev" data-step="-1" hidden>${icon('chevron')}</button>
       <button class="v-nav next" data-step="1" hidden>${icon('chevron')}</button>`;
     this.stage = $('.v-stage', root); this.prev = $('.v-prev', root); this.tileBox = $('.v-tiles', root); this.ov = $('.v-ov', root);
-    this.G = {line: $('.gl', root), sig: $('.gs', root), item: $('.gi', root), mk: $('.gk', root), mark: $('.gm', root), diff: $('.gd', root), pin: $('.gp', root)};
+    this.G = {line: $('.gl', root), sig: $('.gs', root), item: $('.gi', root), mk: $('.gk', root), mark: $('.gm', root), diff: $('.gd', root), pin: $('.gp', root), edit: $('.ge', root)};
     this.mini = $('.v-mini', root); this.zoomLbl = $('.v-zoom', root); this.sheetSel = $('.v-sheet', root);
     this.layers = {line: true, sig: true, item: true, pin: true, mk: true};
     this.hc = document.body.appendChild(el('<div class="hovercard" role="tooltip"></div>'));
@@ -82,22 +84,90 @@ export class Viewer {
   setJob(D) {
     this.D = D;
     for (const g of Object.values(this.G)) g.replaceChildren();
-    this.shapes = D.shapes.map(s => {
-      const pts = s.pts.map(p => p.join(',')).join(' ');
-      const g = s.t === 'line' ? this.G.line : s.t === 'sig' ? this.G.sig : this.G.item;
-      const base = s.t === 'line' ? 'ln' : s.t === 'sig' ? 'sig' : 'it';
-      const n = s.t === 'box' ? svg('rect', {x: s.pts[0][0], y: s.pts[0][1], width: s.pts[1][0] - s.pts[0][0], height: s.pts[1][1] - s.pts[0][1]}, g)
-        : svg(s.t === 'poly' ? 'polygon' : 'polyline', {points: pts}, g);
-      n.dataset.id = s.id; n.dataset.base = base; s.el = n;
-      if (s.t === 'line' || s.t === 'sig') { const h = svg('polyline', {points: pts, class: 'hit'}); h.dataset.id = s.id; g.prepend(h); s.hit = h; }
-      return s;
-    });
-    this.byId = Object.fromEntries(this.shapes.map(s => [s.id, s]));
+    this.shapes = []; this.byId = {}; this.edit = null; this.syncShapes(D.shapes);
     this.sheetSel.innerHTML = D.sheets.map(s => `<option value="${esc(s.id)}">${esc(t('v.sheetN', {s: s.id}))}</option>`).join('');
     this.sheetSel.hidden = $('[data-v="thumbs"]', this.root).hidden = D.sheets.length < 2;
     this.thumbs(false);
     this.pins = {}; this.G.pin.replaceChildren(); this.sheet = null; this.fitted = false;
     this.setSheet(D.sheets[0].id, true);
+  }
+
+  // reconcile the drawing with the effective shapes [{id, t, pts, sheet}]: unchanged ones stay, moved / redrawn ones are updated in place
+  syncShapes(list) {
+    const have = this.byId || (this.byId = {}), keep = new Set();
+    for (const d of list) {
+      keep.add(d.id); const s = have[d.id], key = d.t + JSON.stringify(d.pts);
+      if (s && s.t === d.t) {
+        if (s.key !== key) this.setShapeGeom(s, d.pts, key);
+        if (s.sheet !== d.sheet) { s.sheet = d.sheet; this.showShape(s); }
+      } else { if (s) this.dropShape(s); have[d.id] = this.mkShape(d, key); }
+    }
+    for (const id in have) if (!keep.has(id)) { this.dropShape(have[id]); delete have[id]; }
+    this.shapes = Object.values(have);
+    if (this.sheet) { this.miniDots?.(); this.drawEdit(); }
+  }
+  mkShape(d, key) {
+    const g = d.t === 'line' ? this.G.line : d.t === 'sig' ? this.G.sig : this.G.item, base = d.t === 'line' ? 'ln' : d.t === 'sig' ? 'sig' : 'it';
+    const s = {id: d.id, t: d.t, sheet: d.sheet, pts: d.pts, key, el: svg(d.t === 'box' ? 'rect' : d.t === 'poly' ? 'polygon' : 'polyline', {}, g)};
+    s.el.dataset.id = d.id; s.el.dataset.base = base;
+    if (d.t === 'line' || d.t === 'sig') { s.hit = svg('polyline', {class: 'hit'}); s.hit.dataset.id = d.id; g.prepend(s.hit); }
+    this.setShapeGeom(s, d.pts, key); this.showShape(s);
+    return s;
+  }
+  setShapeGeom(s, pts, key) {
+    s.pts = pts; s.key = key;
+    if (s.t === 'box') { for (const [k, v] of Object.entries({x: pts[0][0], y: pts[0][1], width: pts[1][0] - pts[0][0], height: pts[1][1] - pts[0][1]})) s.el.setAttribute(k, v); return; }
+    const p = pts.map(q => q.join(',')).join(' '); s.el.setAttribute('points', p); s.hit?.setAttribute('points', p);
+  }
+  showShape(s) { const v = !this.sheet || s.sheet === this.sheet.id ? '' : 'none'; s.el.style.display = v; if (s.hit) s.hit.style.display = v; }
+  dropShape(s) { s.el.remove(); s.hit?.remove(); }
+
+  // geometry edit of one object. spec = {id, sheet, box: [x0, y0, x1, y1], onCommit(box)} for a symbol (body drag moves, 8 handles resize)
+  // or {id, sheet, pts: [[x, y]…], onCommit(pts)} for a line (vertex drag, midpoint handle adds a vertex, Alt-click removes one; Alt frees the axis snap)
+  setEdit(spec) { this.edit = spec; this.eBox = spec?.box?.slice() || null; this.ePts = spec?.pts?.map(q => q.slice()) || null; this.root.classList.toggle('editing', !!spec); this.drawEdit(); }
+  // collect clicked points on the drawing: spec = {many, onDone(pts), onCancel(), from?: [x, y]} or null. Enter / double-click finishes, Esc cancels
+  collect(spec) {
+    this.col = spec && {...spec, pts: spec.from ? [spec.from.slice()] : [], cur: null, base: spec.from ? 1 : 0}; this.root.classList.toggle('drawing', !!spec || !!this.tool); this.drawEdit();
+  }
+  colAdd(p, free) {
+    const C = this.col, q = C.pts.at(-1);
+    if (q && !free) { const dx = Math.abs(p[0] - q[0]), dy = Math.abs(p[1] - q[1]); if (dx < 10 / this.view.k * 2 || dy < 10 / this.view.k * 2) p = dx < dy ? [q[0], p[1]] : [p[0], q[1]]; }
+    C.pts.push(p.map(Math.round)); if (!C.many) this.colEnd(true); else this.drawEdit();
+  }
+  colEnd(ok) {
+    const C = this.col; if (!C) return; this.collect(null);
+    const pts = C.pts.slice(C.base);
+    if (ok && pts.length >= (C.many ? 1 : 1) && (C.pts.length >= 2 || !C.many)) C.onDone(C.pts); else C.onCancel?.();
+  }
+  drawEdit() {
+    const g = this.G.edit; g.replaceChildren(); const E = this.edit, k = this.view.k, r = 6 / k;
+    if (E && E.sheet === this.sheet?.id && E.pts) {
+      const P = this.ePts;
+      svg('polyline', {points: P.map(q => q.join(',')).join(' '), class: 'e-path'}, g);
+      P.slice(1).forEach((q, i) => svg('circle', {cx: (q[0] + P[i][0]) / 2, cy: (q[1] + P[i][1]) / 2, r: r * .6, class: 'e-m', 'data-eh': 's' + i}, g));
+      P.forEach((q, i) => svg('circle', {cx: q[0], cy: q[1], r, class: 'e-h', 'data-eh': 'v' + i}, g));
+    } else if (E && E.sheet === this.sheet?.id) {
+      const [x0, y0, x1, y1] = this.eBox, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      svg('rect', {x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'e-body', 'data-eh': 'move'}, g);
+      for (const [n, x, y] of [['nw', x0, y0], ['n', mx, y0], ['ne', x1, y0], ['e', x1, my], ['se', x1, y1], ['s', mx, y1], ['sw', x0, y1], ['w', x0, my]])
+        svg('rect', {x: x - r, y: y - r, width: 2 * r, height: 2 * r, class: 'e-h', 'data-eh': n}, g);
+    }
+    const C = this.col;
+    if (C) { const L = [...C.pts, ...(C.cur ? [C.cur] : [])]; if (L.length > 1) svg('polyline', {points: L.map(q => q.join(',')).join(' '), class: 'e-path e-draft'}, g); C.pts.forEach(q => svg('circle', {cx: q[0], cy: q[1], r: r * .8, class: 'e-h'}, g)); }
+  }
+  dragEdit(p, free) {
+    const d = this.eDrag;
+    if (this.ePts) {
+      const i = +d.h.slice(1), q = p.slice(), nb = [this.ePts[i - 1], this.ePts[i + 1]].filter(Boolean), tol = 8 / this.view.k;
+      if (!free) for (const n of nb) { if (Math.abs(q[0] - n[0]) < tol) q[0] = n[0]; if (Math.abs(q[1] - n[1]) < tol) q[1] = n[1]; }
+      this.ePts[i] = q.map(Math.round); this.drawEdit(); return;
+    }
+    const dx = p[0] - d.p[0], dy = p[1] - d.p[1]; let [x0, y0, x1, y1] = d.box; const h = d.h;
+    if (h === 'move') { x0 += dx; x1 += dx; y0 += dy; y1 += dy; }
+    else { if (h.includes('w')) x0 += dx; if (h.includes('e')) x1 += dx; if (h.includes('n')) y0 += dy; if (h.includes('s')) y1 += dy; }
+    if (x1 - x0 < 8) [x0, x1] = [d.box[0], d.box[2]];   // never inside out or vanishing
+    if (y1 - y0 < 8) [y0, y1] = [d.box[1], d.box[3]];
+    this.eBox = [x0, y0, x1, y1]; this.drawEdit();
   }
 
   setSheet(id, fit = true) {
@@ -113,9 +183,9 @@ export class Viewer {
     if (s.preview) this.prev.src = this.files + s.preview;
     this.stage.style.width = s.w + 'px'; this.stage.style.height = s.h + 'px';
     const mini = $('img', this.mini); this.mini.hidden = !s.preview; if (s.preview) mini.src = this.files + s.preview;
-    for (const x of this.shapes) { const v = x.sheet === s.id ? '' : 'none'; x.el.style.display = v; if (x.hit) x.hit.style.display = v; }
+    for (const x of this.shapes) this.showShape(x);
     for (const [hid, p] of Object.entries(this.pins)) p.el.style.display = p.sheet === s.id ? '' : 'none';
-    this.drawMarks(); this.drawMarkups(); this.drawDiff?.();
+    this.drawMarks(); this.drawMarkups(); this.drawDiff?.(); this.drawEdit();
     if (fit) this.fit(false); else this.render();
     this.onView('sheet');
   }
@@ -243,6 +313,7 @@ export class Viewer {
   }
   drawDraft() {
     this.G.mk.querySelector('.mk-draft')?.remove();
+    if (this.draft?.kind === 'sym') { const [[a, b], [c, d]] = this.draft.pts; svg('rect', {x: Math.min(a, c), y: Math.min(b, d), width: Math.abs(c - a), height: Math.abs(d - b), class: 'mk-s mk-draft'}, this.G.mk); return; }
     const d = this.draft && mkPath(this.draft); if (d) svg('path', {d, class: 'mk-s mk-draft'}, this.G.mk);
   }
 
@@ -343,6 +414,14 @@ export class Viewer {
     this.flyTo(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), {sheet: s.sheet, ...opt});
     return true;
   }
+  // after a click on the drawing: leave the view alone when the object is fully visible, otherwise fly to it
+  reveal(id) {
+    const s = this.byId?.[id]; if (!s || s.sheet !== this.sheet?.id) return;
+    const r = this.root.getBoundingClientRect(), {k, x, y} = this.view, xs = s.pts.map(p => p[0]), ys = s.pts.map(p => p[1]), m = 20 / k;
+    const seen = Math.min(...xs) - m >= x && Math.max(...xs) + m <= x + r.width / k && Math.min(...ys) - m >= y && Math.max(...ys) + m <= y + r.height / k;
+    if (s.t === 'line') this.focus(id, {minK: .04, maxK: .4});   // a clicked line: whole line in view, as when a test package is fitted
+    else if (!seen) this.focus(id);
+  }
   go(to, animate) {
     cancelAnimationFrame(this.anim); this.vel = null;
     if (!animate || reduced()) { Object.assign(this.view, to); this.render(); return; }
@@ -386,7 +465,7 @@ export class Viewer {
     this.stage.style.transform = `translate(${-x * k}px,${-y * k}px) scale(${k})`;
     this.ov.setAttribute('viewBox', `${x} ${y} ${r.width / k} ${r.height / k}`);
     if (k !== this.sizedK) {   // zoom-scaled pins and marks: only when the zoom changes, not on every pan frame
-      this.sizedK = k;
+      this.sizedK = k; if (this.edit) this.drawEdit();
       const pr = 7 / k;
       for (const id in this.pins) this.pins[id].el.setAttribute('r', pr);
       for (const n of this.G.mark.querySelectorAll('[data-mk]')) { const z = 9 / k; n.setAttribute('x', -z); n.setAttribute('y', -z); n.setAttribute('width', 2 * z); n.setAttribute('height', 2 * z); n.setAttribute('transform', 'rotate(45)'); }
@@ -419,6 +498,15 @@ export class Viewer {
     let drag = null, moved = false, pts = new Map(), pinch = null, hist = [];
     R.addEventListener('pointerdown', e => {
       if (e.target.closest('.v-tools, .v-mini, .v-legend, .v-nav, .v-thumbs')) return;
+      const eh = e.target.closest?.('[data-eh]');
+      if (eh && this.edit && e.button === 0) {
+        let h = eh.dataset.eh;
+        if (this.ePts) {
+          if (h[0] === 's') { const i = +h.slice(1), a = this.ePts[i], b = this.ePts[i + 1]; this.ePts.splice(i + 1, 0, [Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)]); h = 'v' + (i + 1); }
+          else if (e.altKey) { if (this.ePts.length > 2) { this.ePts.splice(+h.slice(1), 1); this.edit.onCommit(this.ePts.map(q => q.slice())); } return; }
+        }
+        this.eDrag = {h, p: this.toSheet(e.clientX, e.clientY), box: this.eBox?.slice()}; R.setPointerCapture(e.pointerId); return;
+      }
       if (this.tool && e.button === 0) { const p = this.toSheet(e.clientX, e.clientY); this.draft = {kind: this.tool, pts: [p, p]}; R.setPointerCapture(e.pointerId); this.drawDraft(); return; }
       // lasso: Shift + drag a box; the view picks what is inside it (this.onLasso(box) with box in sheet px)
       if (e.shiftKey && e.button === 0 && this.onLasso) { const p = this.toSheet(e.clientX, e.clientY); this.lasso = {pts: [p, p], at: [e.clientX, e.clientY]}; R.setPointerCapture(e.pointerId); this.drawLasso(); return; }
@@ -429,6 +517,8 @@ export class Viewer {
       R.setPointerCapture(e.pointerId);
     });
     R.addEventListener('pointermove', e => {
+      if (this.eDrag) { this.dragEdit(this.toSheet(e.clientX, e.clientY), e.altKey); return; }
+      if (this.col) { this.col.cur = this.toSheet(e.clientX, e.clientY); this.drawEdit(); }
       if (this.draft) { this.draft.pts[1] = this.toSheet(e.clientX, e.clientY); this.drawDraft(); return; }
       if (this.lasso) { this.lasso.pts[1] = this.toSheet(e.clientX, e.clientY); this.drawLasso(); return; }
       if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
@@ -450,11 +540,17 @@ export class Viewer {
       R.classList.toggle('near-l', e.clientX - r.left < edge); R.classList.toggle('near-r', r.right - e.clientX < edge);
     });
     const up = e => {
+      if (this.eDrag) {
+        const d = this.eDrag; this.eDrag = null;
+        if (this.ePts) { this.edit?.onCommit(this.ePts.map(q => q.slice())); return; }
+        const b = this.eBox.map(Math.round); if (b.join() !== d.box.join()) this.edit?.onCommit(b); else this.drawEdit(); return;
+      }
       if (this.lasso) { const L = this.lasso; this.lasso = null; this.drawLasso();
         if (Math.hypot(e.clientX - L.at[0], e.clientY - L.at[1]) > 8) { const [[a, b], [c, d]] = L.pts; this.onLasso?.([Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)]); return; }
         const n = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-id], [data-hold], [data-markup]');   // a Shift-click, not a box: an ordinary pick
         this.onPick(n ? {id: n.dataset.id, hold: n.dataset.hold, markup: n.dataset.markup} : null, e); return; }
       if (this.draft) { const m = this.draft; this.draft = null; this.drawDraft(); const [[a, b], [c, d]] = m.pts;
+        if (m.kind === 'sym') { if (Math.min(Math.abs(c - a), Math.abs(d - b)) > 8) this.onAddBox?.(this.sheet.id, [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)].map(Math.round)); this.setTool(null); return; }
         if (m.kind === 'text' || Math.hypot(c - a, d - b) > 30) this.onMarkup({kind: m.kind, sheet: this.sheet.id, pts: (m.kind === 'text' ? [m.pts[0], m.pts[0]] : m.pts).map(q => q.map(Math.round))});
         this.setTool(null); return; }
       pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
@@ -474,6 +570,7 @@ export class Viewer {
           this.inert = requestAnimationFrame(step);
         }
       }
+      if (!moved && e.type === 'pointerup' && this.col) { drag = null; this.colAdd(this.toSheet(e.clientX, e.clientY), e.altKey); return; }
       if (!moved && e.type === 'pointerup') {
         const n = document.elementFromPoint(e.clientX, e.clientY);
         const hit = n?.closest?.('[data-id], [data-hold], [data-markup]');
@@ -488,6 +585,8 @@ export class Viewer {
       const r = R.getBoundingClientRect(), f = Math.exp(-clamp(e.deltaY, -120, 120) * (e.ctrlKey ? .01 : .0025));
       this.smoothZoom(e.clientX - r.left, e.clientY - r.top, f);
     }, {passive: false});
+    R.addEventListener('dblclick', e => { if (this.col?.many) { this.col.pts.pop(); this.colEnd(true); } });
+    addEventListener('keydown', e => { if (!this.col || e.target.closest?.('input, textarea, select')) return; if (e.key === 'Enter') { e.preventDefault(); this.colEnd(true); } else if (e.key === 'Escape') { e.stopPropagation(); this.colEnd(false); } }, true);
     R.addEventListener('pointerleave', () => { this.hover(null); R.classList.remove('near-l', 'near-r'); });
     for (const b of R.querySelectorAll('.v-nav')) b.addEventListener('click', () => { const s = this.sheetAt(+b.dataset.step); if (s) this.setSheet(s.id, true); });
     // no native image/selection drag (the "ghost tile"): panning owns the mouse here
@@ -499,7 +598,7 @@ export class Viewer {
         const R = document.documentElement, next = R.hasAttribute('data-night') ? 'day' : 'night';
         R.dataset.paper = next; try { localStorage.setItem('hitl.paper', next); } catch (e) { /* storage blocked */ }
         window.hitlNight?.();
-      }, cloud: () => this.setTool('cloud'), arrow: () => this.setTool('arrow'), text: () => this.setTool('text')})[b.dataset.v]();
+      }, cloud: () => this.setTool('cloud'), arrow: () => this.setTool('arrow'), text: () => this.setTool('text'), sym: () => this.setTool('sym'), addline: () => this.onAddLine?.()})[b.dataset.v]();
     });
     addEventListener('keyup', e => { if (e.key.toLowerCase() === 'h') this.peek(false); if (e.key === 'Shift') R.classList.remove('shift'); });
     addEventListener('keydown', e => { if (e.key === 'Shift' && this.onLasso && !e.target.closest?.('input, textarea, select')) R.classList.add('shift'); }); addEventListener('blur', () => this.peek(false));
