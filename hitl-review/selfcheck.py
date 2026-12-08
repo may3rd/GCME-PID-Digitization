@@ -141,6 +141,19 @@ def ai_unit():
         argv_ag, _, stdin_ag = SR.build_command({"provider": "antigravity", "model": "", "thinking": "high", "key": ""}, SKILL, job, src_pdf)
         check("-p" in argv_cl and "--model" in argv_cl and "SKILL.md" in stdin_cl and "-p" in argv_ag and "--effort" in argv_ag and "SKILL.md" in stdin_ag,
               "skill_runner: Claude Code and Antigravity CLI harnesses pass SKILL.md prompt")
+        H = {i: SR.build_command({"provider": i, "model": "m/x", "thinking": "high", "key": ""}, SKILL, job, src_pdf)[:3:2] for i in ("openclaw", "hermes", "opencode", "omp", "pi")}
+        check(all(AP.get_provider(i) and AP.get_provider(i)["needs_key"] is False and any("SKILL.md" in a for a in H[i][0]) and "m/x" in H[i][0] and H[i][1] is None for i in H)
+              and "--local" in H["openclaw"][0] and "-z" in H["hermes"][0] and "run" in H["opencode"][0] and "--cwd" in H["omp"][0] and "-p" in H["pi"][0],
+              "skill_runner: OpenClaw, Hermes, OpenCode, Omp and Pi harnesses build a keyless command with the SKILL.md prompt")
+        _job = job
+
+        class _Ctx:
+            job = _job; usage = {}; cancel = threading.Event(); on_phase = lambda s, n: None; log = lambda s, *a, **k: None
+        try:
+            SR._run_many(_Ctx(), {"provider": "openrouter"}, {"label": "x"}, SKILL, ["/i/a-21-0004.pdf", "/i/b.pdf"], "", "")
+            check(False, "skill_runner: several drawings without a sheet number are refused")
+        except ValueError:
+            check(True, "skill_runner: several drawings without a sheet number are refused")
         check("[key]" in SR._scrub(f"err {KEY}", KEY) and KEY not in SR._scrub(f"err {KEY}", KEY),
               "skill_runner: API key scrubbed from subprocess output")
     finally:

@@ -56,6 +56,8 @@ def build_harness_prompt(skill_dir, job_dir, drawings):
         f"including `deliver/connectivity_model.json`, `deliver/hold_list.csv`, and the register CSVs so HITL-Review can open the job. "
         f"Prefer running `{os.path.join(skill_dir, 'scripts', 'run_terra_pipeline.py')}` when applicable. "
         f"End with a concise summary of counts, HOLDs, and any issues."
+        + (f"\n\nThere are {len(drawings)} drawings: finish each as its own run, then pack them into this job with scripts/multisheet/pack_hitl.py "
+           f"(SKILL.md, Multi-sheet jobs). Every drawing must be processed." if len(drawings) > 1 else "")
     )
 
 
@@ -104,6 +106,32 @@ def build_command(cfg, skill_dir, job_dir, src_file, drawings=None):
             if thinking in ("low", "medium", "high"):
                 argv += ["--effort", thinking]
             return argv, env, prompt
+        lvl = thinking if thinking in ("low", "medium", "high") else None
+        if pid == "openclaw":   # embedded agent, no gateway; cwd is the job folder
+            argv = [exe, "agent", "--local", "--session-id", "hitl-" + os.path.basename(job_dir.rstrip("/\\")) + "-" + str(int(time.time())), "--timeout", "7200", "--message", prompt]
+            if model: argv += ["--model", model]
+            if lvl: argv += ["--thinking", lvl]
+            return argv, env, None
+        if pid == "hermes":
+            argv = [exe, "--yolo", "--in", job_dir, "-z", prompt]
+            if model: argv += ["-m", model]
+            if lvl: argv += ["--reasoning", lvl]
+            return argv, env, None
+        if pid == "opencode":
+            argv = [exe, "run", "--auto", "--dir", job_dir]
+            if model: argv += ["-m", model]
+            if lvl: argv += ["--variant", lvl]
+            return argv + ["--", prompt], env, None
+        if pid == "omp":
+            argv = [exe, "-p", "--auto-approve", "--cwd", job_dir, "--add-dir", skill_dir]
+            if model: argv += ["--model", model]
+            if lvl: argv += ["--thinking", lvl]
+            return argv + [prompt], env, None
+        if pid == "pi":   # no cwd or approval flags: it runs in the job folder (Popen cwd) and has no approval prompts
+            argv = [exe, "-p"]
+            if model: argv += ["--model", model]
+            if lvl: argv += ["--thinking", lvl]
+            return argv + [prompt], env, None
         raise ValueError(f"Unsupported CLI harness: {pid}")
 
     raise ValueError(f"Unsupported provider mode: {meta['mode']}")
@@ -173,6 +201,44 @@ def _collect_metrics(job_dir, ctx):
     return rows
 
 
+SHEET_NO = re.compile(r"\d\d-\d{4}[A-Z]?")
+
+
+def _run_many(ctx, cfg, meta, skill_dir, drawings, key, ts_key):
+    """Several drawings through the one-sheet pipeline: each in <job>/runs/<name>, then packed into this job (multisheet/pack_hitl.py)."""
+    nos = {d: (SHEET_NO.findall(os.path.splitext(os.path.basename(d))[0]) or [None])[-1] for d in drawings}
+    bad = [os.path.basename(d) for d, n in nos.items() if not n]
+    if bad or len(set(nos.values())) < len(nos):
+        raise ValueError("Several drawings need a distinct sheet number like 21-0004 in each file name: " + ", ".join(bad or [os.path.basename(d) for d in drawings]))
+    runs, rows = [], []
+    for i, src in enumerate(drawings, 1):
+        run = os.path.join(ctx.job, "runs", nos[src])
+        os.makedirs(run, exist_ok=True)
+        ctx.log("say", agent="server", text=f"Drawing {i}/{len(drawings)}: {os.path.basename(src)} (sheet {nos[src]})")
+        argv, env_over, _ = build_command(cfg, skill_dir, run, src)
+        argv += ["--drawing-no", nos[src]]
+        proc = subprocess.Popen(argv, cwd=run, env={**os.environ, **env_over}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, encoding="utf-8", errors="replace")
+        rc, tail, cancelled = _stream_process(proc, ctx, key, ts_key)
+        if cancelled:
+            return "cancelled", "Cancelled by reviewer."
+        rows += _collect_metrics(run, ctx)
+        if rc != 0:
+            raise RuntimeError(f"{meta['label']} exited with code {rc} on {os.path.basename(src)}: {_scrub(tail[-1] if tail else '', key, ts_key)}")
+        if not os.path.isfile(os.path.join(run, "deliver", "connectivity_model.json")):
+            raise RuntimeError(f"{os.path.basename(src)} finished without deliver/connectivity_model.json.")
+        runs.append(run)
+    ctx.on_phase("deliver")
+    pack = os.path.join(skill_dir, "scripts", "multisheet", "pack_hitl.py")
+    r = subprocess.run([sys.executable, "-X", "utf8", pack, ctx.job, *runs], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    ctx.log("say", agent="server", text=(r.stdout + r.stderr).strip()[-2000:])
+    if r.returncode != 0:
+        raise RuntimeError("Packing the sheets into one job failed: " + (r.stderr.strip().splitlines() or ["see log"])[-1])
+    ctx.on_phase("done")
+    return "done", _scrub(f"Completed pid-digitization on {len(drawings)} drawings ({', '.join(nos.values())}) and packed them into one job."
+                          + (f" Steps: {len(rows)}." if rows else ""), key, ts_key)
+
+
 def run_skill(ctx, cfg, skill_dir):
     """Execute the pid-digitization skill for a job and stream live progress to HITL-Review."""
     drawings = find_drawings(ctx.job)
@@ -191,7 +257,7 @@ def run_skill(ctx, cfg, skill_dir):
     ts_key = cfg.get("typesafe_key") or ""
     src = drawings[0]
     if len(drawings) > 1 and meta["mode"] == "pipeline":
-        ctx.log("say", agent="server", text=f"Note: {len(drawings)} drawings in input/; running pipeline on {os.path.basename(src)}.")
+        return _run_many(ctx, cfg, meta, skill_dir, drawings, key, ts_key)
 
     argv, env_over, stdin_text = build_command(cfg, skill_dir, ctx.job, src, drawings=drawings)
     safe_cmd = " ".join(argv)

@@ -2,7 +2,7 @@
 
 Supports:
   - Direct pid-digitization API pipelines: OpenRouter, Anthropic, OpenAI, Google Gemini
-  - CLI harnesses: Codex CLI (pipeline), Claude Code CLI (harness), Antigravity CLI (harness)
+  - CLI harnesses: Codex CLI (pipeline), Claude Code, Antigravity, OpenClaw, Hermes, OpenCode, Omp, Pi (harness)
   - Scripted mock provider (for selfcheck.py when HITL_AI_MOCK is set)
 """
 import json, os, shutil, socket, subprocess, time, urllib.error, urllib.request
@@ -15,6 +15,11 @@ PROVIDERS = [
     {"id": "gemini",      "label": "Google Gemini API (pid-digitization)", "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "gemini-2.5-pro"},
     {"id": "claude_cli",  "label": "Claude Code CLI harness",              "mode": "harness",  "needs_key": False, "ready": True,  "default_model": "", "cli": "claude"},
     {"id": "antigravity", "label": "Antigravity CLI harness",              "mode": "harness",  "needs_key": False, "ready": True,  "default_model": "", "cli": "agy"},
+    {"id": "openclaw", "label": "OpenClaw CLI harness", "mode": "harness", "needs_key": False, "ready": True, "default_model": "", "cli": "openclaw"},
+    {"id": "hermes", "label": "Hermes CLI harness", "mode": "harness", "needs_key": False, "ready": True, "default_model": "", "cli": "hermes"},
+    {"id": "opencode", "label": "OpenCode CLI harness", "mode": "harness", "needs_key": False, "ready": True, "default_model": "", "cli": "opencode"},
+    {"id": "omp", "label": "Omp CLI harness", "mode": "harness", "needs_key": False, "ready": True, "default_model": "", "cli": "omp"},
+    {"id": "pi", "label": "Pi CLI harness", "mode": "harness", "needs_key": False, "ready": True, "default_model": "", "cli": "pi"},
 ]
 THINKING = ("off", "low", "medium", "high")
 ANTHROPIC = "https://api.anthropic.com/v1/"
@@ -250,8 +255,8 @@ def models(cfg):
         return ["gpt-5.4", "gpt-5.3-codex"]
     if p == "claude_cli":
         return ["opus", "sonnet"]
-    if p == "antigravity":
-        return []
+    if p in ("antigravity", "openclaw", "hermes", "opencode", "omp", "pi"):
+        return []   # these pick their own configured model; the Model box is an optional override
     if p == "mock":
         return ["mock-1"]
     raise ValueError(f"Provider {p!r} is not available yet.")
