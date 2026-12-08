@@ -414,13 +414,10 @@ export class Viewer {
     this.flyTo(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), {sheet: s.sheet, ...opt});
     return true;
   }
-  // after a click on the drawing: leave the view alone when the object is fully visible, otherwise fly to it
+  // after a click on the drawing: fly to the object. A line gets the test-package fit (the whole line in view); a symbol the usual close-up
   reveal(id) {
     const s = this.byId?.[id]; if (!s || s.sheet !== this.sheet?.id) return;
-    const r = this.root.getBoundingClientRect(), {k, x, y} = this.view, xs = s.pts.map(p => p[0]), ys = s.pts.map(p => p[1]), m = 20 / k;
-    const seen = Math.min(...xs) - m >= x && Math.max(...xs) + m <= x + r.width / k && Math.min(...ys) - m >= y && Math.max(...ys) + m <= y + r.height / k;
-    if (s.t === 'line') this.focus(id, {minK: .04, maxK: .4});   // a clicked line: whole line in view, as when a test package is fitted
-    else if (!seen) this.focus(id);
+    this.focus(id, s.t === 'line' ? {minK: .04, maxK: .4} : undefined);
   }
   go(to, animate) {
     cancelAnimationFrame(this.anim); this.vel = null;
