@@ -139,7 +139,7 @@ export default {
   mount(c) {
     ctx = c; name = c.route.arg;
     root = document.createElement('div'); root.className = 'page run-page'; c.main.append(root);
-    root.innerHTML = `<div class="page-in"><div class="page-h"><div class="grow"><span class="eyebrow">${esc(t('ai.run'))}</span><h1>${esc(name)}</h1></div>
+    root.innerHTML = `<div class="page-in"><div class="ar-prog" id="ar-prog" hidden></div><div class="page-h"><div class="grow"><span class="eyebrow">${esc(t('ai.run'))}</span><h1>${esc(name)}</h1></div>
         <select class="select" id="ar-pick" style="width:auto" aria-label="${esc(t('ai.history'))}" hidden></select><span id="ar-acts" class="row"></span></div>
       <div class="kpis" id="ar-k"></div><p class="small" id="ar-err"></p>
       <section class="card run-card"><div class="card-h"><h4>${esc(t('ai.log'))}</h4><span class="spacer"></span><span class="small muted" id="ar-n"></span></div><div class="runlog" id="ar-log" tabindex="0"></div></section></div>`;
@@ -167,8 +167,21 @@ async function show(id) {
   log.scrollTop = log.scrollHeight;
   head();
 }
+// the pipeline's steps, in the order the skill reports them (skill_runner.PHASE_HINTS); any other phase text shows as a moving bar
+const PHASES = ['render', 'symbols', 'topology', 'recovery', 'merge', 'labels', 'flow', 'qa', 'deliver'];
+function progress() {
+  const r = cur, box = $('#ar-prog'); if (!box) return;
+  box.hidden = !r || (r.status !== 'running' && r.status !== 'done' && !PHASES.includes(r.phase));
+  if (box.hidden) return;
+  const live = r.status === 'running', i = r.status === 'done' || r.phase === 'done' ? PHASES.length : PHASES.indexOf(r.phase), known = i >= 0;
+  const txt = live ? (known ? t('ai.stepOf', {n: i + 1, m: PHASES.length, s: t('ai.ph.' + r.phase)}) : r.phase ? t('ai.stepNow', {s: r.phase}) : t('ai.stepWait')) : r.status === 'done' ? t('ai.stepDone') : known ? t('ai.stepStopped', {s: t('ai.ph.' + r.phase)}) : '';
+  box.className = 'ar-prog' + (live ? ' live' : '') + (live && !known ? ' wait' : '') + (r.status === 'done' ? ' ok' : '') + (!live && r.status !== 'done' ? ' stopped' : '');
+  box.innerHTML = `<div class="ar-steps" role="progressbar" aria-valuemin="0" aria-valuemax="${PHASES.length}" aria-valuenow="${known ? Math.min(i, PHASES.length) : 0}" aria-valuetext="${esc(txt)}">${PHASES.map((p, k) => `<span class="ar-step${k < i ? ' done' : k === i ? ' cur' : ''}" title="${esc(t('ai.ph.' + p))}"></span>`).join('')}</div>
+    <div class="ar-names">${PHASES.map((p, k) => `<span class="${k < i ? 'done' : k === i ? 'cur' : ''}">${esc(t('ai.ph.' + p))}</span>`).join('')}</div><p class="small ar-now">${esc(txt)}</p>`;
+}
 function head() {
   const r = cur, live = r?.status === 'running';
+  progress();
   $('#ar-k').innerHTML = !r ? '' : [['ai.k.status', `<span class="chip ${ST[r.status] || ''}${live ? ' running' : ''}">${live ? '<span class="spinner sm" aria-hidden="true"></span>' : ''}${esc(t('ai.st.' + r.status))}</span>`], ['ai.k.phase', esc(r.phase || '—')],
     ['ai.k.turns', `${num(r.usage.turns)} / ${num(r.limits.max_turns)}`], ['ai.k.tokens', `${num(r.usage.in + r.usage.out)}`], ['ai.k.model', esc(r.model || r.provider)]]
     .map(([k, v]) => `<div class="kpi"><span class="k-l">${esc(t(k))}</span><span class="k-v sm">${v}</span></div>`).join('');

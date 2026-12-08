@@ -850,3 +850,20 @@ mark.mention.me { background: var(--accent); color: var(--on-accent); }
 .zen-exit:hover { filter: brightness(1.1); }
 .zen-exit svg { width: 16px; height: 16px; }
 .zen-exit kbd { font-size: 11px; padding: 0 5px; border-radius: 4px; border: 1px solid currentColor; opacity: .7; }
+
+/* AI run: step progress bar at the top */
+.ar-prog { margin-bottom: var(--s-4); }
+.ar-steps { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+.ar-step { height: 8px; border-radius: var(--r-full); background: var(--surface-3); position: relative; overflow: hidden; }
+.ar-step.done { background: var(--accent); }
+.ar-step.cur::after { content: ''; position: absolute; inset: 0; background: var(--accent); border-radius: inherit; transform-origin: left; animation: ar-fill 2.4s var(--ease) infinite; }
+.ar-prog.ok .ar-step { background: var(--st-done); }
+.ar-prog.stopped .ar-step.cur::after { animation: none; background: var(--st-defer); }
+.ar-prog.wait .ar-steps { overflow: hidden; border-radius: var(--r-full); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 45%, transparent), transparent) 0 0 / 40% 100% no-repeat; animation: ar-slide 1.6s linear infinite; }
+.ar-names { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-top: 4px; font-size: 11px; color: var(--text-3); line-height: 1.2; }
+.ar-names .done { color: var(--text-2); } .ar-names .cur { color: var(--accent); font-weight: var(--fw-b); }
+.ar-now { margin-top: var(--s-1); color: var(--text-2); }
+@keyframes ar-fill { 0% { transform: scaleX(0); } 85%, 100% { transform: scaleX(1); } }
+@keyframes ar-slide { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+@media (prefers-reduced-motion: reduce) { .ar-step.cur::after, .ar-prog.wait .ar-steps { animation: none; } }
+@media (max-width: 700px) { .ar-names { display: none; } }
