@@ -22,6 +22,7 @@ PROVIDERS = [
     {"id": "pi", "label": "Pi CLI harness", "mode": "harness", "needs_key": False, "ready": True, "default_model": "", "cli": "pi"},
 ]
 THINKING = ("off", "low", "medium", "high")
+STEPS = ("crop", "metadata", "symbols", "trace", "recover", "reread")   # skill steps that can run on their own model (skills/*/scripts/model_select.py)
 ANTHROPIC = "https://api.anthropic.com/v1/"
 OPENROUTER = "https://openrouter.ai/api/v1/"
 RETRY = (429, 500, 502, 503, 504, 529)

@@ -134,6 +134,12 @@ def ai_unit():
         argv, env_ov, stdin_txt = SR.build_command({"provider": "openrouter", "model": "openai/gpt-6.1-terra", "thinking": "high", "key": KEY}, SKILL, job, src_pdf)
         check("run_terra_pipeline.py" in argv[4] and "--provider" in argv and "openrouter" in argv and env_ov.get("OPENROUTER_API_KEY") == KEY and KEY not in " ".join(argv) and stdin_txt is None,
               "skill_runner: OpenRouter pipeline runs run_terra_pipeline.py with key in env only")
+        mc = os.path.join(job, "model_config.json")
+        check(not os.path.exists(mc), "skill_runner: no step models, no model_config.json")
+        SR.build_command({"provider": "openrouter", "model": "m0", "thinking": "high", "key": KEY, "steps": {"trace": "m1", "bogus": "x", "recover": ""}}, SKILL, job, src_pdf)
+        check(json.load(open(mc)) == {"default": "m0", "steps": {"trace": "m1"}}, "skill_runner: per-step models go to model_config.json (unknown steps and empty values dropped)")
+        SR.build_command({"provider": "openrouter", "model": "m0", "thinking": "high", "key": KEY, "steps": {}}, SKILL, job, src_pdf)
+        check(not os.path.exists(mc), "skill_runner: clearing the step models removes model_config.json")
         argv_cx, env_cx, _ = SR.build_command({"provider": "codex", "model": "", "thinking": "high", "key": ""}, SKILL, job, src_pdf)
         check("codex" in argv_cx and "OPENROUTER_API_KEY" not in env_cx and AP.get_provider("codex")["needs_key"] is False,
               "skill_runner: Codex CLI pipeline runs keyless")
@@ -362,6 +368,9 @@ def main(src_jobs):
         check(code == 200 and st["hasKey"] and KEY not in json.dumps(st) and A("ai/settings")[1]["hasKey"] is False, "key is kept per session and never sent back")
         sw = Lc("ai/settings", {"provider": "openrouter"})[1]
         check(sw["provider"] == "openrouter" and sw["hasKey"] is False and sw["model"] == "openai/gpt-6.1-terra", "switching provider drops the old provider's key")
+        sm = Lc("ai/settings", {"stepModels": {"trace": " m1 ", "bogus": "x", "symbols": ""}})[1]
+        check(sm["stepModels"] == {"trace": "m1"} and "trace" in sm["steps"], "step models: kept per user, unknown steps and empty values dropped")
+        check(Lc("ai/settings", {"provider": "anthropic"})[1]["stepModels"] == {}, "switching provider drops the step models")
         Lc("ai/settings", {"provider": "mock", "model": "mock-1", "key": KEY})
         code, r = Lc(f"job/{n0}/ai/start", {"limits": {"max_turns": 50}})
         check(code == 200 and r.get("id"), "run starts")   # the scripted run ends too fast to test the busy refusal here

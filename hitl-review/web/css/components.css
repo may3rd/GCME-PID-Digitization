@@ -286,8 +286,11 @@ a.gate:hover{filter:brightness(1.12);transform:translateY(-1px)}
 .appbar .tab[aria-selected="true"] svg { opacity: 1; color: var(--accent); }
 @media (max-width: 1360px) { .appbar .tab:not([aria-selected="true"]) .tab-l { display: none; } .appbar .tab { padding-inline: var(--s-3); } }
 @media (max-width: 1000px) { .appbar .tab .tab-l { display: none; } }
-@media (min-width: 1001px) { .appbar .tabs { flex-shrink: 0; } }
-@media (max-width: 640px) { .appbar { overflow-x: auto; scrollbar-width: none; } .appbar > * { flex-shrink: 0; } .appbar .tabs { overflow: visible; } .appbar .divider-v { display: none; } .appbar .gate > span:not(.num) { display: none; } .appbar .gate { padding: 0 var(--s-2); } .appbar [data-act="jobs"] .ellipsis { max-width: 84px; } .appbar .mbox { display: none; } }
+/* only the view tabs give way: they scroll sideways, the gate, search and user menu stay on screen */
+.appbar > :not(.tabs, .spacer) { flex-shrink: 0; }
+.appbar .tabs { flex: 0 1 auto; min-width: 96px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.appbar > [data-act="jobs"] { flex-shrink: 1; min-width: 72px; } .appbar [data-act="jobs"] .ellipsis { min-width: 0; }   /* the job name gives way with the tabs */
+@media (max-width: 640px) { .appbar .divider-v { display: none; } .appbar .gate > span:not(.num) { display: none; } .appbar .gate { padding: 0 var(--s-2); } .appbar [data-act="jobs"] .ellipsis { max-width: 84px; } .appbar .mbox { display: none; } }
 .toast.warn { background: #3b2614; } .toast.warn .t-ico { color: #f0a35a; }
 /* review workspace: toasts sit above the Next hold / Focus pills and the status bar */
 body:has(.workspace:not([hidden])) .toasts { bottom: calc(var(--status-h) + 76px); }

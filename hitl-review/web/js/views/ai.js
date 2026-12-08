@@ -17,7 +17,7 @@ export async function aiSettings() {
   const read = m => {
     const key = m.querySelector('#ai-key').value.trim();
     const tsKey = m.querySelector('#ai-ts-key').value.trim();
-    return {provider: m.querySelector('#ai-prov').value, model: m.querySelector('#ai-model').value.trim(), thinking: m.querySelector('#ai-think').value, ...(key ? {key} : {}), ...(tsKey ? {typesafeKey: tsKey} : {})};
+    return {provider: m.querySelector('#ai-prov').value, model: m.querySelector('#ai-model').value.trim(), thinking: m.querySelector('#ai-think').value, stepModels: Object.fromEntries([...m.querySelectorAll('.ai-step')].map(i => [i.dataset.step, i.value.trim()])), ...(key ? {key} : {}), ...(tsKey ? {typesafeKey: tsKey} : {})};
   };
   const provOf = id => s.providers.find(p => p.id === id);
   const syncKeyField = (m, id, hasKey) => {
@@ -35,6 +35,9 @@ export async function aiSettings() {
       <label class="field"><span>${esc(t('ai.tsKey'))}</span><input class="input" id="ai-ts-key" type="password" autocomplete="off" spellcheck="false" placeholder="${esc(t(s.hasTypesafeKey ? 'ai.keySaved' : 'ai.tsKeyNone'))}"></label>
       <label class="field"><span>${esc(t('ai.model'))}</span><div class="row"><input class="input" id="ai-model" list="ai-models" value="${esc(s.model)}" placeholder="${esc(t('ai.modelDefault'))}" spellcheck="false"><datalist id="ai-models"></datalist>
         <button class="btn" type="button" id="ai-list">${esc(t('ai.listModels'))}</button></div></label>
+      <details class="field" ${Object.keys(s.stepModels || {}).length ? 'open' : ''}><summary>${esc(t('ai.steps'))}</summary>
+        ${s.steps.map(k => `<label class="field"><span>${esc(t('ai.step.' + k))}</span><input class="input ai-step" data-step="${esc(k)}" list="ai-models" value="${esc((s.stepModels || {})[k] || '')}" placeholder="${esc(t('ai.stepDefault'))}" spellcheck="false"></label>`).join('')}
+        <p class="small faint">${esc(t('ai.stepsNote'))}</p></details>
       <label class="field"><span>${esc(t('ai.thinking'))}</span><select class="select" id="ai-think">${s.thinkingModes.map(k => `<option value="${k}" ${k === s.thinking ? 'selected' : ''}>${esc(t('ai.think.' + k))}</option>`).join('')}</select></label>
       <div class="row"><button class="btn" type="button" id="ai-test">${icon('play')}${esc(t('ai.test'))}</button><button class="btn ghost" type="button" id="ai-forget">${esc(t('ai.forget'))}</button>
         <span class="small muted grow" id="ai-msg" aria-live="polite"></span></div>
@@ -47,6 +50,7 @@ export async function aiSettings() {
       syncKeyField(m, s.provider, s.hasKey);
       m.querySelector('#ai-prov').onchange = e => {   // another provider: its own key and model
         m.querySelector('#ai-model').value = provOf(e.target.value)?.default_model || '';
+        m.querySelectorAll('.ai-step').forEach(i => { i.value = ''; });
         m.querySelector('#ai-models').innerHTML = ''; syncKeyField(m, e.target.value, false); resetTest();
       };
       m.querySelector('#ai-key').oninput = resetTest;

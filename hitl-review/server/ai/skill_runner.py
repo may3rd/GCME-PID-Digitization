@@ -55,14 +55,27 @@ def build_harness_prompt(skill_dir, job_dir, drawings):
         f"Write all deliverables into `{job_dir}` (`pages/`, `symbols/`, `lines/`, `model/`, `dexpi/`, `audit/`, `deliver/`), "
         f"including `deliver/connectivity_model.json`, `deliver/hold_list.csv`, and the register CSVs so HITL-Review can open the job. "
         f"Prefer running `{os.path.join(skill_dir, 'scripts', 'run_terra_pipeline.py')}` when applicable. "
+        f"If `{os.path.join(job_dir, 'model_config.json')}` exists, run each step it names on that model (SKILL.md, Model selection). "
         f"End with a concise summary of counts, HOLDs, and any issues."
         + (f"\n\nThere are {len(drawings)} drawings: finish each as its own run, then pack them into this job with scripts/multisheet/pack_hitl.py "
            f"(SKILL.md, Multi-sheet jobs). Every drawing must be processed." if len(drawings) > 1 else "")
     )
 
 
+def write_model_config(cfg, job_dir):
+    """Per-step models go to <job>/model_config.json, the run input the skill's model_select.py reads; no steps = no file."""
+    f = os.path.join(job_dir, "model_config.json")
+    steps = {k: v for k, v in (cfg.get("steps") or {}).items() if k in providers.STEPS and v}
+    if steps:
+        with open(f, "w", encoding="utf-8") as fh:
+            json.dump({"default": (cfg.get("model") or "").strip(), "steps": steps}, fh, indent=1)
+    elif os.path.isfile(f):
+        os.remove(f)
+
+
 def build_command(cfg, skill_dir, job_dir, src_file, drawings=None):
     """Return (argv, env_overrides, stdin_text) for the selected pid-digitization backend."""
+    write_model_config(cfg, job_dir)
     pid = cfg["provider"]
     meta = providers.get_provider(pid)
     if not meta:

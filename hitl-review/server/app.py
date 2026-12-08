@@ -55,7 +55,7 @@ AI = {}   # session token -> {provider, model, thinking, key}: each user's AI se
 def ai_cfg(tok):
     for t in [t for t in AI if t not in auth._sessions]:   # signed out or expired: forget the key
         AI.pop(t, None)
-    return AI.setdefault(tok, {"provider": "openrouter", "model": "openai/gpt-6.1-terra", "thinking": "high", "key": "", "typesafe_key": ""})
+    return AI.setdefault(tok, {"provider": "openrouter", "model": "openai/gpt-6.1-terra", "thinking": "high", "key": "", "typesafe_key": "", "steps": {}})
 
 
 def ai_ready(c):
@@ -389,18 +389,20 @@ class H(SimpleHTTPRequestHandler):
                 b = self.body()
                 if b.get("provider") is not None and (b["provider"] == "mock" and os.environ.get("HITL_AI_MOCK") or any(x["id"] == b["provider"] for x in providers.PROVIDERS)):
                     if b["provider"] != c["provider"]:   # a key belongs to one provider: never carry it over to another
-                        c["key"], c["model"] = "", next((x.get("default_model", "") for x in providers.PROVIDERS if x["id"] == b["provider"]), "")
+                        c["key"], c["steps"], c["model"] = "", {}, next((x.get("default_model", "") for x in providers.PROVIDERS if x["id"] == b["provider"]), "")
                     c["provider"] = b["provider"]
                 if isinstance(b.get("model"), str) and len(b["model"]) <= 100:
                     c["model"] = b["model"].strip()
                 if b.get("thinking") in providers.THINKING:
                     c["thinking"] = b["thinking"]
+                if isinstance(b.get("stepModels"), dict):   # {step: model}; empty = the default model
+                    c["steps"] = {k: v.strip() for k, v in b["stepModels"].items() if k in providers.STEPS and isinstance(v, str) and v.strip() and len(v) <= 100}
                 if isinstance(b.get("key"), str) and len(b["key"]) <= 500:   # "" clears it
                     c["key"] = b["key"].strip()
                 if isinstance(b.get("typesafeKey"), str) and len(b["typesafeKey"]) <= 500:
                     c["typesafe_key"] = b["typesafeKey"].strip()
             if p == ["ai", "settings"]:
-                return {"provider": c["provider"], "model": c["model"], "thinking": c["thinking"], "hasKey": bool(c["key"]), "hasTypesafeKey": bool(c.get("typesafe_key")),
+                return {"provider": c["provider"], "model": c["model"], "thinking": c["thinking"], "stepModels": c["steps"], "steps": providers.STEPS, "hasKey": bool(c["key"]), "hasTypesafeKey": bool(c.get("typesafe_key")),
                         "providers": providers.provider_list(), "thinkingModes": providers.THINKING, "secure": bool(CFG.get("tls_cert")) or self.client_address[0] in ("127.0.0.1", "::1")}
             if G and p == ["ai", "models"]:
                 return providers.models(ai_ready(c))
@@ -635,6 +637,11 @@ class H(SimpleHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = os.name != "nt"   # on Windows this option lets a second server share the port, and the old one keeps answering
+
+    def handle_error(self, request, client_address):
+        if isinstance(sys.exc_info()[1], (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
+            return   # browser dropped a keep-alive connection; not a server fault
+        super().handle_error(request, client_address)
 
 
 def main(argv):

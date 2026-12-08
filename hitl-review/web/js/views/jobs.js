@@ -37,6 +37,7 @@ export default {
         ...(canAi() ? [{text: t('ai.runs'), icon: 'play', act: () => c.go(`#/run/${enc(n)}`)}] : []),
         ...(admin() ? [{text: t('jobs.render'), icon: 'layers', act: () => render(n)}, {text: t('jobs.forget'), icon: 'x', act: () => forget(n)}] : [])]),
       load,
+      puTog: () => { const b = $('#jpulse'); b.style.setProperty('--h', b.scrollHeight + 'px'); b.offsetHeight; shut(b, !b.classList.contains('shut')); ls.set('puShut', b.classList.contains('shut')); },   // --h: from a real height, so the first frame can animate
     });
     refresh().then(pulse); syncAiBtn(); const pt = setInterval(pulse, 30000); stopPulse = () => clearInterval(pt);
   },
@@ -70,7 +71,15 @@ async function pulse() {
       return `<div class="pu-p">${avatar(u, 'sm')}<div class="grow"><div class="row between"><b class="ellipsis">${esc(p.name)}</b><span class="num small">${p.n}</span></div>
         <i class="pu-bar" style="--w:${(100 * p.n / top).toFixed(0)}%"></i>${j ? `<button type="button" class="pu-here" data-act="open" data-arg="${esc(j)}"><span class="dot live"></span>${esc(t('pu.in', {j: dwg(j)}))}</button>` : ''}</div></div>`; }).join('') || `<p class="small muted">${esc(t('pu.quiet'))}</p>`}</div>
     <div class="pu-feed"><span class="eyebrow">${esc(t('pu.latest'))}</span>${P.feed.map(e => `<a class="pu-e" href="#/job/${enc(e.job)}/review?${/^[HR]/.test(e.target || '') ? 'hold' : 'obj'}=${enc(e.target || '')}">
-      ${avatar(e.by, 'sm')}<span class="ellipsis grow"><b>${esc(e.name)}</b> ${esc(e.type === 'decide' ? t('dec.' + e.d) : t('pu.' + e.type))} <span class="mono">${esc(e.target || '')}</span> · ${esc(dwg(e.job))}</span><span class="small faint">${esc(ago(e.at))}</span></a>`).join('')}</div>`;
+      ${avatar(e.by, 'sm')}<span class="ellipsis grow"><b>${esc(e.name)}</b> ${esc(e.type === 'decide' ? t('dec.' + e.d) : t('pu.' + e.type))} <span class="mono">${esc(e.target || '')}</span> · ${esc(dwg(e.job))}</span><span class="small faint">${esc(ago(e.at))}</span></a>`).join('')}</div>
+    <button type="button" class="btn sm icon ghost pu-tog" data-act="puTog">${icon('down')}</button>`;
+  shut(box, ls.get('puShut', false));
+  box.ontransitionend = e => { if (e.target === box && !box.classList.contains('shut')) box.style.removeProperty('--h'); };   // open: back to its natural height
+}
+// collapse / expand the team pulse; folded content is skipped by Tab and screen readers
+function shut(box, on) {
+  box.classList.toggle('shut', on); box.querySelectorAll('.pu-team, .pu-feed').forEach(x => (x.inert = on));
+  const b = $('.pu-tog', box); b.setAttribute('aria-expanded', !on); b.title = t(on ? 'pu.show' : 'pu.hide'); b.setAttribute('aria-label', b.title);
 }
 async function refresh() { try { jobs = await api('jobs'); draw(); } catch (e) { toast(e.message, {kind: 'err'}); } }
 // "Continue" hero: the job you touched last that still has holds to decide, one click back into the review

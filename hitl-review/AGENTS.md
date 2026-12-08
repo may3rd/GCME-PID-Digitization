@@ -234,6 +234,10 @@ For UI changes, also run the server with `HITL_DATA` pointing at a scratch folde
 
 **Never run write-back against the real job folders while testing.**
 
+# Lessons
+- Check the credential name used by the Jev integration (`TYPESAFE_API_KEY`) before reporting Jev unavailable.
+- Apply the user's model substitutions before a run and never load a provider credential the user forbids.
+
 ## Known limits
 
 - Multi-sheet write-back (`sheet_export.py` route) has not been run on a full multi-sheet job.
