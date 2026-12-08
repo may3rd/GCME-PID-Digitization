@@ -175,6 +175,8 @@ function progress() {
   if (box.hidden) return;
   const live = r.status === 'running', i = r.status === 'done' || r.phase === 'done' ? PHASES.length : PHASES.indexOf(r.phase), known = i >= 0;
   const txt = live ? (known ? t('ai.stepOf', {n: i + 1, m: PHASES.length, s: t('ai.ph.' + r.phase)}) : r.phase ? t('ai.stepNow', {s: r.phase}) : t('ai.stepWait')) : r.status === 'done' ? t('ai.stepDone') : known ? t('ai.stepStopped', {s: t('ai.ph.' + r.phase)}) : '';
+  const sig = [r.status, r.phase, i, txt].join('|'); if (box.dataset.sig === sig) return;   // usage ticks call head() often: rebuilding would restart the animation
+  box.dataset.sig = sig;
   box.className = 'ar-prog' + (live ? ' live' : '') + (live && !known ? ' wait' : '') + (r.status === 'done' ? ' ok' : '') + (!live && r.status !== 'done' ? ' stopped' : '');
   box.innerHTML = `<div class="ar-steps" role="progressbar" aria-valuemin="0" aria-valuemax="${PHASES.length}" aria-valuenow="${known ? Math.min(i, PHASES.length) : 0}" aria-valuetext="${esc(txt)}">${PHASES.map((p, k) => `<span class="ar-step${k < i ? ' done' : k === i ? ' cur' : ''}" title="${esc(t('ai.ph.' + p))}"></span>`).join('')}</div>
     <div class="ar-names">${PHASES.map((p, k) => `<span class="${k < i ? 'done' : k === i ? 'cur' : ''}">${esc(t('ai.ph.' + p))}</span>`).join('')}</div><p class="small ar-now">${esc(txt)}</p>`;

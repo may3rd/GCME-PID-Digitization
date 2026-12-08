@@ -1,6 +1,6 @@
 // P&ID viewer: preview image underneath, 300 / 600 dpi tiles for the visible area, SVG overlay in sheet px.
 // Smooth wheel / pinch zoom, inertial pan, eased fly-to, minimap, hover card, layer legend.
-import {$, clamp, el, esc, icon, menu, reduced} from './util.js';
+import {$, clamp, el, esc, icon, menu, reduced, store as ls} from './util.js';
 import {toast} from './ui/toast.js';
 import {t} from './i18n.js';
 
@@ -38,6 +38,7 @@ export class Viewer {
     root.innerHTML = `<div class="v-stage"><img class="v-prev" alt="" draggable="false"><div class="v-tiles"></div></div>
       <svg class="v-ov" aria-label="${esc(t('v.overlay'))}"><path class="gspot" fill-rule="evenodd"></path><g class="gl"></g><g class="gs"></g><g class="gi"></g><g class="gk"></g><g class="gm"></g><g class="gd"></g><g class="gp"></g><g class="ge"></g></svg>
       <div class="v-tools" role="toolbar">
+        <button class="btn sm icon ghost v-fold" data-v="fold" aria-expanded="true" title="${esc(t('v.toolsHide'))}">${icon('chevron')}</button>
         <select class="select v-sheet" aria-label="${esc(t('v.sheet'))}"></select>
         <button class="btn sm icon ghost" data-v="thumbs" aria-pressed="false" title="${esc(t('v.thumbs'))} (T)">${icon('grid')}</button>
         <button class="btn sm icon ghost" data-v="fit" title="${esc(t('v.fit'))} (0)">${icon('fit')}</button>
@@ -588,9 +589,11 @@ export class Viewer {
     for (const b of R.querySelectorAll('.v-nav')) b.addEventListener('click', () => { const s = this.sheetAt(+b.dataset.step); if (s) this.setSheet(s.id, true); });
     // no native image/selection drag (the "ghost tile"): panning owns the mouse here
     for (const ev of ['dragstart', 'selectstart']) R.addEventListener(ev, e => { if (!e.target.closest?.('.v-tools select')) e.preventDefault(); });
+    this.foldTools = (b, on = b ? !$('.v-tools', R).classList.contains('folded') : ls.get('v.fold', false)) => { const bar = $('.v-tools', R); b ||= $('.v-fold', bar); bar.classList.toggle('folded', on); b.setAttribute('aria-expanded', !on); b.title = t(on ? 'v.toolsShow' : 'v.toolsHide'); ls.set('v.fold', on); };
+    this.foldTools(null, ls.get('v.fold', false));
     $('.v-tools', R).addEventListener('click', e => {
       const b = e.target.closest('[data-v]'); if (!b) return;
-      ({diff: () => this.showDiff(!this.diffOn), xhair: () => this.crosshair(), share: () => this.shareMenu(b), fit: () => this.fit(), in: () => this.zoomBy(1.6), out: () => this.zoomBy(1 / 1.6), layers: () => this.legend(b), ov: () => this.toggleOverlays(), thumbs: () => this.thumbs(), loupe: () => this.loupe(), night: () => {
+      ({fold: () => this.foldTools(b), diff: () => this.showDiff(!this.diffOn), xhair: () => this.crosshair(), share: () => this.shareMenu(b), fit: () => this.fit(), in: () => this.zoomBy(1.6), out: () => this.zoomBy(1 / 1.6), layers: () => this.legend(b), ov: () => this.toggleOverlays(), thumbs: () => this.thumbs(), loupe: () => this.loupe(), night: () => {
         // night drawing: an explicit day/night choice overrides "follow the theme"
         const R = document.documentElement, next = R.hasAttribute('data-night') ? 'day' : 'night';
         R.dataset.paper = next; try { localStorage.setItem('hitl.paper', next); } catch (e) { /* storage blocked */ }

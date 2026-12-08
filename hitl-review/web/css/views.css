@@ -867,3 +867,20 @@ mark.mention.me { background: var(--accent); color: var(--on-accent); }
 @keyframes ar-slide { from { background-position: -40% 0; } to { background-position: 140% 0; } }
 @media (prefers-reduced-motion: reduce) { .ar-step.cur::after, .ar-prog.wait .ar-steps { animation: none; } }
 @media (max-width: 700px) { .ar-names { display: none; } }
+
+/* collapsible canvas toolbar and Sprint / Focus buttons */
+.v-tools .v-fold svg { transform: rotate(180deg); transition: transform var(--dur-2) var(--ease); }
+.v-tools.folded .v-fold svg { transform: none; }
+.v-tools.folded > :not(.v-fold) { display: none; }
+.fab-fold { width: 28px; height: 44px; border: 0; border-radius: var(--r-full); background: transparent; color: var(--text-2); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.fab-fold:hover { color: var(--accent); }
+.fab-fold svg { width: 16px; height: 16px; transform: rotate(180deg); transition: transform var(--dur-2) var(--ease); }
+.fab-row.folded .fab-fold svg { transform: none; }
+.fab-row.folded :is(.fab-sprint, .fab-zen) { display: none; }
+
+/* hold peek: a long tag must shrink with an ellipsis, never push the chip past the card */
+.fab-peek > div { min-width: 0; }
+.fab-peek .row > .ellipsis { min-width: 0; flex: 0 1 auto; }
+.fab-peek .row > :is(.chip, b) { flex: none; }
+.fab-row { width: max-content; max-width: calc(100% - 32px); }
+.fab-row :is(.fab-next, .fab-sprint, .fab-zen) { white-space: nowrap; flex: none; }

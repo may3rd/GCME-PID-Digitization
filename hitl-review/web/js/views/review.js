@@ -71,8 +71,10 @@ export default {
       caption: [app.D.job.dwg || app.job, h ? `${h.id} ${M.name(h.ref)}` : selObj ? M.name(selObj) : ''].filter(Boolean).join('  ·  '), file: app.job}; };
     if (c.route.q.v) setTimeout(() => ctx === c && V.setViewParam(c.route.q.v), 700);   // shared link: that exact view wins over the fly-to
     else if (selHold || selObj) setTimeout(() => { if (ctx !== c) return; const h = selHold && M.holdBy(selHold); if (h?.xy && !focusObj) V.flyTo(h.xy[0] - 220, h.xy[1] - 220, h.xy[0] + 220, h.xy[1] + 220, {sheet: h.sheet}); else if (focusObj || selObj) V.focus(focusObj || selObj); }, 1600);
-    const fr = el(`<div class="fab-row" id="fab-row"><button class="fab-next" id="fab-next"></button><button class="fab-sprint" id="fab-sprint" aria-haspopup="menu"></button><button class="fab-zen" id="fab-zen" title="${esc(t('zen.on'))} (Z)" aria-label="${esc(t('zen.on'))}">${icon('fit')}<span>${esc(t('zen.short'))}</span><kbd>Z</kbd></button></div>`);
+    const fr = el(`<div class="fab-row" id="fab-row"><button class="fab-next" id="fab-next"></button><button class="fab-fold" id="fab-fold" aria-expanded="true">${icon('chevron')}</button><button class="fab-sprint" id="fab-sprint" aria-haspopup="menu"></button><button class="fab-zen" id="fab-zen" title="${esc(t('zen.on'))} (Z)" aria-label="${esc(t('zen.on'))}">${icon('fit')}<span>${esc(t('zen.short'))}</span><kbd>Z</kbd></button></div>`);
     $('#fab-next', fr).onclick = () => step(1);
+    const fold = (on, save) => { fr.classList.toggle('folded', on); const b = $('#fab-fold', fr); b.setAttribute('aria-expanded', !on); b.title = b.ariaLabel = t(on ? 'fab.show' : 'fab.hide'); if (save) ls.set('fab.fold', on); };
+    fold(ls.get('fab.fold', false)); $('#fab-fold', fr).onclick = () => fold(!fr.classList.contains('folded'), true);
     $('#fab-sprint', fr).onclick = e => sprintMenu(e.currentTarget);
     sprintTick(); const st = setInterval(sprintTick, 1000); unbinds.push(() => clearInterval(st));
     // hover: a peek at the next hold before going there
@@ -1156,7 +1158,8 @@ function sprintMenu(btn) {
 function sprintTick() {
   const b = $('#fab-sprint'); if (!b || !app.job) return;
   const s = sprint();
-  if (!s) { b.className = 'fab-sprint'; b.style.removeProperty('--fill'); b.innerHTML = `${icon('play')}<span>${esc(t('sp.short'))}</span>`; b.title = t('sp.title'); return; }
+  const put = (cls, title) => { if (b.className !== cls) b.className = cls; if (b.title !== title) b.title = title; };   // write only what changed: a rewrite every second restarts hover and drops clicks
+  if (!s) { const h = `${icon('play')}<span>${esc(t('sp.short'))}</span>`; put('fab-sprint', t('sp.title')); b.style.removeProperty('--fill'); if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } return; }
   const n = sprintDone(s), left = s.start + s.mins * 6e4 - Date.now(), p = Math.min(1, n / s.goal), C = 2 * Math.PI * 9;
   if (n >= s.goal || left <= 0) {   // finished: one summary, then back to idle
     ls.set('sprint:' + app.job, null);
@@ -1165,11 +1168,11 @@ function sprintTick() {
     return sprintTick();
   }
   const mm = Math.floor(left / 6e4), ss = Math.floor(left / 1000) % 60;
-  b.className = 'fab-sprint on' + (left < 6e4 ? ' late' : '') + (Date.now() - s.start < 1500 ? ' go' : '');   // 'go': the fill sweeps in from the left once, at the start
+  put('fab-sprint on' + (left < 6e4 ? ' late' : '') + (Date.now() - s.start < 1500 ? ' go' : ''), t('sp.running', {n, g: s.goal}));   // 'go': the fill sweeps in from the left once, at the start
   b.style.setProperty('--fill', (1 - left / (s.mins * 6e4)).toFixed(4));   // the primary-colour fill grows left to right with the time used
-  b.title = t('sp.running', {n, g: s.goal});
-  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="r-bg"/><circle cx="12" cy="12" r="9" class="r-fg" stroke-dasharray="${C}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}" transform="rotate(-90 12 12)"/></svg>
+  const h = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="r-bg"/><circle cx="12" cy="12" r="9" class="r-fg" stroke-dasharray="${C}" stroke-dashoffset="${(C * (1 - p)).toFixed(1)}" transform="rotate(-90 12 12)"/></svg>
     <b class="num">${n}/${s.goal}</b><span class="num">${mm}:${String(ss).padStart(2, '0')}</span>`;
+  if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
 }
 
 // ---------- focus mode: panes away, drawing fills the screen, one hold at a time in a dock at the bottom
