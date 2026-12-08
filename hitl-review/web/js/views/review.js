@@ -1196,7 +1196,8 @@ function renderDock() {
   const bar = `<div class="dock-prog" style="--p:${g.total ? (100 * g.closed / g.total).toFixed(1) : 100}%"></div>`;
   const close = `<button class="btn sm ghost icon" data-act="zenOff" title="${esc(t('zen.off'))} (Z)" aria-label="${esc(t('zen.off'))}">${icon('x')}</button>`;
   if (!g.open && !live) { d.innerHTML = `${bar}<div class="dock-h"><b>${esc(t('rv.doneTitle'))}</b><span class="spacer"></span>${close}</div><p class="small muted">${esc(t('rv.doneText'))}</p>`; return; }
-  if (!h) { d.innerHTML = `${bar}<div class="dock-h"><span class="spacer"></span>${close}</div>`; return; }
+  if (!h) { const o = selObj && M.rowOf[selObj]; d.innerHTML = `${bar}<div class="dock-h">${o ? tagHtml(selObj, 'dock-tag ellipsis') : `<span class="small muted">${esc(t('zen.none'))}</span>`}<span class="spacer"></span>${close}</div>
+    <div class="dock-row"><span class="small muted grow">${esc(o ? t('zen.objNote', {n: M.holdsOf(selObj).filter(x => ['open', 'defer'].includes(M.hstate(x))).length}) : t('zen.pick'))}</span><button class="btn primary" data-act="zenNext">${esc(t('rv.nextHold'))}<kbd>J</kbd></button></div>`; return; }
   d.innerHTML = `${bar}<div class="dock-h"><b class="mono">${esc(h.id)}</b>${tagHtml(h.ref, 'dock-tag ellipsis')}<span class="chip">${esc(h.category)}</span><span class="chip st-${st}">${esc(t('st.' + st))}</span>
       <span class="spacer"></span><span class="small muted num">${esc(t('zen.left', {n: g.open}))}</span>${close}</div>
     <div class="dock-reason">${reasonHtml(h.reason, h.sheet)}</div>${live ? simHtml(h) : ''}
