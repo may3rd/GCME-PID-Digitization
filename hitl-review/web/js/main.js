@@ -185,9 +185,9 @@ function drawBar() {
   if ('setAppBadge' in navigator) (inJob && g.open ? navigator.setAppBadge(g.open) : navigator.clearAppBadge()).catch(() => {});
   const day = new Date().toDateString(), mine = inJob ? app.confirmed.filter(e => e.type === 'decide' && e.by === app.me.user && new Date(e.at).toDateString() === day).length : 0;
   bar.innerHTML = `
-    <a class="brand" href="#/jobs" aria-label="${esc(t('nav.home'))}"><span class="brand-mark">${icon('check')}</span><span>HITL Review</span></a>
+    <a class="brand" href="#/jobs" aria-label="${esc(t(inJob ? 'nav.closeJob' : 'nav.home'))}" title="${esc(t(inJob ? 'nav.closeJob' : 'nav.home'))}"><span class="brand-mark">${icon(inJob ? 'x' : 'check')}</span><span>HITL Review</span></a>
     ${inJob ? `<span class="divider-v"></span>
-      <button class="btn ghost" data-act="jobs" title="${esc(t('nav.switchJob'))}"><span class="ellipsis" style="max-width:220px">${esc(app.D.job.dwg)}</span>${icon('down')}</button>
+      <button class="btn ghost" data-act="sheets" title="${esc(t('nav.switchSheet'))}"><span class="ellipsis" style="max-width:220px">${esc(app.D.job.dwg)}</span>${icon('down')}</button>
       <nav class="tabs" role="tablist" aria-label="${esc(t('nav.views'))}">${TABS.map(v => `<a class="tab" role="tab" href="${jobHash(v)}" title="${esc(t('nav.' + v))}" aria-selected="${key === v || (key === 'report' && v === 'packages')}">${icon(TAB_ICON[v])}<span class="tab-l">${esc(t('nav.' + v))}</span>${v === 'review' ? ` <span class="count">${g.open}</span>` : ''}</a>`).join('')}</nav>` : ''}
     <span class="spacer"></span>
     ${inJob ? `<a class="gate ${g.code}" href="${jobHash(g.code === 'open' ? 'review' : 'writeback')}" title="${esc(t(g.code === 'open' ? 'gate.goReview' : 'gate.goWrite'))}">${ringSvg(g)}<span>${esc(t('gate.' + g.code))}</span><span class="num" id="gate-n"></span>${g.code === 'open' ? '' : '<span class="gate-go">→</span>'}</a>
@@ -197,7 +197,7 @@ function drawBar() {
     <button class="btn ghost" data-act="palette" title="${esc(t('nav.search'))}">${icon('search')}<span class="kbd-hint">Ctrl K</span></button>
     <button class="btn ghost" data-act="user" title="${esc(app.me.name)}">${avatar(app.me.name, 'sm')}<span class="small">${esc(app.me.name)}</span>${icon('down')}</button>
     ${inJob ? `<i class="bar-prog${g.code === 'pass' ? ' done' : ''}" style="--p:${g.total ? (100 * g.closed / g.total).toFixed(1) : 100}%" aria-hidden="true"></i>` : ''}`;
-  const tabs = $('.tabs', bar); if (tabs) requestAnimationFrame(() => ink(tabs));
+  const tabs = $('.tabs', bar); if (tabs) requestAnimationFrame(() => { ink(tabs); tabs.querySelector('[aria-selected="true"]')?.scrollIntoView({inline: 'nearest', block: 'nearest'}); });   // the current view's tab stays in sight when the tabs scroll
   if (inJob) { countTo($('#gate-n'), g.closed, v => `${v}/${g.total}`); drawPresence(); }
 }
 // comments that mention me (@user) in this job; "new" until the inbox is opened
@@ -238,7 +238,7 @@ export function drawStatus() {
 }
 
 delegate(bar, {
-  jobs: (_, b) => api('jobs').then(js => menu(b, [{label: t('nav.switchJob')}, ...js.map(j => ({text: j.name, icon: 'folder', act: () => go(`#/job/${enc(j.name)}/review`)})), '-', {text: t('nav.allJobs'), icon: 'grid', act: () => go('#/jobs')}])),
+  sheets: (_, b) => { const cur = shell.viewer?.sheet?.id; menu(b, [{label: t('nav.switchSheet')}, ...app.D.sheets.map(x => ({text: t('v.sheetN', {s: x.id}), icon: x.id === cur ? 'check' : 'layers', act: () => { go(jobHash('review')); setTimeout(() => shell.viewer.setSheet(x.id), 50); }}))]); },
   palette: () => openPalette(),
   mentions: (_, b) => { const L = mentions(); ls.set('mseen:' + app.job, L[0]?.seq || 0);
     menu(b, [{label: t('mn.title')}, ...L.slice(0, 12).map(m => ({text: `${m.by}: ${m.text.slice(0, 70)}`, icon: 'comment',
