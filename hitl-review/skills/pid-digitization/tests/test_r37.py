@@ -30,4 +30,11 @@ r = _r37_candidates([U2, B2, C2], {"T1"}, {"T1": T}, known)
 assert r[0][1][1] and r[0][1][0] is C2 and "overrides" in r[0][1][2], r   # geometry names the riser B; flow (C out, U in) wins
 U2["flow_status"] = "HOLD"; r = _r37_candidates([U2, B2, C2], {"T1"}, {"T1": T}, known)
 assert r[0][1][0] is B2, r                                                    # no flow evidence: geometry alone (listed for confirmation)
+# 0009 T:MIX: 009002 (B, from below) and 009003 (C, from east) both flow into the unnumbered R-2102 inlet line U (up):
+# U is the common line itself; geometry (U opposite B, C at right angles) must not hand U the number 009003.
+U3 = pipe("U", "", ["T1", "R"], [T, [100, 0]], "", "forward", "DRAWN")
+B3 = pipe("B", '4"-PL-21-009002-B2A1-H', ["E", "T1"], [[100, 200], T], '4"', "forward", "DRAWN")
+C3 = pipe("C", '4"-PL-21-009003-B2A1-H', ["E2", "T1"], [[200, 100], T], '4"', "forward", "DRAWN")
+r = _r37_candidates([U3, B3, C3], {"T1"}, {"T1": T}, known)
+assert r[0][1][0] is None and not r[0][1][1] and "unnumbered arm is the common line" in r[0][1][2], r
 print("PASS test_r37")

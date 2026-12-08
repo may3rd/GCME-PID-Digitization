@@ -1435,6 +1435,11 @@ def _r37_candidates(allp: list[dict], tees: set, tee_px: dict, known) -> list[tu
         # flow: the one known arm whose direction opposes all other known arms (needs >= 2 known arms)
         kd = [(x, x[1][1]) for x in A if x[1][1]]
         fl = [x for x, d in kd if len(kd) >= 2 and all(d2 != d for y, d2 in kd if y is not x)]
+        if len(fl) == 1 and fl[0] is u:  # both numbered arms flow into (or out of) U: U itself is the common line, unnumbered
+            out.append((u[0], (None, False, f"R37 at {t}: flow shows the unnumbered arm is the common line (both numbered arms flow "
+                                            f"{'in' if u[1][1] == 'out' else 'out'} at the tee) and no number is printed on it; "
+                                            f"candidates {' | '.join(x[0]['line_no'] for x in N)}")))
+            continue
         fl = [x for x in fl if x in N]
         tests = {"flow": fl[0][0] if len(fl) == 1 else None, "geometry": geo[0][0] if len(geo) == 1 else None}
         # Flow decides; geometry only when flow cannot. Geometry cannot tell two branches meeting head-on (common line at
@@ -1456,6 +1461,55 @@ def _r37_candidates(allp: list[dict], tees: set, tee_px: dict, known) -> list[tu
             out.append((u[0], (c, False, basis + f"; HOLD: size at the tee {last} differs from {csz}")))
         else:
             out.append((u[0], (c, True, basis + (f"; size at the tee {last} agrees" if last else "; size at the tee not known"))))
+    return out
+
+
+MANUAL_ONLY = ("gate valve", "ball valve", "globe valve", "butterfly valve", "plug valve", "needle valve", "check valve", "spectacle blind", "blind")
+
+
+def _valve_only(p: dict, by_id: dict, tees: set) -> bool:
+    """R38: an unnumbered pipe between two junctions whose inline items are only manual valves, blinds and spec breaks
+    (no equipment, control valve, PSV, strainer/filter, instrument element, reducer)."""
+    ns = p.get("nodes") or []
+    if str(p.get("line_no") or "").strip() or len(ns) < 2 or ns[0] not in tees or ns[-1] not in tees or p.get("stub"):
+        return False
+    for n in ns[1:-1]:
+        if n in tees:
+            continue
+        it = by_id.get(n, {}); c, t = str(it.get("category") or ""), str(it.get("type") or "").lower()
+        if c == "spec_break" or (c in ("valve", "special") and t in MANUAL_ONLY):
+            continue
+        return False
+    return True
+
+
+def _r38_candidates(allp: list[dict], tees: set, by_id: dict, known) -> list[tuple]:
+    """R38 (see apply_deduction_rules). Returns [(U pipe, (N pipe, accepted, basis))]."""
+    out = []
+    for t in tees:
+        A = [p for p in allp if t in (p["nodes"][0], p["nodes"][-1]) and p["nodes"][0] != p["nodes"][-1]]
+        if len(A) < 3:
+            continue
+        byp = [p for p in A if p.get("bypass") or _valve_only(p, by_id, tees)]
+        rest = [p for p in A if p not in byp and not p.get("stub")]
+        U = [p for p in rest if not str(p.get("line_no") or "").strip() and p.get("line_no_status") in ("HOLD", "UNNUMBERED")]
+        N = [p for p in rest if str(p.get("line_no") or "").strip() and p.get("line_no_status") == "OK"]
+        if not byp or len(U) != 1 or len(N) != 1 or len(rest) != 2:
+            continue
+        u, n = U[0], N[0]
+        far = u["nodes"][-1] if u["nodes"][0] == t else u["nodes"][0]
+        if str(by_id.get(far, {}).get("category") or "") not in ("equipment", "valve", "special") or far in tees:
+            continue  # U must run from a PSV / equipment / inline device, not be another line segment
+        d = lambda p: None if not known(p) else (("out" if p.get("flow") == "forward" else "in") if p["nodes"][0] == t else ("in" if p.get("flow") == "forward" else "out"))
+        basis = (f"R38: {u.get('line_id')} from {by_id.get(far, {}).get('tag') or far} joins {n['line_no']} ({n.get('line_id')}) at tee {t}; "
+                 f"the other arm(s) {', '.join(str(p.get('line_id')) for p in byp)} are valve-only bypasses and carry no number")
+        if d(u) and d(n) and d(u) == d(n):
+            out.append((u, (n, False, basis + f"; HOLD: both arms flow {d(u)} at the tee"))); continue
+        m_ = SIZE_TXT.match(str(n["line_no"])); nsz = m_.group(0).strip() if m_ else ""
+        last = u["edge_sizes"][0 if u["nodes"][0] == t else -1].get("size") if u.get("edge_sizes") else ""
+        if nsz and last and last != nsz:
+            out.append((u, (n, False, basis + f"; HOLD: size at the tee {last} differs from {nsz}"))); continue
+        out.append((u, (n, True, basis + (f"; size at the tee {last} agrees" if last else "; size at the tee not known"))))
     return out
 
 
@@ -1727,11 +1781,30 @@ def apply_deduction_rules(run: Path | None, cleaned: list[dict], conn: dict) -> 
         else:
             p["line_no_candidate"] = c["line_no"] if c else basis.rsplit("candidates ", 1)[-1]
             log.append({"rule": "R37", "action": "HOLD", "line": p.get("line_id"), "candidate": p["line_no_candidate"], "basis": basis})
+    # ---- R38: valve-only bypass and the line it bypasses into. A pipe between two junctions with only manual valves,
+    #      blinds and spec breaks inline (no equipment, CV, PSV, filter) needs no line number (UNNUMBERED, not HOLD).
+    #      At a tee where an unnumbered line from a PSV / equipment joins exactly one numbered line and every other arm
+    #      is such a bypass, the unnumbered line takes that number (INFERRED, basis R38); flow or size disagreement -> HOLD.
+    for p in allp:
+        if not p.get("stub") and _valve_only(p, by_id, tees) and p.get("line_no_status") == "HOLD":
+            p.update(line_no_status="UNNUMBERED", line_no_basis="R38: valve-only bypass (no equipment, CV, PSV or filter): no line number required")
+            if p.get("status") == "HOLD" and "line number" in str(p.get("hold_reason") or "").lower():
+                p.update(status="OK", hold_reason="")
+            log.append({"rule": "R38", "line": p.get("line_id"), "line_no_status": "UNNUMBERED", "basis": p["line_no_basis"]})
+    for p, (n, ok, basis) in _r38_candidates(allp, tees, by_id, known):
+        if ok:
+            p.update(line_no=n["line_no"], line_no_status="INFERRED", line_no_basis=basis)
+            if p.get("status") == "HOLD" and "line number" in str(p.get("hold_reason") or "").lower():
+                p.update(status="OK", hold_reason="")
+            log.append({"rule": "R38", "line": p.get("line_id"), "line_no": n["line_no"], "basis": basis})
+        else:
+            p["line_no_candidate"] = n["line_no"]
+            log.append({"rule": "R38", "action": "HOLD", "line": p.get("line_id"), "candidate": n["line_no"], "basis": basis})
     if run:
         (run / "audit").mkdir(parents=True, exist_ok=True)
         (run / "audit/deduction_rules.json").write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n")
     cnt = collections.Counter(e["rule"] + (" HOLD" if "action" in e else "") for e in log)
-    print(f"R34-R37 deduction: {dict(cnt)} (audit/deduction_rules.json)", flush=True)
+    print(f"R34-R38 deduction: {dict(cnt)} (audit/deduction_rules.json)", flush=True)
     return log
 
 

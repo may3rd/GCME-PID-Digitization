@@ -116,7 +116,7 @@ def overlay(out, numbers):
         c = (255, 0, 0) if (L['line_no_status'] == 'HOLD' if numbers else L.get('status') == 'HOLD') else ((0, 0, 255) if main else (0, 150, 255))
         d.line(p, fill=c, width=12 if main else 6, joint='curve')
         if numbers:
-            x, y = p[len(p) // 2]; d.text((x + 10, y + 10), f"{L['line_id'][4:]} {L['line_no'] or 'LINE No. HOLD'}", fill=c, font=font)
+            x, y = p[len(p) // 2]; d.text((x + 10, y + 10), f"{L['line_id'][4:]} {L['line_no'] or ('UNNUMBERED' if L.get('line_no_status') == 'UNNUMBERED' or L.get('bypass') or L.get('stub') else 'LINE No. HOLD')}", fill=c, font=font)
     if not numbers:
         for s in m['edges']:
             if s['kind'] == 'signal':
