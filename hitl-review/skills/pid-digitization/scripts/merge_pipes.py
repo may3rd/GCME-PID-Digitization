@@ -111,6 +111,7 @@ for L in lines:
     inf = [f"{L['nodes'][k]}->{L['nodes'][k+1]} {z['size']}" for k, z in enumerate(L['edge_sizes']) if z['status'] == 'INFERRED']
     if inf: hold('inferred', L['line_id'], 'size (confirm)', px, 'INFERRED, confirm: ' + '; '.join(inf) + ' | ' + L['edge_sizes'][next(k for k, z in enumerate(L['edge_sizes']) if z['status'] == 'INFERRED')]['basis'], 'lines')
     if L.get('flow_status') == 'INFERRED': hold('inferred', L['line_id'], 'flow (confirm)', px, 'INFERRED, confirm: ' + str(L.get('direction_basis', '')), 'lines')
+    if L.get('line_no_status') == 'INFERRED': hold('inferred', L['line_id'], 'line_no (confirm)', px, 'INFERRED, confirm: ' + str(L.get('line_no_basis', '')), 'lines')
 for s in c['signals']:
     if s.get('status') == 'HOLD': hold('signal', s['id'], 'signal', s['path_px'][0], s.get('hold_reason', ''), 'lines')
 # reader holds (lines/connections.json "holds", ids H001..): a pipe_size / pipe_flow / pipe_identity hold whose px lies on exactly

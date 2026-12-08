@@ -1404,8 +1404,63 @@ def _size_key(s: str) -> str:
     return re.sub(r'["”\'\s]', "", str(s)).lower()
 
 
+def _r37_candidates(allp: list[dict], tees: set, tee_px: dict, known) -> list[tuple]:
+    """R37 (see apply_deduction_rules). Returns [(U pipe, (C pipe | None, accepted, basis))]."""
+    unnum = lambda p: not str(p.get("line_no") or "").strip() and p.get("line_no_status") == "HOLD" and not (
+        p.get("bypass") or p.get("stub") or str(p.get("line_no_basis") or "").startswith("bypass_of:") or str(p.get("size_basis") or "").startswith("R27"))
+    def arm(p, t):  # (unit vector leaving the tee along the traced path, 'in' | 'out' | None)
+        ns, path = p["nodes"], p.get("path_px") or []
+        if len(path) < 2 or t not in (ns[0], ns[-1]) or ns[0] == ns[-1]:
+            return None
+        a, b = (path[0], path[1]) if ns[0] == t else (path[-1], path[-2])
+        L = math.dist(a, b) or 1.0
+        d = None
+        if known(p):
+            fwd = p.get("flow") == "forward"
+            d = ("out" if fwd else "in") if ns[0] == t else ("in" if fwd else "out")
+        return ((b[0] - a[0]) / L, (b[1] - a[1]) / L), d
+    out = []
+    for t in tees:
+        A = [(p, arm(p, t)) for p in allp if t in (p["nodes"][0], p["nodes"][-1])]
+        if len(A) != 3 or any(a is None for _, a in A) or len({id(p) for p, _ in A}) != 3:
+            continue
+        U = [x for x in A if unnum(x[0])]
+        N = [x for x in A if not unnum(x[0]) and str(x[0].get("line_no") or "").strip() and x[0].get("line_no_status") == "OK"]
+        if len(U) != 1 or len(N) != 2 or N[0][0]["line_no"] == N[1][0]["line_no"]:
+            continue
+        u = U[0]
+        # geometry: the numbered arm at right angles, the other numbered arm opposite U
+        geo = [c for c, b in (N, N[::-1]) if abs(c[1][0][0] * u[1][0][0] + c[1][0][1] * u[1][0][1]) < 0.2
+               and b[1][0][0] * u[1][0][0] + b[1][0][1] * u[1][0][1] < -0.9]
+        # flow: the one known arm whose direction opposes all other known arms (needs >= 2 known arms)
+        kd = [(x, x[1][1]) for x in A if x[1][1]]
+        fl = [x for x, d in kd if len(kd) >= 2 and all(d2 != d for y, d2 in kd if y is not x)]
+        fl = [x for x in fl if x in N]
+        tests = {"flow": fl[0][0] if len(fl) == 1 else None, "geometry": geo[0][0] if len(geo) == 1 else None}
+        # Flow decides; geometry only when flow cannot. Geometry cannot tell two branches meeting head-on (common line at
+        # right angles) from a branch joining a straight header (common line straight through), so it never overrides flow.
+        c = tests["flow"] or tests["geometry"]
+        note = "; ".join(f"{k}={v['line_no'] if v else '?'}" for k, v in tests.items())
+        if c is None:
+            out.append((u[0], (None, False, f"R37 at {t}: common line not determined ({note}); candidates {' | '.join(x[0]['line_no'] for x in N)}")))
+            continue
+        m_ = SIZE_TXT.match(str(c["line_no"]))
+        csz = m_.group(0).strip() if m_ else ""
+        usz = {z.get("size") for z in u[0].get("edge_sizes") or [] if z.get("size") and z.get("status") in ("OK", "INFERRED")}
+        last = u[0]["edge_sizes"][0 if u[0]["nodes"][0] == t else -1].get("size") if u[0].get("edge_sizes") else ""
+        by = " and ".join(k for k, v in tests.items() if v is c) + ("" if all(v in (None, c) for v in tests.values()) else f" (overrides {note})")
+        b = next(x[0] for x in N if x[0] is not c)
+        basis = (f"R37: unnumbered arm at tee {t} joins common line {c['line_no']} ({c.get('line_id')}) with {b['line_no']} ({b.get('line_id')}); "
+                 f"common line by {by}")
+        if csz and last and last != csz:
+            out.append((u[0], (c, False, basis + f"; HOLD: size at the tee {last} differs from {csz}")))
+        else:
+            out.append((u[0], (c, True, basis + (f"; size at the tee {last} agrees" if last else "; size at the tee not known"))))
+    return out
+
+
 def apply_deduction_rules(run: Path | None, cleaned: list[dict], conn: dict) -> list[dict]:
-    """R34 reducer callout, R35 size continuity, R36 flow continuity / tee balance. Deterministic and order-independent
+    """R34 reducer callout, R35 size continuity, R36 flow continuity / tee balance, R37 common-line number. Deterministic and order-independent
     (fixpoint). Every value set here is INFERRED with its basis; any disagreement between sources stays HOLD.
     Bypasses (R25) and sample-point lines (R27) are left to their own rules. Returns the audit log."""
     log: list[dict] = []
@@ -1656,11 +1711,27 @@ def apply_deduction_rules(run: Path | None, cleaned: list[dict], conn: dict) -> 
             p.update(flow="forward", flow_status="INFERRED", direction_basis="R36 " + "; ".join(why[id(p)]))
             log.append({"rule": "R36", "line": p.get("line_id"), "basis": why[id(p)], "reversed": not next(iter(v))})
             changed = True
+    # ---- R37: unnumbered arm of a common line. At a tee where three different pipes end, one with no printed line number
+    #      (U) and two with different printed numbers, the common line C is the arm the other two join into (or split
+    #      from). C is found by flow (the one known arm whose direction opposes every other known arm) and by geometry
+    #      (U and the other numbered arm B leave the tee in opposite directions, C at right angles). U takes C's number
+    #      (INFERRED, basis R37) when every available test names the same C and U's known sizes agree with C's printed
+    #      size; otherwise HOLD with line_no_candidate.
+    for p, why37 in _r37_candidates(allp, tees, tee_px, known):
+        c, ok, basis = why37
+        if ok:
+            p.update(line_no=c["line_no"], line_no_status="INFERRED", line_no_basis=basis)
+            if p.get("status") == "HOLD" and "line number" in str(p.get("hold_reason") or "").lower():
+                p.update(status="OK", hold_reason="")  # the only HOLD was the missing number; the R37 row asks for confirmation
+            log.append({"rule": "R37", "line": p.get("line_id"), "line_no": c["line_no"], "basis": basis})
+        else:
+            p["line_no_candidate"] = c["line_no"] if c else basis.rsplit("candidates ", 1)[-1]
+            log.append({"rule": "R37", "action": "HOLD", "line": p.get("line_id"), "candidate": p["line_no_candidate"], "basis": basis})
     if run:
         (run / "audit").mkdir(parents=True, exist_ok=True)
         (run / "audit/deduction_rules.json").write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n")
     cnt = collections.Counter(e["rule"] + (" HOLD" if "action" in e else "") for e in log)
-    print(f"R34-R36 deduction: {dict(cnt)} (audit/deduction_rules.json)", flush=True)
+    print(f"R34-R37 deduction: {dict(cnt)} (audit/deduction_rules.json)", flush=True)
     return log
 
 

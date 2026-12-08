@@ -14,6 +14,8 @@ Inspect the full 150 DPI P&ID sheet. Propose `[x1, y1, x2, y2]` in **150 DPI pix
 - **Include:** all process lines, equipment, valves, instruments, tags, and off-page connectors inside the main drawing area.
 - **Exclude:** the outer sheet frame/border, the right-hand General Notes panel, the bottom/right title block, and the revision table.
 
+Also propose `detect_bbox_150dpi`, the part of the crop holding process drawing (lines, symbols, tags, labels, off-page connectors). Leave out equipment data blocks (ITEM No. / SERVICE / DESIGN CAPACITY ...) and free notes only when a blank band separates them from the drawing; otherwise set it equal to `crop_bbox_150dpi`. Convert it to crop 300 DPI px (`× 2`, minus the crop origin) for `--detect-bbox`.
+
 Return only valid JSON:
 
 ```json
@@ -21,6 +23,8 @@ Return only valid JSON:
   "prompt_version": "crop-v1",
   "dpi": 150,
   "crop_bbox_150dpi": [0, 0, 1, 1],
+  "detect_bbox_150dpi": [0, 0, 1, 1],
+  "data_blocks_150dpi": [[0, 0, 1, 1]],
   "excluded_regions": ["outer_border", "title_block", "general_notes"],
   "note": "short reason"
 }
