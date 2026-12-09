@@ -637,7 +637,7 @@
             "shown",
             "inferred"
           ,
-            "hold", "bidirectional"],
+            "hold", "bidirectional", "none"],
           "title": "Flow Direction",
           "type": "string"
         },

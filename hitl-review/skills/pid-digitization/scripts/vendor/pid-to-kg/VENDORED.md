@@ -42,6 +42,9 @@ and would break the pixel coordinates `thick.py`, `rule7.py`, `snap.py` and
 6. `scripts/pidkg/models.py`, `references/schema/extraction.schema.json`, `scripts/pidkg/build.py` —
    `flow_direction: "bidirectional"` (GARNET R26: arrows drawn both ways on one line); `FLOWS_TO`
    is emitted in both directions for such a line.
+7. `scripts/pidkg/models.py`, `references/schema/extraction.schema.json` — `flow_direction: "none"`
+   (GARNET R39: dead-end drain / vent / blankoff / instrument root-valve stub, no process flow). `FLOWS_TO`
+   keeps the traced order for connectivity; QA and query warnings count only `"hold"`.
 
 ## Requirements
 `pydantic>=2.6` and `duckdb>=1.1` for the build and query layer; `pypdfium2`,

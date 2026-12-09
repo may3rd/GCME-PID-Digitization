@@ -112,6 +112,7 @@ COL = dict(equipment=(0, 90, 255), instrument=(0, 160, 0), valve=(230, 120, 0), 
 def overlay(out, numbers):
     img = Image.open(f'pages/s{SHEET}.png').convert('RGB'); d = ImageDraw.Draw(img)
     for L in m['lines']:
+        if numbers and str(L.get('line_no_basis') or '').startswith('R39'): continue  # R39 dead-end stub: no number by rule
         p = [tuple(q) for q in L['path_px']]; main = L.get('thickness_class') == 'main'
         c = (255, 0, 0) if (L['line_no_status'] == 'HOLD' if numbers else L.get('status') == 'HOLD') else ((0, 0, 255) if main else (0, 150, 255))
         d.line(p, fill=c, width=12 if main else 6, joint='curve')

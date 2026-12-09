@@ -126,7 +126,8 @@ class Line(_Strict):
     # inferable (Maetee HOLD rule). The edge still records connectivity; its direction
     # is the traced order only and must not be read as flow.
     # LOCAL PATCH 6: "bidirectional" = arrows drawn both ways on the line (R26); FLOWS_TO is emitted both ways.
-    flow_direction: Literal["shown", "inferred", "hold", "bidirectional"] = "shown"
+    # LOCAL PATCH 7: "none" = dead-end stub (drain / vent / blankoff / instrument root valve, GARNET R39): no process flow.
+    flow_direction: Literal["shown", "inferred", "hold", "bidirectional", "none"] = "shown"
     status: Optional[Literal["new", "existing", "future", "demolish", "unknown"]] = None
     confidence: float = Field(0.85, ge=0.0, le=1.0)
     notes: Optional[str] = None

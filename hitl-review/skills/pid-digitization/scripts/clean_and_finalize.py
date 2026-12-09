@@ -1800,11 +1800,110 @@ def apply_deduction_rules(run: Path | None, cleaned: list[dict], conn: dict) -> 
         else:
             p["line_no_candidate"] = n["line_no"]
             log.append({"rule": "R38", "action": "HOLD", "line": p.get("line_id"), "candidate": n["line_no"], "basis": basis})
+    # ---- R39: dead-end valve stub. An unnumbered pipe from a tee or an equipment nozzle to a manual valve that ends
+    #      there (the valve is on no other pipe: drain, vent, blankoff, or an LG / LT / PG root valve whose far side is an
+    #      impulse tube) needs no line number and has no process flow: line_no_status OK, flow N/A, not HOLD. It stays in
+    #      the connectivity and knowledge graphs and is left off the line-number overlay.
+    on = collections.Counter(n for p in allp for n in set(p["nodes"]))
+    imp = {n for s in conn.get("signals", []) if "impulse" in str(s.get("signal_type") or "").lower() for n in (s.get("from_item"), s.get("to_item"))}
+    for p in allp:
+        if str(p.get("line_no") or "").strip() or p.get("bypass") or str(p.get("line_no_basis") or "").startswith(("bypass_of:", "R27")):
+            continue
+        ns = p["nodes"]
+        for end, root in ((ns[-1], ns[0]), (ns[0], ns[-1])):
+            v = by_id.get(end, {}); vt = str(v.get("type") or "").lower()
+            if v.get("category") != "valve" or vt not in MANUAL_ONLY or "check" in vt or on[end] != 1:
+                continue
+            if not (root in tees or cat(root) == "equipment"):
+                continue
+            if any(n not in tees and (cat(n) not in ("valve", "reducer", "spec_break", "special") or
+                                      (cat(n) == "valve" and str(by_id[n].get("type") or "").lower() not in MANUAL_ONLY)) for n in ns[1:-1]):
+                continue
+            kind = "instrument connection (root valve, impulse tube beyond)" if end in imp else "drain / vent / blankoff valve stub"
+            basis = f"R39: {kind} to {v.get('tag') or end}: dead end, no line number required"
+            p.update(line_no_status="OK", line_no_basis=basis, flow="N/A (dead end)", flow_status="N/A", direction_basis=basis, dead_end=kind)
+            if p.get("status") == "HOLD" and re.search(r"line number|flow|stub", str(p.get("hold_reason") or ""), re.I):
+                p.update(status="OK", hold_reason="")
+            log.append({"rule": "R39", "line": p.get("line_id"), "valve": end, "kind": kind})
+            break
+    # ---- R40: a bypass (R25 parallel bypass, R38 valve-only bypass) has no number of its own: it is labelled with the
+    #      main line's number prefixed "BY-PASS ". Both end tees on one numbered line -> that number (OK). Ends on two
+    #      different numbers (e.g. PSV inlet / outlet) -> the number on the inlet (upstream) side, found by following the
+    #      bypassed path's known flow (INFERRED). Size never decides: the bypass size is its inline valve size (R25), and
+    #      a PSV bypass normally differs from both PSV inlet and outlet sizes. Inlet side not determined -> HOLD.
+    BYP = "BY-PASS "
+    isbyp = lambda p: p.get("bypass") or str(p.get("line_no") or "").startswith(BYP) or str(p.get("line_no_basis") or "").startswith(("bypass_of:", "R38: valve-only"))
+    nxt = collections.defaultdict(set)
+    for p in allp:
+        if isbyp(p) or not known(p):
+            continue
+        ns = p["nodes"] if p.get("flow") == "forward" else p["nodes"][::-1]
+        for u, v in zip(ns, ns[1:]):
+            nxt[u].add(v)
+    def reach(s, g, lim=40):
+        seen, q = {s}, [s]
+        while q and len(seen) < 4 * lim:
+            u = q.pop()
+            for v in nxt[u] - seen:
+                if v == g:
+                    return True
+                seen.add(v); q.append(v)
+        return False
+    nums_at = collections.defaultdict(set)
+    for p in allp:
+        ln = str(p.get("line_no") or "").strip()
+        if ln and not ln.startswith(BYP) and not p.get("bypass"):
+            for n in p["nodes"]:
+                if n in tees:
+                    nums_at[n].add(ln)
+    for p in allp:
+        b = str(p.get("line_no_basis") or "")
+        if str(p.get("line_no") or "").strip() or not (p.get("bypass") or b.startswith(("bypass_of:", "R38: valve-only"))):
+            continue
+        a, z = p["nodes"][0], p["nodes"][-1]
+        both = nums_at[a] & nums_at[z]
+        if len(both) == 1:
+            m = next(iter(both)); st, basis = "OK", f"R40: bypass between tees {a} / {z} of {m}"
+        else:
+            cands = sorted(nums_at[a] | nums_at[z])
+            bsz = next((e.get("size") for e in p.get("edge_sizes") or [] if e.get("size")), "") or str(p.get("size") or "")
+            fw, bw = reach(a, z), reach(z, a)
+            inl, out = (a, z) if fw and not bw else (z, a) if bw and not fw else (None, None)
+            up = sorted(nums_at[inl] - nums_at[out]) if inl else []
+            if len(up) != 1:
+                p["line_no_candidate"] = [BYP + c for c in cands]
+                log.append({"rule": "R40", "action": "HOLD", "line": p.get("line_id"), "candidates": cands, "bypass_size": bsz,
+                            "reason": "inlet side of the bypassed path not determined" if not inl else "inlet tee carries no single number"})
+                continue
+            m = up[0]; st = "INFERRED"
+            basis = f"R40: bypass from {a} to {z} joins {', '.join(cands)}; takes the inlet-side number {m} (bypass size {bsz} = inline valve size, R25)"
+        p.update(line_no=BYP + m, line_no_status=st, line_no_basis=basis)
+        if p.get("status") == "HOLD" and "line number" in str(p.get("hold_reason") or "").lower():
+            p.update(status="OK", hold_reason="")  # the only HOLD was the missing number
+        log.append({"rule": "R40", "line": p.get("line_id"), "line_no": p["line_no"], "status": st, "basis": basis})
+    # ---- R40 flow: a bypass around equipment / a valve / a PSV flows from the inlet side to the outlet side of what it
+    #      bypasses. The bypassed path is followed through the known-flow, non-bypass pipes: reachable a -> z only (or
+    #      z -> a only) sets the bypass direction (INFERRED); both, neither, or a known flow that disagrees -> unchanged.
+    for p in allp:
+        if not isbyp(p) or str(p.get("flow_status") or "").upper() != "HOLD":
+            continue
+        a, z = p["nodes"][0], p["nodes"][-1]
+        fw, bw = reach(a, z), reach(z, a)
+        if fw == bw:
+            log.append({"rule": "R40", "action": "HOLD", "line": p.get("line_id"), "flow": "bypassed path direction not determined" if not fw else "bypassed path loops both ways"})
+            continue
+        if bw:
+            _reverse_pipe(p)
+        basis = f"R40: bypass flows from the inlet side to the outlet side of the bypassed path ({p['nodes'][0]} -> {p['nodes'][-1]})"
+        p.update(flow="forward", flow_status="INFERRED", direction_basis=basis)
+        if p.get("status") == "HOLD" and "flow" in str(p.get("hold_reason") or "").lower():
+            p.update(status="OK", hold_reason="")
+        log.append({"rule": "R40", "line": p.get("line_id"), "flow": basis})
     if run:
         (run / "audit").mkdir(parents=True, exist_ok=True)
         (run / "audit/deduction_rules.json").write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n")
     cnt = collections.Counter(e["rule"] + (" HOLD" if "action" in e else "") for e in log)
-    print(f"R34-R38 deduction: {dict(cnt)} (audit/deduction_rules.json)", flush=True)
+    print(f"R34-R40 deduction: {dict(cnt)} (audit/deduction_rules.json)", flush=True)
     return log
 
 

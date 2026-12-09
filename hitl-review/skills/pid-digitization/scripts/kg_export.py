@@ -115,10 +115,12 @@ def _coord_size(model: dict, job: Optional[pathlib.Path] = None) -> tuple[int, i
 
 
 def _direction(edge: dict) -> str:
-    """shown | inferred | bidirectional | hold -- never upgrade a HOLD to a drawn direction."""
+    """shown | inferred | bidirectional | none | hold -- never upgrade a HOLD to a drawn direction."""
     d = (edge.get("direction") or edge.get("flow") or "").strip()
     basis = (edge.get("direction_basis") or edge.get("flow_basis") or "").strip()
     status = (edge.get("flow_status") or "").upper()
+    if status == "N/A" or d.startswith("N/A (dead end)"):
+        return "none"  # R39 dead-end stub: no process flow
     if status == "HOLD" or (not d and not basis):
         return "hold"
     if d == "bidirectional":
@@ -393,7 +395,7 @@ def _signal_type(text: str) -> str:
 def _weakest(edges: list[dict]) -> str:
     """A line is only as directed as its weakest edge: one HOLD edge holds the line."""
     got = {_direction(e) for e in edges}
-    return next((d for d in ("hold", "inferred", "bidirectional") if d in got), "shown")
+    return next((d for d in ("hold", "inferred", "bidirectional", "none") if d in got and (d != "none" or got == {"none"})), "shown")
 
 
 def _line(lid: str, lno: str, seq: list[str], section: dict[str, str],
