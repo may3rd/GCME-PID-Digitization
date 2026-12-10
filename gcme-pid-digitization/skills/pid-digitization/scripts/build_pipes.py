@@ -100,11 +100,17 @@ with open(f'deliver/{JOB}_connectivity_model.json', 'w', encoding='utf-8') as fh
     json.dump(cm_out, fh, indent=2, ensure_ascii=False)
 shutil.copy('model/edges.csv', f'deliver/{JOB}_connectivity_edges.csv')
 import os
-if os.path.isfile(f'dexpi/{JOB}.xml'):  # DEXPI is gated; absent when its export is HOLD
-    shutil.copy(f'dexpi/{JOB}.xml', f'deliver/{JOB}.xml')
-    for f in ('dexpi_graph.html', 'dexpi_roundtrip.md'): shutil.copy(f'dexpi/graph/{f}', f'deliver/{f}')
+_jb = json.load(open('job.json')) if os.path.isfile('job.json') else {}
+XML = f"dexpi/{(_jb.get('title_block') or {}).get('drawing_no') or _jb.get('drawing_no') or JOB}.xml"  # name pipes_export.py writes
+if not os.path.isfile(XML) and os.path.isfile(f'dexpi/{JOB}.xml'):
+    XML = f'dexpi/{JOB}.xml'
+if os.path.isfile(XML):  # DEXPI is gated; absent when its export is HOLD
+    shutil.copy(XML, f'deliver/{os.path.basename(XML)}')
+    for f in ('dexpi_graph.html', 'dexpi_roundtrip.md'):
+        if os.path.isfile(f'dexpi/graph/{f}'): shutil.copy(f'dexpi/graph/{f}', f'deliver/{f}')
+        else: print(f'dexpi/graph/{f} missing (dexpi_graph.py failed?): not delivered')
 else:
-    print(f'DEXPI not exported (dexpi/{JOB}.xml absent): deliver/ carries no DEXPI files')
+    print(f'DEXPI not exported ({XML} absent): deliver/ carries no DEXPI files')
 # overlays
 try: font = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf', 30)
 except Exception: font = ImageFont.load_default()

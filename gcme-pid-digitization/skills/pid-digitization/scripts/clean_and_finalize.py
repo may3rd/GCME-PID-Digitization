@@ -2489,7 +2489,7 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
             o["direction"] = "out"
     (run / "model/model.json").write_text(json.dumps(m, indent=2) + "\n")
 
-    freeze_paths = ["model/model.json", "symbols/items.json", "lines/connections.json", "lines/lines.csv", f"dexpi/{run.name}.xml"]
+    freeze_paths = ["model/model.json", "symbols/items.json", "lines/connections.json", "lines/lines.csv", __import__("run_terra_pipeline").dexpi_rel(run)]
     md5s = {rel: hashlib.md5((run / rel).read_bytes()).hexdigest() for rel in freeze_paths if (run / rel).is_file()}
     verdict = "FAIL (DEXPI export failed: dexpi/export_failed.md)" if (run / "dexpi/export_failed.md").is_file() else "PASS WITH HOLDS"
     (run / "model/freeze.json").write_text(json.dumps({"job": run.name, "verdict": verdict, "md5": md5s}, indent=2) + "\n")

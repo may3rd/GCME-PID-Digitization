@@ -99,7 +99,7 @@ def call_opencode_go(api_key: str, prompt: str, img_path: Path, high_reasoning: 
         "temperature": 0,
     }
     if high_reasoning:
-        payload["reasoning_effort"] = "high"
+        payload["reasoning_effort"] = EFFORT
     req = urllib.request.Request(
         f"{OPENCODE_GO_BASE}/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
@@ -120,6 +120,9 @@ def call_opencode_go(api_key: str, prompt: str, img_path: Path, high_reasoning: 
     return {"parsed": _extract_json_block(txt), "usage": data.get("usage", {}), "elapsed_s": dt}
 
 
+EFFORT = "high"  # reasoning effort for high_reasoning calls; set by --effort
+
+
 def call_openrouter(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
     b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
     payload = {
@@ -128,7 +131,7 @@ def call_openrouter(api_key: str, prompt: str, img_path: Path, high_reasoning: b
         "temperature": 0,
     }
     if high_reasoning:
-        payload["reasoning"] = {"effort": "high"}
+        payload["reasoning"] = {"effort": EFFORT}
     req = urllib.request.Request(
         "https://openrouter.ai/api/v1/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
@@ -151,7 +154,7 @@ def call_ollama_cloud(api_key: str, prompt: str, img_path: Path, high_reasoning:
         "temperature": 0,
     }
     if high_reasoning:
-        payload["reasoning_effort"] = "high"
+        payload["reasoning_effort"] = EFFORT
     req = urllib.request.Request(
         f"{OLLAMA_CLOUD_BASE}/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
@@ -189,7 +192,7 @@ def call_anthropic(api_key: str, prompt: str, img_path: Path, high_reasoning: bo
     }
     if high_reasoning:
         payload["thinking"] = {"type": "adaptive"}
-        payload["output_config"] = {"effort": "high"}
+        payload["output_config"] = {"effort": EFFORT}
     else:
         payload["temperature"] = 0
     req = urllib.request.Request(
@@ -212,7 +215,7 @@ def call_openai(api_key: str, prompt: str, img_path: Path, high_reasoning: bool 
         "messages": [{"role": "user", "content": [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}],
     }
     if high_reasoning:
-        payload["reasoning_effort"] = "high"
+        payload["reasoning_effort"] = EFFORT
     req = urllib.request.Request(
         "https://api.openai.com/v1/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
@@ -247,6 +250,19 @@ def call_gemini(api_key: str, prompt: str, img_path: Path, high_reasoning: bool 
     return {"parsed": _extract_json_block(txt), "usage": data.get("usageMetadata", {}), "elapsed_s": dt}
 
 
+def call_manual(prompt: str, img_path: Path) -> dict:
+    """provider 'manual': the calling agent answers. Reply = $PID_MANUAL_DIR/<key>.json; when absent the prompt is written
+    to <key>.prompt.md (with the image path) and FileNotFoundError raised, so the step goes HOLD; answer, then re-run."""
+    d = Path(os.environ.get("PID_MANUAL_DIR") or img_path.parent / "manual")
+    d.mkdir(parents=True, exist_ok=True)
+    key = hashlib.sha1((prompt + "\0" + img_path.name).encode("utf-8")).hexdigest()[:12]
+    ans = d / f"{key}.json"
+    if not ans.is_file():
+        (d / f"{key}.prompt.md").write_text(f"IMAGE: {img_path.resolve()}\n\n{prompt}\n")
+        raise FileNotFoundError(f"manual answer missing: {ans}")
+    return {"parsed": _extract_json_block(ans.read_text()), "usage": {"provider": "manual"}, "elapsed_s": 0.0}
+
+
 def call_vision_provider(provider: str, api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "",
                          attempts: int = 3) -> dict:
     """Retries transient failures (HTTP 429/5xx, network, timeout, unparsable JSON) with backoff, then raises:
@@ -256,6 +272,8 @@ def call_vision_provider(provider: str, api_key: str, prompt: str, img_path: Pat
                          "(no built-in default; the user names the model or the calling agent suggests its own)")
     fn = {"openrouter": call_openrouter, "ollama_cloud": call_ollama_cloud, "opencode-go": call_opencode_go,
           "anthropic": call_anthropic, "openai": call_openai, "gemini": call_gemini}.get(provider)
+    if provider == "manual":
+        return call_manual(prompt.replace(CACHE_SPLIT, ""), img_path)
     if provider != "anthropic":
         prompt = prompt.replace(CACHE_SPLIT, "")  # others cache by identical prefix automatically; the order already gives one
     for i in range(attempts):
@@ -366,6 +384,12 @@ def clip_end_at_bbox(pts: list[list[int]], bbox: list[int], is_start: bool) -> l
         else:
             out[idx][0] = x1 if px < (x1 + x2) * 0.5 else x2
     return out
+
+
+def dexpi_rel(run: Path) -> str:
+    """DEXPI file pipes_export.py writes: dexpi/<job.json drawing_no>.xml (falls back to the run folder name)."""
+    jb = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}
+    return f"dexpi/{(jb.get('title_block') or {}).get('drawing_no') or jb.get('drawing_no') or jb.get('job') or run.name}.xml"
 
 
 def renumber_pipes(conn: dict, pipes: list[dict]) -> dict:
@@ -621,7 +645,8 @@ def main() -> None:
     parser.add_argument("run_dir", type=Path)
     parser.add_argument("--drawing-no", type=str, default="")
     parser.add_argument("--revision", type=str, default="Z1")
-    parser.add_argument("--provider", choices=("codex", "openrouter", "anthropic", "openai", "gemini", "ollama_cloud", "opencode-go"), default="openrouter", help="Vision backend (openrouter, codex, anthropic, openai, gemini, ollama_cloud, opencode-go)")
+    parser.add_argument("--provider", choices=("codex", "openrouter", "anthropic", "openai", "gemini", "ollama_cloud", "opencode-go", "manual"), default="openrouter", help="Vision backend (openrouter, codex, anthropic, openai, gemini, ollama_cloud, opencode-go)")
+    parser.add_argument("--effort", choices=("low", "medium", "high"), default="high", help="Reasoning effort sent on reasoning calls")
     parser.add_argument("--symbol-reasoning", choices=("high", "default"), default="high", help="Reasoning effort for tile symbol detection")
     parser.add_argument("--model", type=str, default="", help="Model for every step (default: RUN/model_config.json, env GARNET_MODEL, else the provider default)")
     parser.add_argument("--step-model", action="append", default=[], metavar="STEP=MODEL", help="Model for one step: symbols, trace, recover (repeatable; beats --model)")
@@ -630,6 +655,8 @@ def main() -> None:
                              "block / data block), 'auto' (OpenCV crop + window + title-block white-out, cv_crop.py; default) or 'none' (whole sheet)")
     parser.add_argument("--min-overlap", type=int, default=225, help="Minimum tile overlap px (15%% of 1500; > largest symbol)")
     args = parser.parse_args()
+    global EFFORT
+    EFFORT = args.effort
 
     bundle = Path(__file__).resolve().parent.parent
     scripts = bundle / "scripts"
@@ -697,7 +724,7 @@ def main() -> None:
         return {"tile": t, "detections": dets, "usage": res["usage"]}
 
     t0 = time.perf_counter()
-    print(f"[Step 2] Detecting symbols on {len(tiles)} tiles ({args.provider}, reasoning={args.symbol_reasoning})...", flush=True)
+    print(f"[Step 2] Detecting symbols on {len(tiles)} tiles ({args.provider}, reasoning={EFFORT if args.symbol_reasoning == "high" else "default"})...", flush=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=6 if args.provider in ("openrouter", "opencode-go") else 4) as ex:
         sym_res = list(ex.map(detect_tile, tiles))
     sym_cost = sum(r["usage"].get("cost", 0.0) or 0.0 for r in sym_res)
@@ -1113,13 +1140,13 @@ def main() -> None:
     subprocess.check_call(["python3", str(scripts / "merge_pipes.py")], cwd=run)
 
     (run / "dexpi/graph").mkdir(parents=True, exist_ok=True)
-    xml_path = run / f"dexpi/{run.name}.xml"
+    xml_path = run / dexpi_rel(run)
     r_dexpi = subprocess.run(["python3", str(dexpi / "tools/pipes_export.py")], cwd=run, capture_output=True, text=True)
     dexpi_ok = r_dexpi.returncode == 0 and xml_path.is_file()
     if not dexpi_ok:  # gate failed: no DEXPI deliverable (a stand-in XML would pass for DEXPI downstream)
         xml_path.unlink(missing_ok=True)
         (run / "dexpi/export_failed.md").write_text(
-            f"# DEXPI export FAILED (HOLD)\n\n`pipes_export.py` exit {r_dexpi.returncode}; no `dexpi/{run.name}.xml` written.\n\n"
+            f"# DEXPI export FAILED (HOLD)\n\n`pipes_export.py` exit {r_dexpi.returncode}; no `{dexpi_rel(run)}` written.\n\n"
             f"```\n{r_dexpi.stderr[-2000:]}\n```\n")
         print(f"[Step 7] DEXPI export FAILED -> dexpi/export_failed.md (no XML delivered)", flush=True)
     else:
@@ -1127,7 +1154,7 @@ def main() -> None:
         subprocess.run(["python3", str(dexpi / "tools/validate.py"), str(dexpi / "schema/DEXPI_XML_Schema.xsd"), str(xml_path)], cwd=run, check=False)
         subprocess.run(["python3", str(dexpi / "tools/dexpi_graph.py"), str(xml_path), str(run / "dexpi/graph"), "--compare", str(run / "model/model.json")], cwd=run, check=False)
 
-    freeze_paths = ["model/model.json", "symbols/items.json", "lines/connections.json", "lines/lines.csv", f"dexpi/{run.name}.xml"]
+    freeze_paths = ["model/model.json", "symbols/items.json", "lines/connections.json", "lines/lines.csv", dexpi_rel(run)]
     if (run / "dexpi/graph/dexpi_graph.json").is_file():
         freeze_paths.append("dexpi/graph/dexpi_graph.json")
     md5s = {rel: hashlib.md5((run / rel).read_bytes()).hexdigest() for rel in freeze_paths if (run / rel).is_file()}

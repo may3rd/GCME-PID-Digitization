@@ -467,7 +467,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Rule R23 Pass 3 zoomed 300 DPI recovery for floating valves & instruments.")
     ap.add_argument("run_dir", type=Path)
-    ap.add_argument("--provider", choices=("openrouter", "codex", "anthropic", "openai", "gemini", "ollama_cloud", "opencode-go"), default="openrouter")
+    ap.add_argument("--provider", choices=("openrouter", "codex", "anthropic", "openai", "gemini", "ollama_cloud", "opencode-go", "manual"), default="openrouter")
     ap.add_argument("--model", type=str, default="")
     args = ap.parse_args()
     recover_floating_for_run(args.run_dir.resolve(), provider=args.provider, model=args.model)
