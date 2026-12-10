@@ -107,7 +107,7 @@ for L in lines:
     if L.get('line_no_status') == 'HOLD': hold('line', L['line_id'], 'line_no', px, 'no line number drawn / not readable for this pipe (' + L.get('line_no_basis', '') + ')', 'lines')
     for k, z in enumerate(L['edge_sizes']):
         if z['status'] == 'HOLD': hold('line', L['line_id'], f"size {L['nodes'][k]}->{L['nodes'][k+1]}", px, z['basis'], 'lines')
-    if L.get('flow_status') == 'HOLD': hold('line', L['line_id'], 'flow', px, 'no flow arrow drawn and no pump/check/PSV basis', 'lines')
+    if L.get('flow_status') == 'HOLD': hold('line', L['line_id'], 'flow', px, L['direction_basis'] if str(L.get('direction_basis', '')).startswith('pump discharge check') else 'no flow arrow drawn and no pump/check/PSV basis', 'lines')
     inf = [f"{L['nodes'][k]}->{L['nodes'][k+1]} {z['size']}" for k, z in enumerate(L['edge_sizes']) if z['status'] == 'INFERRED']
     if inf: hold('inferred', L['line_id'], 'size (confirm)', px, 'INFERRED, confirm: ' + '; '.join(inf) + ' | ' + L['edge_sizes'][next(k for k, z in enumerate(L['edge_sizes']) if z['status'] == 'INFERRED')]['basis'], 'lines')
     if L.get('flow_status') == 'INFERRED': hold('inferred', L['line_id'], 'flow (confirm)', px, 'INFERRED, confirm: ' + str(L.get('direction_basis', '')), 'lines')

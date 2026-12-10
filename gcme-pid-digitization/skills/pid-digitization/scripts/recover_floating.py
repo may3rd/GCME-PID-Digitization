@@ -150,76 +150,25 @@ Return ONLY valid JSON:
 }}"""
 
 
-def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str = "") -> dict:
-    items = json.loads((run / "symbols/items.json").read_text(encoding="utf-8"))
-    conn = json.loads((run / "lines/connections.json").read_text(encoding="utf-8"))
-    s01_path = run / "pages/s01.png"
-    s01_rgb = Image.open(s01_path).convert("RGB")
-    s01_gray = s01_rgb.convert("L")
-    fw, fh = s01_rgb.size
-    job = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}
-    dpi = int(job.get("dpi") or 600)  # s01.png render dpi (run_terra_pipeline renders 300)
-    k = dpi / 600.0                   # every px constant below was tuned on a 600 dpi sheet
-    sc = max(1.0, dpi / 300.0)        # downscale to 300 dpi for the model, never upscale
-    crop_dpi = round(dpi / sc)
+def _duplicates(pts, pipes, tol) -> bool:
+    """True when >= 80 % of a recovered polyline (sampled every ~10 px) lies within tol of one existing pipe path."""
+    samp = []
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        n = max(1, int(math.hypot(x2 - x1, y2 - y1) // 10))
+        samp += [(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n) for i in range(n)]
+    samp.append(tuple(pts[-1]))
+    for p in pipes:
+        pp = p.get("path_px") or []
+        if len(pp) >= 2 and sum(pt_poly_proj(x, y, pp)[0] <= tol for x, y in samp) >= 0.8 * len(samp):
+            return True
+    return False
 
-    floating = find_floating_targets(items, conn)
-    print(f"R23 check: {len(floating)} floating valves/instruments/off-page connectors found before Pass 3")
-    if not floating:
-        return {"floating_before": 0, "clusters": 0, "added_pipes": 0, "added_tubes": 0, "added_signals": 0, "cost": 0.0}
 
-    clusters = cluster_items(floating, dist_thresh=540.0 * k, max_clusters=6)
-    rec_dir = run / "audit/recovery"
-    rec_dir.mkdir(parents=True, exist_ok=True)
-    api_key = load_provider_key(provider) if provider in PROVIDER_ENV_VARS else ""
-
-    crop_jobs = []
-    pad = round(300 * k)
-    for idx, cl in enumerate(clusters, start=1):
-        has_opc = any(it.get("category") == "offpage" for it in cl)
-        x1 = max(0, min(it["bbox_px"][0] for it in cl) - pad)
-        y1 = max(0, min(it["bbox_px"][1] for it in cl) - (round(520 * k) if has_opc else pad))
-        x2 = min(fw, max(it["bbox_px"][2] for it in cl) + pad)
-        y2 = min(fh, max(it["bbox_px"][3] for it in cl) + pad)
-        # Expand horizontally across the row when a cluster includes a border off-page connector (catches long bottom/edge headers!)
-        if has_opc:
-            avg_x = sum(item_center(it)[0] for it in cl if it.get("category") == "offpage") / max(1, sum(1 for it in cl if it.get("category") == "offpage"))
-            if avg_x < fw * 0.35:
-                x2 = min(fw, max(x2, int(fw * 0.78)))
-            elif avg_x > fw * 0.65:
-                x1 = max(0, min(x1, int(fw * 0.22)))
-        crop600 = s01_rgb.crop((x1, y1, x2, y2))
-        cw, ch = max(1, round((x2 - x1) / sc)), max(1, round((y2 - y1) / sc))
-        crop_out = crop600 if sc == 1.0 else crop600.resize((cw, ch), Image.Resampling.LANCZOS)
-        cpath = rec_dir / f"cluster_{idx:02d}_{crop_dpi}dpi.png"
-        crop_out.save(cpath)
-        targets_crop = [
-            {
-                "id": it["id"], "category": it["category"], "type": it.get("type", ""),
-                "tag": it.get("tag", ""),
-                "px_crop": [int(round((item_center(it)[0] - x1) / sc)), int(round((item_center(it)[1] - y1) / sc))],
-            }
-            for it in cl
-        ]
-        crop_jobs.append({"idx": idx, "origin": (x1, y1), "scale": sc, "path": cpath, "size": (cw, ch), "targets": targets_crop})
-
-    def run_cluster(cj: dict) -> dict:
-        prompt = build_cluster_prompt(cj["size"][0], cj["size"][1], cj["targets"], crop_dpi)
-        try:
-            res = call_vision_provider(provider, api_key, prompt, cj["path"], high_reasoning=True, model=model)
-        except SystemExit:
-            raise
-        except Exception as e:  # retries exhausted: cluster stays floating (HOLD), other clusters still apply
-            print(f"[R23] cluster {cj['idx']} HOLD after retries: {e!r}", flush=True)
-            return {"job": cj, "parsed": {}, "usage": {}, "elapsed_s": 0, "hold": f"{type(e).__name__}: {e}"}
-        return {"job": cj, "parsed": res["parsed"], "usage": res["usage"], "elapsed_s": res["elapsed_s"]}
-
-    t0 = time.perf_counter()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=min(6, len(crop_jobs))) as ex:
-        results = list(ex.map(run_cluster, crop_jobs))
-    total_cost = round(sum((r["usage"].get("cost") or 0.0) for r in results), 6)
-    (rec_dir / "pass3_raw.json").write_text(json.dumps([{"cluster": r["job"]["idx"], "origin": r["job"]["origin"], "parsed": r["parsed"], "hold": r.get("hold")} for r in results], indent=2) + "\n")
-
+def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[dict], s01_gray, k: float) -> tuple[int, int, int]:
+    """Merge model replies on sheet crops into conn: `pipes` (new process pipes; one that repeats an existing pipe is
+    skipped), `instrument_connections` (impulse tubes) and `signals`. Each result is {"job": {"origin", "scale"},
+    "parsed": {...}}; crop px -> sheet px = origin + p * scale. Renumbers pipes/signals and writes lines/connections.json
+    and lines/lines.csv. Returns (pipes, tubes, signals) added."""
     # Helper lookup tables
     tees = conn.setdefault("tees", [])
     pipes = conn.setdefault("pipes", [])
@@ -305,7 +254,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
             pts = [[int(round(ox + p[0] * sc)), int(round(oy + p[1] * sc))] for p in raw_pts]
             pts = snap_polyline_to_ink(pts, s01_gray, search_px=round(28 * k))
             ok_ink, _ = verify_polyline_ink(pts, s01_gray, min_ratio=0.20)
-            if not ok_ink:
+            if not ok_ink or _duplicates(pts, pipes, 10 * k):
                 continue
 
             ep_nodes = build_ep_nodes()
@@ -448,6 +397,81 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
         w.writerow(["line_id", "line_no", "size", "flow_status", "status"])
         for p in pipes:
             w.writerow([p["line_id"], p["line_no"], p["size"], p["flow_status"], p["status"]])
+
+    return added_pipes, added_tubes, added_signals
+
+
+def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str = "") -> dict:
+    items = json.loads((run / "symbols/items.json").read_text(encoding="utf-8"))
+    conn = json.loads((run / "lines/connections.json").read_text(encoding="utf-8"))
+    s01_path = run / "pages/s01.png"
+    s01_rgb = Image.open(s01_path).convert("RGB")
+    s01_gray = s01_rgb.convert("L")
+    fw, fh = s01_rgb.size
+    job = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}
+    dpi = int(job.get("dpi") or 600)  # s01.png render dpi (run_terra_pipeline renders 300)
+    k = dpi / 600.0                   # every px constant below was tuned on a 600 dpi sheet
+    sc = max(1.0, dpi / 300.0)        # downscale to 300 dpi for the model, never upscale
+    crop_dpi = round(dpi / sc)
+
+    floating = find_floating_targets(items, conn)
+    print(f"R23 check: {len(floating)} floating valves/instruments/off-page connectors found before Pass 3")
+    if not floating:
+        return {"floating_before": 0, "clusters": 0, "added_pipes": 0, "added_tubes": 0, "added_signals": 0, "cost": 0.0}
+
+    clusters = cluster_items(floating, dist_thresh=540.0 * k, max_clusters=6)
+    rec_dir = run / "audit/recovery"
+    rec_dir.mkdir(parents=True, exist_ok=True)
+    api_key = load_provider_key(provider) if provider in PROVIDER_ENV_VARS else ""
+
+    crop_jobs = []
+    pad = round(300 * k)
+    for idx, cl in enumerate(clusters, start=1):
+        has_opc = any(it.get("category") == "offpage" for it in cl)
+        x1 = max(0, min(it["bbox_px"][0] for it in cl) - pad)
+        y1 = max(0, min(it["bbox_px"][1] for it in cl) - (round(520 * k) if has_opc else pad))
+        x2 = min(fw, max(it["bbox_px"][2] for it in cl) + pad)
+        y2 = min(fh, max(it["bbox_px"][3] for it in cl) + pad)
+        # Expand horizontally across the row when a cluster includes a border off-page connector (catches long bottom/edge headers!)
+        if has_opc:
+            avg_x = sum(item_center(it)[0] for it in cl if it.get("category") == "offpage") / max(1, sum(1 for it in cl if it.get("category") == "offpage"))
+            if avg_x < fw * 0.35:
+                x2 = min(fw, max(x2, int(fw * 0.78)))
+            elif avg_x > fw * 0.65:
+                x1 = max(0, min(x1, int(fw * 0.22)))
+        crop600 = s01_rgb.crop((x1, y1, x2, y2))
+        cw, ch = max(1, round((x2 - x1) / sc)), max(1, round((y2 - y1) / sc))
+        crop_out = crop600 if sc == 1.0 else crop600.resize((cw, ch), Image.Resampling.LANCZOS)
+        cpath = rec_dir / f"cluster_{idx:02d}_{crop_dpi}dpi.png"
+        crop_out.save(cpath)
+        targets_crop = [
+            {
+                "id": it["id"], "category": it["category"], "type": it.get("type", ""),
+                "tag": it.get("tag", ""),
+                "px_crop": [int(round((item_center(it)[0] - x1) / sc)), int(round((item_center(it)[1] - y1) / sc))],
+            }
+            for it in cl
+        ]
+        crop_jobs.append({"idx": idx, "origin": (x1, y1), "scale": sc, "path": cpath, "size": (cw, ch), "targets": targets_crop})
+
+    def run_cluster(cj: dict) -> dict:
+        prompt = build_cluster_prompt(cj["size"][0], cj["size"][1], cj["targets"], crop_dpi)
+        try:
+            res = call_vision_provider(provider, api_key, prompt, cj["path"], high_reasoning=True, model=model)
+        except SystemExit:
+            raise
+        except Exception as e:  # retries exhausted: cluster stays floating (HOLD), other clusters still apply
+            print(f"[R23] cluster {cj['idx']} HOLD after retries: {e!r}", flush=True)
+            return {"job": cj, "parsed": {}, "usage": {}, "elapsed_s": 0, "hold": f"{type(e).__name__}: {e}"}
+        return {"job": cj, "parsed": res["parsed"], "usage": res["usage"], "elapsed_s": res["elapsed_s"]}
+
+    t0 = time.perf_counter()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(6, len(crop_jobs))) as ex:
+        results = list(ex.map(run_cluster, crop_jobs))
+    total_cost = round(sum((r["usage"].get("cost") or 0.0) for r in results), 6)
+    (rec_dir / "pass3_raw.json").write_text(json.dumps([{"cluster": r["job"]["idx"], "origin": r["job"]["origin"], "parsed": r["parsed"], "hold": r.get("hold")} for r in results], indent=2) + "\n")
+
+    added_pipes, added_tubes, added_signals = apply_crop_results(run, items, conn, results, s01_gray, k)
 
     floating_after = find_floating_targets(items, conn)
     summary = {

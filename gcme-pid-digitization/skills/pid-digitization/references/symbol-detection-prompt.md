@@ -9,7 +9,7 @@ Inspect the entire tile systematically, including all four edges and overlap mar
 ### Mandatory Geometry & Symbol Rules
 1. **Instrument bubbles (`instrument`):** For EVERY circular, square-around-circle, hexagonal, or diamond instrument symbol (`PI`, `PT`, `PIC`, `PDT`, `PDI`, `LG`, `LT`, `LI`, `PV`, `PSV` tag bubble, etc.), `bbox_tile_px` MUST enclose the **ENTIRE outer boundary of the geometric symbol (the full circle/shape)**—NEVER just the inner text letters! Do NOT emit a second text-only box inside an instrument circle.
 2. **Never merge adjacent valves:** Emit one separate, tight `bbox_tile_px` for EACH individual valve bow-tie symbol. NEVER draw one combined bounding box covering two adjacent or stacked valves (e.g., two parallel `2"` isolation valves on `L02B`/`Q02B` or `Q02A`/`L02A`).
-3. **Spectacle blinds (`spectacle_blind`):** Detect EVERY spectacle blind on every pipe/nozzle. Visually, a spectacle blind is a short stem perpendicular to the pipe (at a flange/line) ending in **one or two small circles** (typically a pair of small circles—one filled black dot and one open circle, ●○ or ○●—or a single circle at the end of a stem). Enclose the flange bar, stem, and circle(s) tightly as `class_candidate: "spectacle_blind"`.
+3. **Spectacle blinds (`spectacle_blind`):** Detect EVERY spectacle blind on every pipe/nozzle. Visually, a spectacle blind is a short stem perpendicular to the pipe (at a flange/line) ending in **one or two small circles** (typically a pair of small circles—one filled black dot and one open circle, ●○ or ○●—or a single circle at the end of a stem). Enclose the flange bar, stem, and circle(s) tightly as `class_candidate: "spectacle_blind"`. Look for them in particular beside pump-discharge check valves and on their bypasses (●○ pair on a short stem), and at pump suctions (a single ○ on a stem). A small dot-and-circle on a stem is never a tee or an instrument.
 4. **Manholes & blind flanges (`manhole`):** Detect EVERY vessel manhole, handhole, or blind-flanged nozzle (e.g., `24" ID`, `M01`, `B02`—double parallel flange bars protruding from an equipment shell). Emit `class_candidate: "manhole"` with its tag/size text (e.g., `"B02 24\" ID"` or `"M01 24\" ID"`).
 5. **Size callouts are NOT valve tags:** Connection/drain size callouts (`3/4"P`, `2"`, `3"X2"`) are `size_label` records, NEVER the `raw_text` of a valve.
 6. **Off-page & utility destination boxes (`off_page_connector`):** Detect NOT ONLY pointed/rectangle off-page arrows, but ALSO **square/rectangular utility destination boxes** containing a short utility code (`F` = Flare, `CW`/`CWS`/`CWR` = Cooling Water, `MPS`/`HPS`/`LPS` = Medium/High/Low Pressure Steam, `CD` = Condensate, `IA`/`PA` = Instrument/Plant Air, `N2` = Nitrogen, `PWD`/`WW`/`FD` = Drain/Waste Water, etc.). Always capture **BOTH** the utility code inside the box AND the drawing number printed directly below/beside it (e.g. `"F 92-0054A"`, `"F 25-0054A"`).
@@ -18,12 +18,16 @@ Inspect the entire tile systematically, including all four edges and overlap mar
    - Plain bow-tie → `gate_valve`
    - Bow-tie with **solid center dot** → `globe_valve`
    - Bow-tie with **open center circle** → `ball_valve`
-   - Bow-tie with **diagonal line / slash** → `butterfly_valve` / `check_valve` (per arrow/orientation)
-   - A manual valve on a **control valve bypass line** is usually a **`globe_valve`**.
+   - **Check valve** (not a bow-tie): two short bars across the line joined by a diagonal (Z / N shape), usually with an arrowhead on the diagonal → `check_valve`.
+   - **Butterfly valve** (not a bow-tie): a short slanted stroke across the line with a **solid dot (the disc shaft) at its middle**, usually between flange marks, no arrowhead → `butterfly_valve`.
+   - Read a bypass valve's type from its own symbol like any other valve; do not assume one.
+   - **Every bow-tie is its own valve record.** A small bleed / drain valve on a short branch right beside a block valve (e.g. a horizontal `3/4"P` valve just above a vertical valve on a PSV riser) is a second record, never merged into the first.
+   - **`LO` / `LC` / `CSO` / `CSC` / `NO` / `NC`** printed beside a valve is its locked / normal position: put it in that valve's `position_text`. It belongs to the valve it touches, usually the block valve on the main riser, not the bleed valve on the branch.
 9. **Floating alarm/note tags are NOT standalone elements:** Floating instrument alarm/note callouts (`PAH`, `PAL`, `TAH`, `TAL`, `LAH`, `LAL`, `FAH`, `FAL`, `CRIT`, `FF`, `GWR`, `COR`, `PWHT`, etc.) outside a bubble indicate alarms/notes—emit them as `annotation` / `note` or attach to the parent instrument, NEVER as standalone `instrument` elements.
 10. **Signal lines (`signal_line`):** A **dashed line with small circles** (`---o---o---`) along the line is a **signal line** (software/data/control link), NOT a process pipe.
 11. **Text-area overlap heuristic:** Process lines and symbols rarely overlap with dense text blocks—do not hallucinate symbols or pipe segments across text areas.
 12. **Standard symbol taxonomy:** Classify all valves, actuators, safety devices, pumps/compressors, vessels/tanks, heat exchangers, filters/strainers, ISA 5.1 instrument enclosures (field circle, panel line, DCS circle-in-square, PLC diamond-in-square, computer hexagon), line/signal types, and fittings per `references/pid-symbols-standard-reference.md` (ISA 5.1 / ISO 10628-2 / PIP PIC001 / IEC 62424).
+13. **Printed size of an inline item (`size_text`):** When a size is printed on, touching, or joined by a leader to a reducer, valve or control-valve body (reducer callout `8"x10"`, `6"X4"`; body size `4"`, `3/4"`), copy it exactly into that item's `size_text`. Still emit the text as its own `size_label` record (rule 5). Never copy a size that is only near the item, and never copy a line number's size.
 
 Return only valid JSON in the shape below. Coordinates are **tile-local pixels** in `[0..width, 0..height]` (do not add tile origin; `scripts/merge_tiles.py` shifts deterministically). Boxes are [left, top, right, bottom], with left < right and top < bottom. Use null for unreadable text. Do not invent tags, hidden parts, connections, flow, or engineering meaning. Mark clipped, overlapping or ambiguous marks HOLD and explain why. Include partially visible edge objects so adjacent tiles can be reconciled. If nothing is visible, return an empty detections array with a coverage note; never return an empty response after a parse failure.
 
@@ -37,6 +41,7 @@ Return only valid JSON in the shape below. Coordinates are **tile-local pixels**
       "class_candidate": "gate_valve",
       "bbox_tile_px": [0, 0, 1, 1],
       "raw_text": null,
+      "size_text": null,
       "status": "CANDIDATE",
       "hold_reason": null,
       "edge_clipped": false,

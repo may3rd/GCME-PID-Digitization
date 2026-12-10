@@ -18,6 +18,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw
 
 Image.MAX_IMAGE_PIXELS = None
@@ -32,7 +33,7 @@ DATA_BLOCK_WORDS = (
 LOCK_POS_STATES = {"LO", "LC", "NC", "NO", "CSC", "CSO"}
 FAIL_POS_STATES = {"FC", "FO", "FL", "FF", "FAL"}
 PSV_TAG_RE = re.compile(r"^(?:PSV|PRV|RV|SV)[-\s]?\d", re.I)
-CV_TAG_RE = re.compile(r"^(?:PV|FV|LV|TV|XV|PCV|FCV|LCV|TCV|SDV|BDV|MOV|HV)[-\s]?\d", re.I)
+CV_TAG_RE = re.compile(r"^(?:PV|PDV|FV|LV|TV|XV|PCV|PDCV|FCV|LCV|TCV|HCV|SDV|BDV|MOV|HV)[-\s]?\d", re.I)
 SIZE_CALLOUT_RE = re.compile(r'^(?:\d+(?:\s*\d+/\d+|/\d+)?|[¼½¾])\s*["\'”]\s*(?:[Xx×]\s*(?:\d+(?:/\d+)?|[¼½¾])\s*["\'”]?|[A-Z]{0,2})$')
 LINE_NUM_RE = re.compile(
     r'(?P<size>\d+(?:\s*\d+/\d+|/\d+|[½¼¾])?|[½¼¾])["\'”]\s*[-–]\s*'  # 3", 1½", ¾"
@@ -102,6 +103,217 @@ def clean_tag(tag: str) -> str:
     return t
 
 
+FE_TAG_RE = re.compile(r"^(?:FE|FO|FX?E)[-\s]?\d", re.I)
+
+
+def fold_tag_bubbles(items: list[dict], dpi: int = 300) -> dict[str, str]:
+    """A CV / PSV / FE tag bubble drawn beside its inline body is the body's tag, not a second item. Fold each bubble
+    (near-square, >= 70 px at 300 dpi) into the nearest body of the matching kind (control valve / safety relief valve /
+    orifice or flow element) within 200 px whose tag is empty or the same. Removes the bubbles from `items` in place and
+    returns {bubble id: body id} for the caller's id remap. No matching body: the bubble stays as it is."""
+    k = dpi / 300.0
+    ctr = lambda b: ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+    def big(it):
+        b = it.get("bbox_px") or [0, 0, 0, 0]
+        w, h = b[2] - b[0], b[3] - b[1]
+        return min(w, h) >= 70 * k and min(w, h) >= 0.75 * max(w, h)
+    def kind(tag: str, typ: str) -> str:
+        t = clean_tag(tag)
+        if PSV_TAG_RE.match(t) or "relief" in typ or "safety" in typ: return "psv"
+        if CV_TAG_RE.match(t) or "control" in typ: return "cv"
+        if FE_TAG_RE.match(t) or "orifice" in typ or "flow element" in typ or "venturi" in typ: return "fe"
+        return ""
+    norm = lambda s: re.sub(r"[\s\-_]+", "", str(s or "").upper())
+    remap, used = {}, set()
+    for bub in [it for it in items if it.get("tag") and big(it) and it.get("category") in ("valve", "instrument", "special")]:
+        kb = kind(bub["tag"], "")
+        if not kb:
+            continue
+        c = ctr(bub["bbox_px"])
+        bodies = [it for it in items if it is not bub and it["id"] not in used and it.get("bbox_px") and not big(it)
+                  and it.get("category") in ("valve", "special") and kind("", str(it.get("type") or "").lower()) == kb
+                  and (not it.get("tag") or norm(it["tag"]) == norm(bub["tag"]))]
+        near = min(bodies, key=lambda it: math.dist(c, ctr(it["bbox_px"])), default=None)
+        if near is None or math.dist(c, ctr(near["bbox_px"])) > 200 * k:
+            continue
+        near["tag"] = bub["tag"]
+        a = near.setdefault("attributes", {})
+        for key, v in (bub.get("attributes") or {}).items():
+            a.setdefault(key, v)
+        a["tag_bubble_bbox_px"] = bub["bbox_px"]
+        used.add(near["id"])
+        remap[bub["id"]] = near["id"]
+    items[:] = [it for it in items if it["id"] not in remap]
+    return remap
+
+
+def _sz(s: str) -> str:
+    """'8"' / '8' / '3/4"' / '¾' -> one key ('8', '3/4')."""
+    s = str(s or "").strip().rstrip('"\'”').strip().replace("¾", "3/4").replace("½", "1/2").replace("¼", "1/4")
+    return re.sub(r"^(\d+)\s*(\d/\d)$", r"\1-\2", s)
+
+
+def reducer_chain_sizes(items: list[dict], pipes: list[dict], tee_px: dict | None = None) -> list[str]:
+    """R34 on one line: interior reducers cut a pipe into runs. A printed reducer callout AxB says the runs on its two
+    sides are A and B (either way round); a reducer with no callout only says they differ, and a run bounded only by
+    such reducers may be a size printed nowhere ('?', left HOLD). A printed valve / CV body size is its run's size; the
+    line-number size is the size of at least one run. All assignments that meet these are found. When several fit,
+    those that give the line-number size to the longest run are kept (the label is printed along the main run). A run
+    takes a size only when every kept assignment agrees (INFERRED, basis says how); otherwise it is HOLD with the
+    candidates. Only pipes whose edge sizes all came from the line number (nothing better known) are touched."""
+    by_id, tee_px = {it["id"]: it for it in items}, tee_px or {}
+    red = lambda n: "reducer" in str(by_id.get(n, {}).get("type") or "").lower()
+    def ctr(n):
+        b = by_id.get(n, {}).get("bbox_px")
+        return tee_px.get(n) or ([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] if b else None)
+    log = []
+    for p in pipes:
+        ns, es = p.get("nodes") or [], p.get("edge_sizes") or []
+        if len(es) != len(ns) - 1 or not any(red(n) for n in ns[1:-1]) or any(e.get("basis") not in GENERIC_SIZE_BASES for e in es):
+            continue
+        run_of, r, cuts, fixed = [], 0, [], collections.defaultdict(set)
+        for j in range(len(es)):  # edge j runs ns[j] -> ns[j + 1]; an interior reducer starts a new run
+            if j and red(ns[j]):
+                call = [_sz(x) for x in re.split(r"\s*[xX×]\s*", str((by_id[ns[j]].get("attributes") or {}).get("size_as_drawn") or "")) if x.strip()]
+                cuts.append((r, r + 1, set(call) if len(call) == 2 else None))
+                r += 1
+            run_of.append(r)
+        for i, n in enumerate(ns):  # a printed valve size is the size of the run the valve sits in
+            it = by_id.get(n, {})
+            v = _sz((it.get("attributes") or {}).get("size_as_drawn") or "")
+            if it.get("category") == "valve" and re.fullmatch(r"\d+(?:-\d/\d)?|\d/\d", v):
+                fixed[run_of[min(i, len(es) - 1)]].add(v)
+        nrun, line_sz = r + 1, _sz(p.get("size") or "")
+        length = [0.0] * nrun
+        for j in range(len(es)):
+            a, b = ctr(ns[j]), ctr(ns[j + 1])
+            length[run_of[j]] += abs(a[0] - b[0]) + abs(a[1] - b[1]) if a and b else 0
+        def cands(i):
+            if len(fixed[i]) == 1:
+                return list(fixed[i])
+            if fixed[i]:
+                return []  # valves in one run printed with different sizes: nothing fits
+            near = [c for a, b, c in cuts if i in (a, b) and c]
+            return sorted(set.intersection(*near)) if near else sorted({line_sz, "?"} - {""})
+        ok_cut = lambda x, y, c: ({x, y} == c) if c else (x == "?" or y == "?" or x != y)
+        sols = []
+        def search(i, acc):
+            if len(sols) > 256:
+                return
+            if i == nrun:
+                if not line_sz or line_sz in acc:
+                    sols.append(acc)
+                return
+            for v in cands(i):
+                if all(ok_cut(acc[a], v, c) for a, b, c in cuts if b == i):
+                    search(i + 1, acc + [v])
+        search(0, [])
+        how = "reducer callouts / valve sizes / line size"
+        main = max(range(nrun), key=lambda i: length[i])
+        if len({tuple(x) for x in sols}) > 1 and line_sz and any(x[main] == line_sz for x in sols):
+            sols, how = [x for x in sols if x[main] == line_sz], how + f", line size taken for the longest run {main + 1}"
+        for j in range(len(es)):
+            k = run_of[j]
+            vals = {x[k] for x in sols}
+            if len(vals) == 1 and "?" not in vals:
+                v = vals.pop()
+                es[j] = {"size": v + '"', "status": "INFERRED", "basis": f"R34 reducer chain {p.get('line_id')}: run {k + 1}/{nrun} = {v}\" ({how}, line size {line_sz or '?'}\")"}
+            else:
+                why = ("size printed nowhere beyond a reducer with no callout" if vals == {"?"} else f"candidates {', '.join(sorted(vals))}") if sols else "no size assignment fits the reducer callouts and valve sizes"
+                es[j] = {"size": "", "status": "HOLD", "basis": f"R34 reducer chain {p.get('line_id')}: run {k + 1}/{nrun} size not fixed ({why})"}
+        log.append(f"{p.get('line_id')} {p.get('line_no') or ''}: {nrun} runs, {len(sols)} kept solution(s): " + " | ".join(es[run_of.index(k)]["size"] or "HOLD" for k in range(nrun)))
+    return log
+
+
+def check_pump_discharge(items: list[dict], pipes: list[dict]) -> list[str]:
+    """A line from a pump with a check valve on it is the pump discharge: flow leaves the pump. A DRAWN or INFERRED
+    flow into the pump on such a line is a conflict: flow goes to HOLD with the reason (never reversed here)."""
+    by_id = {it["id"]: it for it in items}
+    is_pump = lambda n: by_id.get(n, {}).get("category") == "equipment" and (
+        "pump" in str(by_id[n].get("type") or "").lower() or re.match(r"P-?\d", str(by_id[n].get("tag") or "").upper()))
+    log = []
+    for p in pipes:
+        ns = p.get("nodes") or []
+        if (len(ns) < 2 or p.get("flow") != "forward" or p.get("flow_status") not in ("DRAWN", "INFERRED")
+                or not is_pump(ns[-1]) or is_pump(ns[0])
+                or not any("check" in str(by_id.get(n, {}).get("type") or "").lower() for n in ns)):
+            continue
+        why = f"pump discharge check: check valve on the line but flow runs into {by_id[ns[-1]].get('tag') or ns[-1]} ({p.get('flow_status')}: {p.get('direction_basis') or '-'})"
+        p["flow"], p["flow_status"], p["direction_basis"] = "HOLD", "HOLD", why
+        log.append(f"{p.get('line_id')}: {why}")
+    return log
+
+
+def _iou(a: list, b: list) -> float:
+    ix, iy = max(0, min(a[2], b[2]) - max(a[0], b[0])), max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - ix * iy
+    return ix * iy / u if u > 0 else 0.0
+
+
+def ink_gate(run: Path, items: list[dict], conn: dict) -> list[str]:
+    """Deterministic ink checks (scripts/ink_extract.py): every traced pipe segment >= 60 px @300 dpi must lie on drawn
+    ink for >= half its length (symbol boxes count as covered), and every instrument-sized circle on the sheet must
+    belong to a read item, every bow-tie valve body to a read valve and every spectacle blind to a read blind; a
+    check valve with no drawn Z is held (possible butterfly) and one whose box misses its Z is snapped onto it.
+    Each miss becomes a reader hold in conn["holds"]; nothing else is moved or deleted."""
+    import ink_extract
+    names = ("ink_segments", "circles", "bowties", "spectacles")
+    if all((run / f"audit/{f}.json").is_file() for f in names):
+        segs, circ, bt, sp = (json.loads((run / f"audit/{f}.json").read_text()) for f in names)
+    else:
+        segs, circ, bt, sp = ink_extract.extract(run)
+    k = int(segs.get("dpi") or 600) / 300.0
+    grow = lambda b, d: [b[0] - d, b[1] - d, b[2] + d, b[3] + d]
+    boxes = [grow(it["bbox_px"], 6 * k) for it in items if it.get("bbox_px") and it.get("category") not in ("note", "line_label")]
+    conn["holds"] = [h for h in conn.get("holds", []) if not str(h.get("id", "")).startswith(("INK-", "CIRC-", "VALVE-", "BLIND-"))]  # re-run safe
+    log, holds = [], conn["holds"]
+    for p in conn.get("pipes", []):
+        pts = p.get("path_px") or []
+        cov = ink_extract.coverage(pts, segs, 4 * k, boxes)
+        for j, ((a, b), c) in enumerate(zip(zip(pts, pts[1:]), cov)):
+            if c is not None and c < 0.5 and math.dist(a, b) >= 60 * k:  # ink runs shorter than 60*k are not extracted
+                mid = [round((a[0] + b[0]) / 2), round((a[1] + b[1]) / 2)]
+                holds.append({"id": f"INK-{p['line_id']}-{j + 1}", "px": mid, "reason": f"pipe_geometry: {p['line_id']} traced segment {a}->{b} lies on drawn ink for {c:.0%} of its length (< 50%): the path or its inline items may be wrong"})
+                log.append(holds[-1]["reason"])
+    inside = lambda c, b: b[0] <= c[0] <= b[2] and b[1] <= c[1] <= b[3]
+    owned = [grow(it["bbox_px"], 10 * k) for it in items if it.get("bbox_px")] + \
+            [grow((it.get("attributes") or {})["tag_bubble_bbox_px"], 10 * k) for it in items if (it.get("attributes") or {}).get("tag_bubble_bbox_px")]
+    job = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}
+    win = ((job.get("text_layer") or {}).get("s01") or {}).get("detect_window")  # title block / logos lie outside it
+    for cx, cy, r, _ in circ:
+        if win and not inside((cx, cy), win):
+            continue
+        if not any(inside((cx, cy), b) for b in owned):
+            holds.append({"id": f"CIRC-{cx}-{cy}", "px": [cx, cy], "reason": f"item_missing: instrument-sized circle (r {r} px) at ({cx},{cy}) matches no read item; possible missed instrument"})
+            log.append(holds[-1]["reason"])
+    valves = [grow(it["bbox_px"], 6 * k) for it in items if it.get("bbox_px") and it.get("category") in ("valve", "special")]
+    for cx, cy, ori, sc in bt:
+        if (not win or inside((cx, cy), win)) and not any(inside((cx, cy), b) for b in valves):
+            holds.append({"id": f"VALVE-{cx}-{cy}", "px": [cx, cy], "reason": f"item_missing: bow-tie valve body ({'pipe horizontal' if ori == 'H' else 'pipe vertical'}, match {sc}) at ({cx},{cy}) matches no read valve; possible missed valve (LO / LC / bleed)"})
+            log.append(holds[-1]["reason"])
+    blinds = [grow(it["bbox_px"], 10 * k) for it in items if it.get("bbox_px") and re.search(r"blind|spectacle", str(it.get("type") or ""), re.I)]
+    for cx, cy, ori, _ in sp:
+        if (not win or inside((cx, cy), win)) and not any(inside((cx, cy), b) for b in blinds):
+            holds.append({"id": f"BLIND-{cx}-{cy}", "px": [cx, cy], "reason": f"item_missing: spectacle blind (ring and {'horizontal' if ori == 'H' else 'vertical'} stem) at ({cx},{cy}) matches no read blind; possible missed spectacle blind"})
+            log.append(holds[-1]["reason"])
+    if (run / "pages/s01.png").is_file():
+        gray = np.asarray(Image.open(run / "pages/s01.png").convert("L"))
+        for it in items:
+            if "check" not in str(it.get("type") or "").lower() or not it.get("bbox_px"):
+                continue
+            b = it["bbox_px"]
+            z, zb = ink_extract.check_valve_z(gray, b, int(segs.get("dpi") or 600))
+            if z is False:
+                holds.append({"id": f"VALVE-TYPE-{it['id']}", "px": [round((b[0] + b[2]) / 2), round((b[1] + b[3]) / 2)],
+                              "reason": f"item_type: {it['id']} read as check valve, but no Z stroke joins its end bars (a check valve's diagonal does); possibly a butterfly valve"})
+                log.append(holds[-1]["reason"])
+            elif z and _iou(b, zb) < 0.4:  # the read box is off the drawn Z: snap it, keep the read one
+                it.setdefault("attributes", {})["bbox_read_px"] = b
+                it["bbox_px"] = zb
+                log.append(f"bbox: {it['id']} check valve box {b} snapped to its drawn Z {zb}")
+    return log
+
+
 def is_sample_point(it: dict) -> bool:
     """SN = sampling point (R27)."""
     return bool(re.match(r"SN\b", str(it.get("tag") or "").strip())) or "sample point" in str(it.get("type") or "").lower()
@@ -129,6 +341,18 @@ def draw_dashed_polyline(draw: ImageDraw.ImageDraw, pts: list[list[int]], color:
             ex, ey = x1 + ux * end, y1 + uy * end
             draw.line([(sx, sy), (ex, ey)], fill=color, width=width)
             pos += dash + gap
+
+
+def draw_tag_bubble(dr, it: dict, box, col) -> None:
+    """A tag bubble folded into its body (PSV / CV / FE): its box in the body's colour and a tie line to the body,
+    so the overlay shows the two as one item. box maps a sheet bbox to overlay px."""
+    tb = (it.get("attributes") or {}).get("tag_bubble_bbox_px")
+    if not tb or not it.get("bbox_px"):
+        return
+    a, b = box(tb), box(it["bbox_px"])
+    dr.rectangle(a, outline=col, width=1)
+    ca, cb = ((a[0] + a[2]) / 2, (a[1] + a[3]) / 2), ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+    dr.line([ca, cb], fill=col, width=1)
 
 
 def render_audit_overlays(run: Path, items: list[dict], conn: dict) -> list[str]:
@@ -222,6 +446,7 @@ def render_audit_overlays(run: Path, items: list[dict], conn: dict) -> list[str]
                 lb = [b[0] - ox, b[1] - oy, b[2] - ox, b[3] - oy]
                 col = (220, 38, 38) if it.get("status") == "HOLD" else CAT_COLORS.get(it.get("category", ""), (71, 85, 105))
                 dr.rectangle(lb, outline=col, width=2 if it.get("category") == "equipment" else 1)
+                draw_tag_bubble(dr, it, lambda q: [q[0] - ox, q[1] - oy, q[2] - ox, q[3] - oy], col)
                 lbl = it.get("tag") or it.get("type") or it.get("id", "")
                 dr.text((max(2, lb[0]), max(2, lb[1] - 12)), lbl[:24], fill=col)
             out_t = tiles_dir / f"{Path(t['file']).stem}_overlay.png"
@@ -270,6 +495,7 @@ def render_audit_overlays(run: Path, items: list[dict], conn: dict) -> list[str]
         b = sc_box(it["bbox_px"])
         col = (220, 38, 38) if it.get("status") == "HOLD" else CAT_COLORS.get(it.get("category", ""), (71, 85, 105))
         dr_sym.rectangle(b, outline=col, width=1)
+        draw_tag_bubble(dr_sym, it, sc_box, col)
         lbl = it.get("tag") or it.get("type") or ""
         if lbl:
             dr_sym.text((b[0], max(2, b[1] - 12)), lbl[:24], fill=col)
@@ -297,6 +523,7 @@ def render_audit_overlays(run: Path, items: list[dict], conn: dict) -> list[str]
         b = sc_box(it["bbox_px"])
         col = CAT_COLORS.get(it.get("category", ""), (71, 85, 105))
         dr_full.rectangle(b, outline=col, width=2 if it.get("category") == "equipment" else 1)
+        draw_tag_bubble(dr_full, it, sc_box, col)
         lbl = it.get("tag") or ""
         if lbl:
             dr_full.text((b[0], max(2, b[1] - 12)), lbl[:24], fill=col)
@@ -1938,6 +2165,29 @@ def apply_deduction_rules(run: Path | None, cleaned: list[dict], conn: dict) -> 
     return log
 
 
+def nozzle_tick(pts: list, end_idx: int, eb: list, dark, k: float) -> list | None:
+    """The nozzle mark (-|): walking along the pipe's end segment outward from equipment box eb, the first point (up to
+    60*k px outside the box) where a short bar crosses the line, dark 3..6*k px out on both sides.
+    dark(x, y) -> bool. Returns that point, or None (no tick drawn: the end stays where it is)."""
+    (ex, ey), (ox, oy) = pts[end_idx], pts[1 if end_idx == 0 else -2]
+    L = math.hypot(ox - ex, oy - ey)
+    if L < 1:
+        return None
+    ux, uy = (ox - ex) / L, (oy - ey) / L
+    box_out = lambda x, y: max(eb[0] - x, 0, x - eb[2], eb[1] - y, y - eb[3])
+    t0 = -round(box_out(ex, ey))  # scan from the box edge outward: the mark nearest the equipment, not a flange beyond it
+    for t in range(t0, int(min(L, 100 * k)) + 1):
+        x, y = ex + ux * t, ey + uy * t
+        out = box_out(x, y)
+        if out <= 0:
+            continue
+        if out > 60 * k:
+            return None
+        if all(dark(round(x - uy * s * d), round(y + ux * s * d)) for s in (1, -1) for d in range(round(3 * k), round(6 * k) + 1)):
+            return [round(x), round(y)]
+    return None
+
+
 def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
     """Step 6g: Post-stitch deterministic + Jev HOLD triage across notes, off-page boxes, alarm tags, PSVs, and line size/flow."""
     cleared_det = 0
@@ -1953,6 +2203,19 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
 
     # 2. Deterministic line size (from printed line_no), equipment-flange endpoint clipping, & off-page flow propagation
     equip_bboxes = [it["bbox_px"] for it in cleaned if it.get("category") == "equipment" and it.get("bbox_px")]
+    equip_box = {it["id"]: it["bbox_px"] for it in cleaned if it.get("category") == "equipment" and it.get("bbox_px")}
+    s01 = run / "pages/s01.png"
+    gray = Image.open(s01).convert("L") if s01.is_file() else None
+    k_dpi = int(json.loads((run / "job.json").read_text()).get("dpi") or 600) / 300.0 if (run / "job.json").is_file() else 2.0
+    dark = lambda x, y: 0 <= x < gray.width and 0 <= y < gray.height and gray.getpixel((x, y)) < 160
+    for p in conn.get("pipes", []):  # a pipe that ends on equipment ends at the nozzle mark (-|), not at the box edge
+        pts, ns = p.get("path_px") or [], p.get("nodes") or []
+        for end_idx in (0, -1):
+            eb = equip_box.get(ns[end_idx]) if gray and len(pts) >= 2 and ns else None
+            q = nozzle_tick(pts, end_idx, eb, dark, k_dpi) if eb else None
+            if q and q != pts[end_idx]:
+                pts[end_idx] = q
+                p.setdefault("nozzle_px", {})["start" if end_idx == 0 else "end"] = q
     for p in conn.get("pipes", []):
         pts = p.get("path_px") or []
         if len(pts) < 2:
@@ -2212,6 +2475,7 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
         # Strip connection-size callouts (e.g. '3/4"P', '2"', '3"X2"') from component tags (fixes duplicate IDs in build_kg.py)
         if cat in ("valve", "special") and SIZE_CALLOUT_RE.match(tag_raw):
             it.setdefault("attributes", {})["size_callout"] = tag_raw
+            it["attributes"].setdefault("size_as_drawn", tag_raw)  # read by printed_size / R32 / R34
             it["tag"] = ""
             tag_raw, tag_up = "", ""
 
@@ -2290,6 +2554,10 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
         a["computing_function"], a["computing_function_basis"] = sign, f"R29: sign {sg['id']} drawn next to the tag"
         id_remap[sg["id"]] = near[0]["id"]
         cleaned.remove(sg)
+
+    # 1d. CV / PSV / FE tag bubbles fold into their inline body (one item per device, tag on the body)
+    job = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}
+    id_remap.update(fold_tag_bubbles(cleaned, int(job.get("dpi") or 600)))
 
     # 2. Bind every nozzle to its parent equipment node
     next_id = len(cleaned) + 100
@@ -2406,6 +2674,12 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
     # Step 6f / Rule R24: Eliminate all overlapping pipe sections, merge degree-2 continuations, and run hard Overlap QA Gate
     kept_pipes, overlap_qa = resolve_pipe_overlaps_and_qa(run, cleaned, kept_pipes, conn)
 
+    # R34 reducer chains: printed reducer callouts + valve sizes size each run between reducers
+    chain_log = reducer_chain_sizes(cleaned, kept_pipes, {t["tee_id"]: t.get("px") for t in conn.get("tees", [])})
+    (run / "audit").mkdir(parents=True, exist_ok=True)
+    (run / "audit/reducer_chains.json").write_text(json.dumps(chain_log, indent=2) + "\n")
+    print(f"R34 reducer chains: {len(chain_log)} lines sized (audit/reducer_chains.json)")
+
     # R28 breaks inline, R31 spectacle blind position, R30 line-jump tunnels
     rule_log = apply_line_symbol_rules(run, cleaned, kept_pipes, conn, signals)
     (run / "audit").mkdir(parents=True, exist_ok=True)
@@ -2462,6 +2736,12 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
     # Save cleaned items & connections & process line list (bypass lines retained, non-pipe tubes excluded)
     # 3b. Step 6g: Jev zero-LLM-API-call HOLD triage (when TYPESAFE_API_KEY is available)
     resolve_holds_with_jev(run, cleaned, conn)
+    for msg in check_pump_discharge(cleaned, conn["pipes"]):
+        print("HOLD", msg)
+    ink_log = ink_gate(run, cleaned, conn)
+    (run / "audit/ink_gate.json").write_text(json.dumps(ink_log, indent=2) + "\n")
+    n_snap = sum(1 for m in ink_log if m.startswith("bbox:"))
+    print(f"Ink gate: {len(ink_log) - n_snap} holds, {n_snap} check-valve boxes snapped (audit/ink_gate.json)")
 
     (run / "symbols/items.json").write_text(json.dumps(cleaned, indent=2) + "\n")
     with (run / "symbols/items.csv").open("w", newline="") as f:

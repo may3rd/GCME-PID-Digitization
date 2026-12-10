@@ -34,7 +34,7 @@ LINE_PARSE_RE = re.compile(
     r'(?:\s*[-–]\s*(?P<spec>[A-Z0-9]{2,6}))?(?:\s*[-–]\s*(?P<ins>[A-Z0-9]{1,4}))?'
 )
 PSV_TAG_RE = re.compile(r'^(?:PSV|PRV|RV|SV)[-\s]?\d', re.I)
-CV_TAG_RE = re.compile(r'^(?:PV|FV|LV|TV|XV|PCV|FCV|LCV|TCV|SDV|BDV|MOV|HV)[-\s]?\d', re.I)
+CV_TAG_RE = re.compile(r'^(?:PV|PDV|FV|LV|TV|XV|PCV|PDCV|FCV|LCV|TCV|HCV|SDV|BDV|MOV|HV)[-\s]?\d', re.I)
 
 
 def _extract_json_block(txt: str) -> dict:
@@ -558,6 +558,13 @@ def deduplicate_items(raw_items: list[dict], iou_thresh: float = 0.35, center_th
         base["bbox_px"] = b
         base["outline_px"] = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]
         base["status"] = "HOLD" if all(g["status"] == "HOLD" for g in grp) else "OK"
+        sizes = {(g.get("attributes") or {}).get("size_as_drawn") for g in grp} - {None, ""}
+        base["attributes"] = dict(base.get("attributes") or {})
+        if len(sizes) == 1:
+            base["attributes"]["size_as_drawn"] = sizes.pop()
+        elif sizes:  # tiles disagree on the printed size: keep neither, list both
+            base["attributes"].pop("size_as_drawn", None)
+            base["attributes"]["size_as_drawn_candidates"] = sorted(sizes)
         deduped.append(base)
     return deduped
 
@@ -751,7 +758,8 @@ def main() -> None:
             cat = classify_symbol(cls, tag)
             raw_items.append({
                 "id": "", "sheet": "01", "category": cat,
-                "tag": tag, "type": normalize_type(cat, cls, tag), "attributes": {}, "bbox_px": bpx,
+                "tag": tag, "type": normalize_type(cat, cls, tag),
+                "attributes": {"size_as_drawn": str(d["size_text"]).strip()} if d.get("size_text") else {}, "bbox_px": bpx,
                 "outline_px": [[bpx[0], bpx[1]], [bpx[2], bpx[1]], [bpx[2], bpx[3]], [bpx[0], bpx[3]]],
                 "ports": [], "status": "HOLD" if d.get("status") == "HOLD" else "OK",
                 "hold_reason": d.get("hold_reason") or "", "type_basis": "terra_v2_tile_local",
@@ -766,6 +774,7 @@ def main() -> None:
 
     # Step 6a: Codex High v5 Pass 1 full-sheet topology
     s01_img = Image.open(run / "pages/s01.png").convert("L")
+    K = render_dpi / 600.0  # every px constant below was tuned on a 600 dpi sheet (same scale as recover_floating.py)
     s01_w, s01_h = s01_img.size
     prev_path = run / "pages/01_150dpi_preview.png"
     pw, ph = Image.open(prev_path).size
@@ -859,10 +868,10 @@ def main() -> None:
             cands = [it for it in items if it["category"] in ("valve", "instrument")]
             if cands:
                 near = min(cands, key=lambda it: math.hypot(dx6 - (it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, dy6 - (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5))
-                if math.hypot(dx6 - (near["bbox_px"][0] + near["bbox_px"][2]) * 0.5, dy6 - (near["bbox_px"][1] + near["bbox_px"][3]) * 0.5) <= 100.0:
+                if math.hypot(dx6 - (near["bbox_px"][0] + near["bbox_px"][2]) * 0.5, dy6 - (near["bbox_px"][1] + near["bbox_px"][3]) * 0.5) <= 100.0 * K:
                     target = near
         if target is None and dtag and dx6 is not None and dk in ("psv", "cv"):
-            bpx = [int(round(dx6 - 18)), int(round(dy6 - 18)), int(round(dx6 + 18)), int(round(dy6 + 18))]
+            bpx = [int(round(dx6 - 18 * K)), int(round(dy6 - 18 * K)), int(round(dx6 + 18 * K)), int(round(dy6 + 18 * K))]
             target = {
                 "id": f"s01-I{next_idx:03d}", "sheet": "01", "category": "valve", "tag": dtag,
                 "type": "safety relief valve" if dk == "psv" else "control valve", "attributes": {},
@@ -934,7 +943,7 @@ def main() -> None:
         pts = [[int(round(pt[0] * sx)), int(round(pt[1] * sy))] for pt in p.get("polyline_150dpi_px", p.get("polyline_px", []))]
         if len(pts) < 2:
             continue
-        pts = snap_polyline_to_ink(pts, s01_img, search_px=45)
+        pts = snap_polyline_to_ink(pts, s01_img, search_px=round(45 * K))
         ok_ink, ink_ratio = verify_polyline_ink(pts, s01_img, min_ratio=0.25)
         if not ok_ink:
             rejected_pipes.append({"raw_id": p.get("id"), "line_number": p.get("line_number"), "ink_ratio": ink_ratio, "pts": pts, "reason": "insufficient_dark_ink_whitespace_bridge"})
@@ -950,9 +959,9 @@ def main() -> None:
     # Endpoint nodes (nozzles, offpage using bbox-edge distance, tees)
     def build_endpoint_nodes():
         return (
-            [{"id": it["id"], "px": [(it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5], "bbox": it["bbox_px"] if it["category"] == "offpage" else None, "tol": 65.0 if it["category"] == "offpage" else 80.0}
+            [{"id": it["id"], "px": [(it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5], "bbox": it["bbox_px"] if it["category"] == "offpage" else None, "tol": (65.0 if it["category"] == "offpage" else 80.0) * K}
              for it in items if it.get("type") == "nozzle" or it["category"] == "offpage"]
-            + [{"id": t["tee_id"], "px": t["px"], "bbox": None, "tol": 65.0} for t in tees_out]
+            + [{"id": t["tee_id"], "px": t["px"], "bbox": None, "tol": 65.0 * K} for t in tees_out]
         )
 
     def _node_dist(ep, n):
@@ -979,7 +988,7 @@ def main() -> None:
                 if i == j:
                     continue
                 d, s_pos, qpt = pt_poly_proj(ep[0], ep[1], other["pts"])
-                if d <= 60.0 and (best_hit is None or d < best_hit[0]):
+                if d <= 60.0 * K and (best_hit is None or d < best_hit[0]):
                     best_hit = (d, j, s_pos, qpt)
             if best_hit:
                 _, j_idx, s_pos, qpt = best_hit
@@ -991,12 +1000,12 @@ def main() -> None:
                 raw_pipes[j_idx]["extra_tees"].append((s_pos, tid))
                 ep_nodes = build_endpoint_nodes()
 
-    # Inline items (valve, special non-nozzle): widened 42px corridor for 150->600 DPI polylines
+    # Inline items (valve, special non-nozzle): 42 px corridor at 600 dpi (21 px at 300) around the ink-snapped polyline
     inline_nodes = [
         {"id": it["id"], "px": [(it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5]}
         for it in items if it["category"] == "valve" or (it["category"] == "special" and it.get("type") != "nozzle")
     ]
-    # Also allow inline tee pass-through when a header passes directly over a tee (within 35px)
+    # Also allow inline tee pass-through when a header passes directly over a tee (within 35 px at 600 dpi)
     tee_inline_nodes = [{"id": t["tee_id"], "px": t["px"]} for t in tees_out]
 
     opc_by_id = {it["id"]: it for it in items if it["category"] == "offpage"}
@@ -1014,13 +1023,13 @@ def main() -> None:
         hits: list[tuple[float, str]] = list(rp["extra_tees"])
         for ln in inline_nodes:
             d, s_pos, _ = pt_poly_proj(ln["px"][0], ln["px"][1], pts)
-            if d <= 42.0:
+            if d <= 42.0 * K:
                 hits.append((s_pos, ln["id"]))
         for tn in tee_inline_nodes:
             if tn["id"] in (start_id, end_id):
                 continue
             d, s_pos, _ = pt_poly_proj(tn["px"][0], tn["px"][1], pts)
-            if d <= 35.0:
+            if d <= 35.0 * K:
                 hits.append((s_pos, tn["id"]))
         hits.sort(key=lambda x: x[0])
 
@@ -1094,11 +1103,11 @@ def main() -> None:
         t_it = by_norm_tag.get(norm_tag(sg.get("to_tag", "")))
         if f_it is None and len(pts) >= 2 and tag_items:
             cand = min(tag_items, key=lambda it: math.hypot(pts[0][0] - (it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, pts[0][1] - (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5))
-            if math.hypot(pts[0][0] - (cand["bbox_px"][0] + cand["bbox_px"][2]) * 0.5, pts[0][1] - (cand["bbox_px"][1] + cand["bbox_px"][3]) * 0.5) <= 200.0:
+            if math.hypot(pts[0][0] - (cand["bbox_px"][0] + cand["bbox_px"][2]) * 0.5, pts[0][1] - (cand["bbox_px"][1] + cand["bbox_px"][3]) * 0.5) <= 200.0 * K:
                 f_it = cand
         if t_it is None and len(pts) >= 2 and tag_items:
             cand = min(tag_items, key=lambda it: math.hypot(pts[-1][0] - (it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, pts[-1][1] - (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5))
-            if math.hypot(pts[-1][0] - (cand["bbox_px"][0] + cand["bbox_px"][2]) * 0.5, pts[-1][1] - (cand["bbox_px"][1] + cand["bbox_px"][3]) * 0.5) <= 200.0:
+            if math.hypot(pts[-1][0] - (cand["bbox_px"][0] + cand["bbox_px"][2]) * 0.5, pts[-1][1] - (cand["bbox_px"][1] + cand["bbox_px"][3]) * 0.5) <= 200.0 * K:
                 t_it = cand
         if f_it and t_it and f_it["id"] != t_it["id"]:
             sigs_out.append({
@@ -1127,7 +1136,15 @@ def main() -> None:
         for p in pipes_out:
             w.writerow([p["line_id"], p["line_no"], p["size"], p["flow_status"], p["status"]])
 
-    # Step 6c: Rule R23 Pass 3 zoomed 300 DPI recovery for any floating valves or measurement instruments
+    # Step 6c: tile trace check at 300 DPI (inline items per pipe, missed small lines, printed size callouts)
+    t_tt = time.perf_counter()
+    tt_cmd = ["python3", str(scripts / "tile_trace.py"), str(run), "--provider", args.provider]
+    if model_for("trace"):
+        tt_cmd += ["--model", model_for("trace")]
+    subprocess.run(tt_cmd, check=False)
+    metrics.append({"step": f"6c {args.provider} tile trace check ({len(tiles)} tiles, 300dpi)", "provider": args.provider, "elapsed_s": round(time.perf_counter() - t_tt, 2)})
+
+    # Step 6c (cont.): Rule R23 Pass 3 zoomed 300 DPI recovery for any floating valves or measurement instruments
     t_r23 = time.perf_counter()
     r23_cmd = ["python3", str(scripts / "recover_floating.py"), str(run), "--provider", args.provider]
     if model_for("recover"):
