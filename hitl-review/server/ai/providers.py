@@ -1,7 +1,7 @@
 """Model providers and CLI agent harnesses (stdlib only).
 
 Supports:
-  - Direct pid-digitization API pipelines: OpenRouter, Anthropic, OpenAI, Google Gemini
+  - Direct pid-digitization API pipelines: OpenRouter, Anthropic, OpenAI, Google Gemini, Ollama Cloud
   - CLI harnesses: Codex CLI (pipeline), Claude Code, Antigravity, OpenClaw, Hermes, OpenCode, Omp, Pi (harness)
   - Scripted mock provider (for selfcheck.py when HITL_AI_MOCK is set)
 """
@@ -13,6 +13,7 @@ PROVIDERS = [
     {"id": "anthropic",   "label": "Anthropic API (pid-digitization)",     "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "claude-opus-5-5"},
     {"id": "openai",      "label": "OpenAI API (pid-digitization)",        "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "gpt-5.4"},
     {"id": "gemini",      "label": "Google Gemini API (pid-digitization)", "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "gemini-2.5-pro"},
+    {"id": "ollama_cloud", "label": "Ollama Cloud API (pid-digitization)", "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "gemma4:31b"},
     {"id": "claude_cli",  "label": "Claude Code CLI harness",              "mode": "harness",  "needs_key": False, "ready": True,  "default_model": "", "cli": "claude"},
     {"id": "antigravity", "label": "Antigravity CLI harness",              "mode": "harness",  "needs_key": False, "ready": True,  "default_model": "", "cli": "agy"},
     {"id": "openclaw", "label": "OpenClaw CLI harness", "mode": "harness", "needs_key": False, "ready": True, "default_model": "", "cli": "openclaw"},
@@ -25,6 +26,7 @@ THINKING = ("off", "low", "medium", "high")
 STEPS = ("crop", "metadata", "symbols", "trace", "recover", "reread")   # skill steps that can run on their own model (skills/*/scripts/model_select.py)
 ANTHROPIC = "https://api.anthropic.com/v1/"
 OPENROUTER = "https://openrouter.ai/api/v1/"
+OLLAMA_CLOUD = "https://ollama.com/v1/"
 RETRY = (429, 500, 502, 503, 504, 529)
 
 
@@ -104,21 +106,28 @@ def _anthropic_models(cfg):
     return [m["id"] for m in _http(ANTHROPIC + "models?limit=100", _anth_headers(cfg)).get("data", [])]
 
 
-# ---------- OpenRouter (OpenAI Chat Completions wire) ----------
+# ---------- OpenRouter / Ollama Cloud (OpenAI Chat Completions wire) ----------
 def _or_headers(cfg):
     return {"Authorization": "Bearer " + cfg["key"], "X-Title": "HITL-Review"}
 
 
-def _or_messages(system, messages):
-    """Translate the internal Anthropic-shaped message history to OpenRouter's Chat Completions format.
-    Assistant turns that came from OpenRouter replay their verbatim response message
+def _ollama_headers(cfg):
+    return {"Authorization": "Bearer " + cfg["key"]}
+
+
+def _oai_messages(system, messages, cache=True, replay_extra=("reasoning", "reasoning_details")):
+    """Translate the internal Anthropic-shaped message history to Chat Completions format.
+    Assistant turns that came from the wire replay their verbatim response message
     (the `openai_message` block), so reasoning details stay attached to their tool calls."""
-    out = [{"role": "system", "content": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]}]
+    head = {"type": "text", "text": system}
+    if cache:
+        head["cache_control"] = {"type": "ephemeral"}
+    out = [{"role": "system", "content": [head]}]
     img = lambda b: {"type": "image_url", "image_url": {"url": "data:%s;base64,%s" % (b["source"]["media_type"], b["source"]["data"])}}
     for m in messages:
         raw = next((b["message"] for b in m["content"] if b.get("type") == "openai_message"), None)
         if raw:
-            out.append(raw)
+            out.append({k: v for k, v in raw.items() if k in ("role", "content", "tool_calls", *replay_extra)})
         elif m["role"] == "assistant":
             calls = [{"id": b["id"], "type": "function", "function": {"name": b["name"], "arguments": json.dumps(b.get("input") or {})}} for b in m["content"] if b.get("type") == "tool_use"]
             out.append({"role": "assistant", "content": "\n".join(b["text"] for b in m["content"] if b.get("type") == "text") or None, **({"tool_calls": calls} if calls else {})})
@@ -139,18 +148,18 @@ def _or_messages(system, messages):
     return out
 
 
-def _or_chat(cfg, system, messages, tools, max_tokens):
-    body = {"model": cfg["model"], "max_tokens": max_tokens, "messages": _or_messages(system, messages),
+def _oai_chat(base, headers, cfg, system, messages, tools, max_tokens, cache=True, replay_extra=("reasoning", "reasoning_details")):
+    body = {"model": cfg["model"], "max_tokens": max_tokens, "messages": _oai_messages(system, messages, cache=cache, replay_extra=replay_extra),
             "reasoning": {"effort": {"off": "none"}.get(cfg.get("thinking"), cfg.get("thinking") or "medium")}}
     if tools:
         body["tools"] = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["input_schema"]}} for t in tools]
     try:
-        r = _http(OPENROUTER + "chat/completions", _or_headers(cfg), body)
+        r = _http(base + "chat/completions", headers, body)
     except ProviderError as e:   # models without a reasoning control, or where it cannot be switched off
         if e.code != 400 or "reasoning" not in str(e).lower():
             raise
         body.pop("reasoning")
-        r = _http(OPENROUTER + "chat/completions", _or_headers(cfg), body)
+        r = _http(base + "chat/completions", headers, body)
     if r.get("error") or not r.get("choices"):   # OpenRouter can answer 200 with an error body
         raise ProviderError(str((r.get("error") or {}).get("message") or "The provider returned no answer.")[:400])
     ch = r["choices"][0]
@@ -168,8 +177,20 @@ def _or_chat(cfg, system, messages, tools, max_tokens):
     return {"content": content, "stop": stop, "usage": {"in": u.get("prompt_tokens", 0), "out": u.get("completion_tokens", 0)}}
 
 
+def _or_chat(cfg, system, messages, tools, max_tokens):
+    return _oai_chat(OPENROUTER, _or_headers(cfg), cfg, system, messages, tools, max_tokens)
+
+
 def _or_models(cfg):
     return sorted(m["id"] for m in _http(OPENROUTER + "models", _or_headers(cfg)).get("data", []))
+
+
+def _ollama_chat(cfg, system, messages, tools, max_tokens):
+    return _oai_chat(OLLAMA_CLOUD, _ollama_headers(cfg), cfg, system, messages, tools, max_tokens, cache=False, replay_extra=())
+
+
+def _ollama_models(cfg):
+    return sorted(m["id"] for m in _http(OLLAMA_CLOUD + "models", _ollama_headers(cfg)).get("data", []))
 
 
 # ---------- OpenAI / Gemini lightweight API pings & model lists ----------
@@ -222,6 +243,8 @@ def chat(cfg, system, messages, tools, max_tokens=16000):
         return _openai_chat(cfg, system, messages, tools, max_tokens)
     if p == "gemini":
         return _gemini_chat(cfg, system, messages, tools, max_tokens)
+    if p == "ollama_cloud":
+        return _ollama_chat(cfg, system, messages, tools, max_tokens)
     if p == "mock":
         return _mock_chat(cfg, system, messages, tools, max_tokens)
     raise ValueError(f"Provider {p!r} is not available yet.")
@@ -252,6 +275,8 @@ def models(cfg):
         return _openai_models(cfg)
     if p == "gemini":
         return _gemini_models(cfg)
+    if p == "ollama_cloud":
+        return _ollama_models(cfg)
     if p == "codex":
         return ["gpt-5.4", "gpt-5.3-codex"]
     if p == "claude_cli":

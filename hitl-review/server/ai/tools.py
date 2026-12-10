@@ -6,7 +6,7 @@ the network. It is limited to scripts stored in the job, a time limit and a full
 import base64, os, shutil, subprocess, sys
 
 MAX_TEXT = 60_000      # characters returned by read_text / run_python
-KEY_ENV = {"openrouter": "OPENROUTER_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
+KEY_ENV = {"openrouter": "OPENROUTER_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY", "ollama_cloud": "OLLAMA_API_KEY"}
 MAX_IMAGE = 1568       # px on the long side sent to the model
 
 

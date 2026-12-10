@@ -123,7 +123,7 @@ def ai_unit():
             check(b1["messages"][0]["role"] == "system" and b1["tools"][0]["function"]["name"] == "list_dir" and b1["reasoning"] == {"effort": "none"}
                   and b2["messages"][2] == first and b2["messages"][3]["role"] == "tool" and b2["messages"][3]["tool_call_id"] == "c1",
                   "OpenRouter: request has system, tools and reasoning; the assistant turn is replayed unchanged before its tool result")
-            m = AP._or_messages("s", [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "c9", "content": [{"type": "text", "text": "tile"}, img]}]}])
+            m = AP._oai_messages("s", [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "c9", "content": [{"type": "text", "text": "tile"}, img]}]}])
             check(m[1] == {"role": "tool", "tool_call_id": "c9", "content": "tile"} and m[2]["role"] == "user" and m[2]["content"][1]["image_url"]["url"] == "data:image/png;base64,AAAA",
                   "OpenRouter: an image from a tool follows its tool message as a user image")
         finally:
