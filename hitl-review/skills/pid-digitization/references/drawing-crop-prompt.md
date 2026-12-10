@@ -1,6 +1,6 @@
 # Drawing-area crop prompt · v1 (150 DPI)
 
-Send a **150 DPI** overview image of the P&ID sheet to **GPT-6.1 Terra** (`openai/gpt-6.1-terra`) to propose the active drawing-area crop box, then scale the returned coordinates to 300 DPI (`× 2`) before passing `--crop-bbox` to `scripts/prepare_tiles.py`.
+Send a **150 DPI** overview image of the P&ID sheet to the chosen `crop` model to propose the active drawing-area crop box, then scale the returned coordinates to 300 DPI (`× 2`) before passing `--crop-bbox` to `scripts/prepare_tiles.py`.
 
 ## Input block
 

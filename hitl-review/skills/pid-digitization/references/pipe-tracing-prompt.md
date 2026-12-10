@@ -1,4 +1,4 @@
-# Pipe Tracing & Topology Prompt · v5 (Terra High, Full-Body Equipment + Complete Branches, Tees, Signals & Device Metadata)
+# Pipe Tracing & Topology Prompt · v5 (High reasoning, Full-Body Equipment + Complete Branches, Tees, Signals & Device Metadata)
 
 Use with **Codex CLI subscription** (`codex exec -i <preview> -c model_reasoning_effort="high"`) on the uncropped 150 DPI preview (`pages/NN_150dpi_preview.png`), then scale all `[x, y]` coordinates to the render pixel frame (`sNN.png`) and raster-snap orthogonal segments to dark ink.
 

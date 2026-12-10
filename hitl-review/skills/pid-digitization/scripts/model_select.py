@@ -1,7 +1,7 @@
-"""Per-step model choice for the API pipelines. Default = the model the caller is running on (chat / provider default).
+"""Per-step model choice for the API pipelines. Default = the model the caller is running on (no built-in default).
 
 Order, first non-empty wins:  --step-model STEP=MODEL  >  RUN/model_config.json "steps"  >  --model  >
-RUN/model_config.json "default"  >  env GARNET_MODEL  >  "" (the provider's own default model).
+RUN/model_config.json "default"  >  env GARNET_MODEL  >  "" (no model: the pipelines stop and ask).
 RUN/model_config.json: {"default": "", "steps": {"symbols": "claude-sonnet-5-5", ...}}  (a versioned run input).
 STEPS that call a model from a script: symbols, trace, recover. crop, metadata, reread are in-session reads: when
 the caller is an agent, a step model other than its own means delegating that read to a sub-agent on that model."""
@@ -37,7 +37,7 @@ if __name__ == "__main__":
     import tempfile
     os.environ.pop("GARNET_MODEL", None)
     with tempfile.TemporaryDirectory() as d:
-        assert chooser(d)("symbols") == ""                                   # nothing set: provider default
+        assert chooser(d)("symbols") == ""                                   # nothing set: caller must ask the user
         os.environ["GARNET_MODEL"] = "env-m"
         assert chooser(d)("trace") == "env-m"
         assert chooser(d, "cli-m")("trace") == "cli-m"                       # --model beats env

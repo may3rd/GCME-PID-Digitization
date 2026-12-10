@@ -15,7 +15,9 @@ import shutil
 import subprocess
 import tempfile
 import time
+import urllib.error
 import urllib.request
+import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -52,7 +54,13 @@ PROVIDER_ENV_VARS = {
     "anthropic": "ANTHROPIC_API_KEY",
     "openai": "OPENAI_API_KEY",
     "gemini": "GEMINI_API_KEY",
+    "opencode-go": "OPENCODE_GO_API_KEY",
+    "ollama_cloud": "OLLAMA_API_KEY",
 }
+
+CACHE_SPLIT = "<<<DYNAMIC>>>"  # in a prompt: text before it is the same on every call (cacheable), after it is per call
+OPENCODE_GO_BASE = "https://opencode.ai/zen/go/v1"
+OLLAMA_CLOUD_BASE = "https://ollama.com/v1"
 
 
 def load_provider_key(provider: str) -> str:
@@ -67,6 +75,12 @@ def load_provider_key(provider: str) -> str:
         for line in env_file.read_text(encoding="utf-8").splitlines():
             if line.strip().startswith(env_var + "="):
                 return line.split("=", 1)[1].strip().strip("'\"")
+    # Hermes stores this key in ~/.hermes/.env (user's OpenCode Go subscription)
+    hermes_env = Path.home() / ".hermes" / ".env"
+    if hermes_env.is_file():
+        for line in hermes_env.read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith(env_var + "="):
+                return line.split("=", 1)[1].strip().strip("'\"")
     raise RuntimeError(f"{env_var} not found in environment or ~/.env")
 
 
@@ -74,10 +88,41 @@ def load_openrouter_key() -> str:
     return load_provider_key("openrouter")
 
 
-def call_openrouter(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "openai/gpt-6.1-terra") -> dict:
+def call_opencode_go(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
+    """OpenCode Go is OpenAI-chat-compatible but needs a session header + attribution headers,
+    and Muse Spark/Ember reject OpenRouter's `reasoning:{effort}` shape -> use `reasoning_effort`."""
     b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
     payload = {
-        "model": model or "openai/gpt-6.1-terra",
+        "model": model,
+        "messages": [{"role": "user", "content": [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}],
+        "temperature": 0,
+    }
+    if high_reasoning:
+        payload["reasoning_effort"] = "high"
+    req = urllib.request.Request(
+        f"{OPENCODE_GO_BASE}/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "HermesAgent/1.0",
+            "HTTP-Referer": "https://hermes-agent.nousresearch.com",
+            "X-Title": "Hermes Agent",
+            "x-opencode-session": str(uuid.uuid4()),
+        },
+    )
+    t0 = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=600) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    dt = round(time.perf_counter() - t0, 2)
+    txt = data["choices"][0]["message"]["content"].strip()
+    return {"parsed": _extract_json_block(txt), "usage": data.get("usage", {}), "elapsed_s": dt}
+
+
+def call_openrouter(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
+    b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+    payload = {
+        "model": model,
         "messages": [{"role": "user", "content": [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}],
         "temperature": 0,
     }
@@ -96,17 +141,49 @@ def call_openrouter(api_key: str, prompt: str, img_path: Path, high_reasoning: b
     return {"parsed": _extract_json_block(txt), "usage": data.get("usage", {}), "elapsed_s": dt}
 
 
-def call_anthropic(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "claude-opus-5-5") -> dict:
+def call_ollama_cloud(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
+    """Ollama Cloud direct API: OpenAI-chat-compatible at ollama.com/v1, bearer key from ollama.com/settings/keys."""
     b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
     payload = {
-        "model": model or "claude-opus-5-5",
+        "model": model,
+        "messages": [{"role": "user", "content": [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}],
+        "temperature": 0,
+    }
+    if high_reasoning:
+        payload["reasoning_effort"] = "high"
+    req = urllib.request.Request(
+        f"{OLLAMA_CLOUD_BASE}/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+    )
+    t0 = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    dt = round(time.perf_counter() - t0, 2)
+    if data.get("error") or not data.get("choices"):
+        raise RuntimeError(str((data.get("error") or {}).get("message") or "Ollama Cloud returned no answer."))
+    txt = (data["choices"][0]["message"].get("content") or "").strip()
+    return {"parsed": _extract_json_block(txt), "usage": data.get("usage", {}), "elapsed_s": dt}
+
+
+def _anthropic_content(prompt: str, b64: str) -> list:
+    """Static prompt text first with cache_control (identical on every tile -> cache read at ~10% price), then the image,
+    then the per-call tail. Prompts without CACHE_SPLIT are sent uncached (caching a one-off prompt costs 1.25x)."""
+    img = {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": b64}}
+    if CACHE_SPLIT not in prompt:
+        return [img, {"type": "text", "text": prompt}]
+    static, dynamic = prompt.split(CACHE_SPLIT, 1)
+    return [{"type": "text", "text": static, "cache_control": {"type": "ephemeral"}}, img, {"type": "text", "text": dynamic}]
+
+
+def call_anthropic(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
+    b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
+    payload = {
+        "model": model,
         "max_tokens": 16000,
         "messages": [{
             "role": "user",
-            "content": [
-                {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": b64}},
-                {"type": "text", "text": prompt},
-            ],
+            "content": _anthropic_content(prompt, b64),
         }],
     }
     if high_reasoning:
@@ -127,10 +204,10 @@ def call_anthropic(api_key: str, prompt: str, img_path: Path, high_reasoning: bo
     return {"parsed": _extract_json_block(txt), "usage": data.get("usage", {}), "elapsed_s": dt}
 
 
-def call_openai(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "gpt-5.4") -> dict:
+def call_openai(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
     b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
     payload = {
-        "model": model or "gpt-5.4",
+        "model": model,
         "messages": [{"role": "user", "content": [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}]}],
     }
     if high_reasoning:
@@ -148,9 +225,9 @@ def call_openai(api_key: str, prompt: str, img_path: Path, high_reasoning: bool 
     return {"parsed": _extract_json_block(txt), "usage": data.get("usage", {}), "elapsed_s": dt}
 
 
-def call_gemini(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "gemini-2.5-pro") -> dict:
+def call_gemini(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
     b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
-    m = (model or "gemini-2.5-pro").removeprefix("models/")
+    m = model.removeprefix("models/")
     payload = {
         "contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": "image/png", "data": b64}}]}],
         "generationConfig": {"temperature": 0},
@@ -169,21 +246,35 @@ def call_gemini(api_key: str, prompt: str, img_path: Path, high_reasoning: bool 
     return {"parsed": _extract_json_block(txt), "usage": data.get("usageMetadata", {}), "elapsed_s": dt}
 
 
-def call_vision_provider(provider: str, api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
-    if provider == "openrouter":
-        res = call_openrouter(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "openai/gpt-6.1-terra")
-    elif provider == "anthropic":
-        res = call_anthropic(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "claude-opus-5-5")
-    elif provider == "openai":
-        res = call_openai(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "gpt-5.4")
-    elif provider == "gemini":
-        res = call_gemini(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model or "gemini-2.5-pro")
-    else:
-        res = call_codex(prompt, img_path, high_reasoning=high_reasoning, model=model)
+def call_vision_provider(provider: str, api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "",
+                         attempts: int = 3) -> dict:
+    """Retries transient failures (HTTP 429/5xx, network, timeout, unparsable JSON) with backoff, then raises:
+    callers turn a final failure into HOLD for that tile/cluster instead of losing the whole run."""
+    if not model and provider != "codex":
+        raise SystemExit(f"No model chosen for provider {provider}: pass --model / --step-model or set RUN/model_config.json "
+                         "(no built-in default; the user names the model or the calling agent suggests its own)")
+    fn = {"openrouter": call_openrouter, "ollama_cloud": call_ollama_cloud, "opencode-go": call_opencode_go,
+          "anthropic": call_anthropic, "openai": call_openai, "gemini": call_gemini}.get(provider)
+    if provider != "anthropic":
+        prompt = prompt.replace(CACHE_SPLIT, "")  # others cache by identical prefix automatically; the order already gives one
+    for i in range(attempts):
+        try:
+            res = fn(api_key, prompt, img_path, high_reasoning=high_reasoning, model=model) if fn else \
+                call_codex(prompt, img_path, high_reasoning=high_reasoning, model=model)
+            break
+        except urllib.error.HTTPError as e:
+            if e.code not in (408, 409, 425, 429) and e.code < 500 or i == attempts - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, subprocess.SubprocessError, KeyError, IndexError):
+            if i == attempts - 1:
+                raise
+        print(f"[RETRY] {img_path.name} attempt {i + 2}/{attempts}", flush=True)
+        time.sleep(5 * 2 ** i)
     u = res.get("usage") or {}
     in_tok = int(u.get("prompt_tokens") or u.get("input_tokens") or u.get("promptTokenCount") or 0)
     out_tok = int(u.get("completion_tokens") or u.get("output_tokens") or u.get("candidatesTokenCount") or 0)
-    print(f"[USAGE] in={in_tok} out={out_tok}", flush=True)
+    cached = int(u.get("cache_read_input_tokens") or (u.get("prompt_tokens_details") or {}).get("cached_tokens") or u.get("cachedContentTokenCount") or 0)
+    print(f"[USAGE] in={in_tok} cached={cached} out={out_tok}", flush=True)
     return res
 
 
@@ -508,10 +599,14 @@ def main() -> None:
     parser.add_argument("run_dir", type=Path)
     parser.add_argument("--drawing-no", type=str, default="")
     parser.add_argument("--revision", type=str, default="Z1")
-    parser.add_argument("--provider", choices=("codex", "openrouter", "anthropic", "openai", "gemini"), default="openrouter", help="Vision backend (openrouter, codex, anthropic, openai, gemini)")
+    parser.add_argument("--provider", choices=("codex", "openrouter", "anthropic", "openai", "gemini", "ollama_cloud", "opencode-go"), default="openrouter", help="Vision backend (openrouter, codex, anthropic, openai, gemini, ollama_cloud, opencode-go)")
     parser.add_argument("--symbol-reasoning", choices=("high", "default"), default="high", help="Reasoning effort for tile symbol detection")
     parser.add_argument("--model", type=str, default="", help="Model for every step (default: RUN/model_config.json, env GARNET_MODEL, else the provider default)")
     parser.add_argument("--step-model", action="append", default=[], metavar="STEP=MODEL", help="Model for one step: symbols, trace, recover (repeatable; beats --model)")
+    parser.add_argument("--detect-bbox", type=str, default="auto",
+                        help="Area of the 300 DPI sheet to tile for symbol detection: x1,y1,x2,y2 (e.g. drawing only, without title "
+                             "block / data block), 'auto' (inside the drawing border, default) or 'none' (whole sheet)")
+    parser.add_argument("--min-overlap", type=int, default=225, help="Minimum tile overlap px (15%% of 1500; > largest symbol)")
     args = parser.parse_args()
 
     bundle = Path(__file__).resolve().parent.parent
@@ -523,7 +618,10 @@ def main() -> None:
     metrics = []
 
     model_for = model_select.chooser(run, args.model, args.step_model)
-    print("[models] " + ", ".join(f"{k}={model_for(k) or 'provider default'}" for k in ("symbols", "trace", "recover")), flush=True)
+    print("[models] " + ", ".join(f"{k}={model_for(k) or '-'}" for k in ("symbols", "trace", "recover")), flush=True)
+    missing = [k for k in ("symbols", "trace", "recover") if not model_for(k)]
+    if missing and args.provider != "codex":  # fail before any paid call, not after Step 2
+        raise SystemExit(f"No model for step(s) {missing}: pass --model or --step-model STEP=MODEL (no built-in default)")
 
     def call_model(prompt: str, img_path: Path, high_reasoning: bool = False, step: str = "symbols") -> dict:
         return call_vision_provider(args.provider, api_key, prompt, img_path, high_reasoning=high_reasoning, model=model_for(step))
@@ -532,7 +630,9 @@ def main() -> None:
     t0 = time.perf_counter()
     prep_cmd = ["python3", str(scripts / "prep.py"), str(args.source), str(run)]
     if args.source.suffix.lower() == ".pdf":
-        prep_cmd += ["--dpi", "300"]
+        prep_cmd += ["--dpi", "300", "--overlap", str(args.min_overlap)]
+        if args.detect_bbox != "none":
+            prep_cmd += ["--detect-bbox", args.detect_bbox]
     subprocess.check_call(prep_cmd)
     job_cfg = json.loads((run / "job.json").read_text())
     job_cfg.update({"job": run.name, "drawing_no": args.drawing_no or args.source.stem, "revision": args.revision})
@@ -557,7 +657,16 @@ def main() -> None:
                      .replace("{{origin_x}}", str(ox)).replace("{{origin_y}}", str(oy))
                      .replace("{{width}}", str(w)).replace("{{height}}", str(h))
                      .replace("{{dpi}}", str(render_dpi)).replace("{{source_sha256}}", src_sha))
-        res = call_model(p, run / f, high_reasoning=(args.symbol_reasoning == "high"), step="symbols")
+        try:
+            res = call_model(p, run / f, high_reasoning=(args.symbol_reasoning == "high"), step="symbols")
+        except SystemExit:
+            raise
+        except Exception as e:  # retries exhausted: this tile is HOLD, the paid tiles are kept
+            done_tiles += 1
+            print(f"[Step 2] Tile {Path(f).stem} HOLD after retries: {e!r}", flush=True)
+            return {"tile": t, "detections": [], "usage": {}, "hold": f"{type(e).__name__}: {e}"}
+        (run / "audit/raw_tiles").mkdir(parents=True, exist_ok=True)
+        (run / "audit/raw_tiles" / f"{Path(f).stem}.json").write_text(json.dumps(res["parsed"], indent=1) + "\n")
         dets = res["parsed"].get("detections", [])
         done_tiles += 1
         print(f"[Step 2] Tile {done_tiles}/{len(tiles)} ({Path(f).stem}): {len(dets)} detections ({res['elapsed_s']}s)", flush=True)
@@ -565,9 +674,15 @@ def main() -> None:
 
     t0 = time.perf_counter()
     print(f"[Step 2] Detecting symbols on {len(tiles)} tiles ({args.provider}, reasoning={args.symbol_reasoning})...", flush=True)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6 if args.provider == "openrouter" else 4) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6 if args.provider in ("openrouter", "opencode-go") else 4) as ex:
         sym_res = list(ex.map(detect_tile, tiles))
     sym_cost = sum(r["usage"].get("cost", 0.0) or 0.0 for r in sym_res)
+    held = [{"tile": r["tile"]["file"], "origin_px": r["tile"]["origin_px"], "size_px": r["tile"]["size_px"], "reason": r["hold"]}
+            for r in sym_res if r.get("hold")]
+    if held:
+        (run / "audit").mkdir(exist_ok=True)
+        (run / "audit/symbol_tiles_hold.json").write_text(json.dumps(held, indent=2) + "\n")
+        print(f"[Step 2] {len(held)} tile(s) HOLD (no detections read) -> audit/symbol_tiles_hold.json; re-run or review them", flush=True)
     metrics.append({"step": f"2 {args.provider} symbols ({len(tiles)} tiles)", "calls": len(tiles), "provider": args.provider, "cost": round(sym_cost, 6), "elapsed_s": round(time.perf_counter() - t0, 2)})
 
     raw_items = []

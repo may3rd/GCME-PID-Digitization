@@ -177,14 +177,20 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
 
     def run_cluster(cj: dict) -> dict:
         prompt = build_cluster_prompt(cj["size"][0], cj["size"][1], cj["targets"])
-        res = call_vision_provider(provider, api_key, prompt, cj["path"], high_reasoning=True, model=model)
+        try:
+            res = call_vision_provider(provider, api_key, prompt, cj["path"], high_reasoning=True, model=model)
+        except SystemExit:
+            raise
+        except Exception as e:  # retries exhausted: cluster stays floating (HOLD), other clusters still apply
+            print(f"[R23] cluster {cj['idx']} HOLD after retries: {e!r}", flush=True)
+            return {"job": cj, "parsed": {}, "usage": {}, "elapsed_s": 0, "hold": f"{type(e).__name__}: {e}"}
         return {"job": cj, "parsed": res["parsed"], "usage": res["usage"], "elapsed_s": res["elapsed_s"]}
 
     t0 = time.perf_counter()
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(6, len(crop_jobs))) as ex:
         results = list(ex.map(run_cluster, crop_jobs))
     total_cost = round(sum((r["usage"].get("cost") or 0.0) for r in results), 6)
-    (rec_dir / "pass3_raw.json").write_text(json.dumps([{"cluster": r["job"]["idx"], "origin": r["job"]["origin"], "parsed": r["parsed"]} for r in results], indent=2) + "\n")
+    (rec_dir / "pass3_raw.json").write_text(json.dumps([{"cluster": r["job"]["idx"], "origin": r["job"]["origin"], "parsed": r["parsed"], "hold": r.get("hold")} for r in results], indent=2) + "\n")
 
     # Helper lookup tables
     tees = conn.setdefault("tees", [])
@@ -433,7 +439,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Rule R23 Pass 3 zoomed 300 DPI recovery for floating valves & instruments.")
     ap.add_argument("run_dir", type=Path)
-    ap.add_argument("--provider", choices=("openrouter", "codex", "anthropic", "openai", "gemini"), default="openrouter")
+    ap.add_argument("--provider", choices=("openrouter", "codex", "anthropic", "openai", "gemini", "ollama_cloud", "opencode-go"), default="openrouter")
     ap.add_argument("--model", type=str, default="")
     args = ap.parse_args()
     recover_floating_for_run(args.run_dir.resolve(), provider=args.provider, model=args.model)

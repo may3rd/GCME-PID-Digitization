@@ -1,15 +1,6 @@
 # Symbol detection prompt · v3
 
-Use this prompt unchanged for every symbol detection call (use **high reasoning** for dense/detailed tiles). Supply the verified source tile and replace only the input block. Save the rendered prompt, its SHA-256, raw model response, exact provider/model, and returned usage/cost (or unknown) with the tile record. Detection is a proposal; the exact-tile overlay review decides whether it can progress.
-
-## Input block
-
-- Tile ID: {{tile_id}}
-- Tile image: {{tile_image}}
-- Tile origin in verified crop pixels: {{origin_x}}, {{origin_y}}
-- Tile width and height in pixels: {{width}}, {{height}}
-- Render DPI: {{dpi}}
-- Verified crop/source hash: {{source_sha256}}
+Use this prompt unchanged for every symbol detection call (use **high reasoning** for dense/detailed tiles). Supply the verified source tile and replace only the input block, which stays **last** so everything above it is an identical, cacheable prefix on every tile (the script records tile origin and source hash itself; they are not sent). Save the rendered prompt, its SHA-256, raw model response, exact provider/model, and returned usage/cost (or unknown) with the tile record. Detection is a proposal; the exact-tile overlay review decides whether it can progress.
 
 ## Task
 
@@ -40,9 +31,6 @@ Return only valid JSON in the shape below. Coordinates are **tile-local pixels**
 
 {
   "prompt_version": "symbol-v3",
-  "tile_id": "{{tile_id}}",
-  "origin_px": [{{origin_x}}, {{origin_y}}],
-  "dpi": {{dpi}},
   "detections": [
     {
       "local_id": "S001",
@@ -59,3 +47,10 @@ Return only valid JSON in the shape below. Coordinates are **tile-local pixels**
 }
 
 Use sequential local IDs unique within this tile. Allowed status values: CANDIDATE, HOLD. CANDIDATE does not mean confirmed.
+
+## Input block
+
+<<<DYNAMIC>>>
+- Tile ID: {{tile_id}}
+- Tile width and height in pixels: {{width}}, {{height}}
+- Render DPI: {{dpi}}

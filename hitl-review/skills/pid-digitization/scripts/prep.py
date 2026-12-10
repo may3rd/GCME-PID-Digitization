@@ -45,17 +45,21 @@ def text_lines(pdf, page, dpi):
     return out
 
 
-def do_sheet(n, png, lines, job, tile, overlap, dpi=600):
+def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None):
     im = Image.open(png)
+    if window == 'auto':  # drawing frame: skip the margin outside the border (prepare_tiles.detect_drawing_bbox)
+        from prepare_tiles import detect_drawing_bbox
+        window = detect_drawing_bbox(im)
+    wx1, wy1, wx2, wy2 = window or (0, 0, im.width, im.height)
     dark = im.convert('L').point(lambda p: 255 if p < 224 else 0)  # ink = anything not paper: small text anti-aliases to ~140-190 grey at 300 dpi
     hit = sum(1 for l in lines if dark.crop(l['bbox_px']).getbbox())
     k, tiles = 600 // dpi, []  # tile names carry the origin in 600 dpi px
     folder = 'tiles' if k == 1 else f'tiles{dpi}'
     os.makedirs(os.path.join(job, 'pages', folder), exist_ok=True)
     im.resize((max(1, im.width * 150 // dpi), max(1, im.height * 150 // dpi))).save(os.path.join(job, f'pages/{n:02d}_150dpi_preview.png'))
-    for r, y in enumerate(grid(im.height, tile, overlap)):
-        for c, x in enumerate(grid(im.width, tile, overlap)):
-            box = (x, y, min(x + tile, im.width), min(y + tile, im.height))
+    for r, y in enumerate(wy1 + o for o in grid(wy2 - wy1, tile, overlap)):
+        for c, x in enumerate(wx1 + o for o in grid(wx2 - wx1, tile, overlap)):
+            box = (x, y, min(x + tile, wx2), min(y + tile, wy2))
             blank = not dark.crop(box).getbbox()
             if blank and box[2] < im.width and box[3] < im.height: continue  # nothing to read; edge tiles stay so the review app knows the sheet size
             f = f'pages/{folder}/{n:02d}_r{r}c{c}_{x * k}_{y * k}.png'
@@ -65,10 +69,13 @@ def do_sheet(n, png, lines, job, tile, overlap, dpi=600):
                       and box[1] <= (l['bbox_px'][1] + l['bbox_px'][3]) / 2 < box[3]]
             tiles.append(dict(file=f, sheet=n, origin_px=[x, y], size_px=[box[2] - x, box[3] - y], text=inside))
     json.dump(lines, open(os.path.join(job, f'pages/s{n:02d}_text.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-    return tiles, dict(lines=len(lines), aligned=round(hit / len(lines), 3) if lines else 0, px=list(im.size))
+    return tiles, dict(lines=len(lines), aligned=round(hit / len(lines), 3) if lines else 0, px=list(im.size), detect_window=list(window) if window else None)
 
 
-def prep(src, job, dpi=600, tile=1500, overlap=300):
+def prep(src, job, dpi=600, tile=1500, overlap=300, window=None):
+    """window = detection area [x1,y1,x2,y2] in render px, or 'auto' (inside the drawing border); only it is tiled for
+    reading, origins stay in sheet px. Not allowed at 600 dpi, where the reading tiles are also the review app's tiles."""
+    if window and dpi == 600: raise SystemExit('--detect-bbox needs --dpi below 600 (the 600 dpi tiles are the review drawing)')
     for d in ('input', 'pages/tiles', 'symbols', 'lines', 'model', 'dexpi', 'check', 'deliver'):
         os.makedirs(os.path.join(job, d), exist_ok=True)
     dst = os.path.join(job, 'input', os.path.basename(src))
@@ -92,7 +99,7 @@ def prep(src, job, dpi=600, tile=1500, overlap=300):
                 for c, x in enumerate(range(0, im.width, 2500)):
                     im.crop((x, y, min(x + 2500, im.width), min(y + 2500, im.height))).save(os.path.join(job, f'pages/tiles/{n:02d}_r{r}c{c}_{x}_{y}.png'))
             im.close(); os.remove(big + '.png')
-        return do_sheet(n, png, text_lines(dst, n, dpi) if pdf else [], job, tile, overlap, dpi)
+        return do_sheet(n, png, text_lines(dst, n, dpi) if pdf else [], job, tile, overlap, dpi, window)
 
     with ThreadPoolExecutor(os.cpu_count()) as ex: res = list(ex.map(one, range(1, npages + 1)))
     tiles = [t for ts, _ in res for t in ts]
@@ -127,6 +134,10 @@ def selfcheck():
         tiles = json.load(open(os.path.join(d, 'job/pages/tiles.json')))
         assert 0 < len(tiles) < 5 * 7, len(tiles)  # blank tiles dropped
         assert {l['t'] for t in tiles for l in t['text']} == {'6"-P-25001-A1A'}, tiles  # exact string (repeats in overlapping tiles)
+        jw = prep(src, os.path.join(d, 'jobw'), dpi=150, tile=400, overlap=100, window=[150, 100, 700, 600])
+        tw = json.load(open(os.path.join(d, 'jobw/pages/tiles.json')))
+        assert tw and all(150 <= t['origin_px'][0] and t['origin_px'][0] + t['size_px'][0] <= 700 and 100 <= t['origin_px'][1]
+                          and t['origin_px'][1] + t['size_px'][1] <= 600 for t in tw), tw  # only the window is tiled, origins in sheet px
         assert all(os.path.exists(os.path.join(d, 'job', t['file'])) for t in tiles) and tiles[0]['file'].startswith('pages/tiles150/01_r0c0_0_0')
         hitl = os.path.join(os.path.dirname(os.path.abspath(__file__)), *['..'] * 4, 'hitl-review', 'server')
         if os.path.exists(os.path.join(hitl, 'jobs.py')):  # the review app next to the plugin must find the sheet
@@ -147,7 +158,9 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('src'); ap.add_argument('job')
     ap.add_argument('--dpi', type=int, default=600); ap.add_argument('--tile', type=int, default=1500); ap.add_argument('--overlap', type=int, default=300)
+    ap.add_argument('--detect-bbox', default=None, help="x1,y1,x2,y2 in render px, or 'auto' (inside the drawing border): only this area is tiled for reading")
     A = ap.parse_args()
-    j = prep(A.src, A.job, A.dpi, A.tile, A.overlap)
+    win = A.detect_bbox if A.detect_bbox in (None, 'auto') else [int(v) for v in A.detect_bbox.split(',')]
+    j = prep(A.src, A.job, A.dpi, A.tile, A.overlap, win)
     print(json.dumps({k: j[k] for k in ('sheets', 'dpi', 'tiling', 'text_layer')}))
     sys.exit(0 if j['tiling']['tiles'] else 1)
