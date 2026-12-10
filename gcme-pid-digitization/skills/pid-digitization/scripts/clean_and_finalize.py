@@ -248,8 +248,9 @@ def ink_gate(run: Path, items: list[dict], conn: dict) -> list[str]:
     """Deterministic ink checks (scripts/ink_extract.py): every traced pipe segment >= 60 px @300 dpi must lie on drawn
     ink for >= half its length (symbol boxes count as covered), and every finding of ink_extract.missing (an uncovered
     instrument circle, bow-tie valve or spectacle blind; a check valve with no drawn Z) becomes a reader hold in
-    conn["holds"]. A check valve whose box misses its drawn Z is snapped onto it, and a spectacle blind's box grows to
-    its whole drawn extent (ring, disk, stem, flange bars); nothing else is moved or deleted.
+    conn["holds"]. A check valve whose box misses its drawn Z is snapped onto it, an instrument box read off its drawn
+    bubble is moved onto the bubble, and a spectacle blind's box grows to its whole drawn extent (ring, disk, stem,
+    flange bars); nothing else is moved or deleted.
     A finding the 600 DPI hold re-read (hold_reread.py) settled (not a symbol, or a check valve after all) is logged,
     not held."""
     import ink_extract
@@ -283,10 +284,11 @@ def ink_gate(run: Path, items: list[dict], conn: dict) -> list[str]:
             h = {"id": f"BLIND-{cx}-{cy}", "reason": f"item_missing: spectacle blind (ring and {'horizontal' if f['ori'] == 'H' else 'vertical'} stem) at ({cx},{cy}) matches no read blind; possible missed spectacle blind"}
         elif kind == "check_type":
             h = {"id": f"VALVE-TYPE-{f['item_id']}", "reason": f"item_type: {f['item_id']} read as check valve, but no Z stroke joins its end bars (a check valve's diagonal does); possibly a butterfly valve"}
-        else:  # check_box / blind_box: the read box misses part of the drawn symbol: snap it, keep the read one
+        else:  # check_box / blind_box / inst_box: the read box misses part of the drawn symbol: snap it, keep the read one
             it = by_id[f["item_id"]]
             it.setdefault("attributes", {})["bbox_read_px"] = it["bbox_px"]
-            log.append(f"bbox: {it['id']} {'check valve box' if kind == 'check_box' else 'spectacle blind box'} {it['bbox_px']} snapped to its drawn extent {f['box']}")
+            what = {"check_box": "check valve box", "blind_box": "spectacle blind box", "inst_box": "instrument bubble box"}[kind]
+            log.append(f"bbox: {it['id']} {what} {it['bbox_px']} snapped to its drawn extent {f['box']}")
             it["bbox_px"] = f["box"]
             continue
         holds.append(dict(h, px=[cx, cy]))
@@ -425,7 +427,7 @@ def render_audit_overlays(run: Path, items: list[dict], conn: dict) -> list[str]
                     continue
                 lb = [b[0] - ox, b[1] - oy, b[2] - ox, b[3] - oy]
                 col = (220, 38, 38) if it.get("status") == "HOLD" else CAT_COLORS.get(it.get("category", ""), (71, 85, 105))
-                dr.rectangle(lb, outline=col, width=2 if it.get("category") == "equipment" else 1)
+                draw_body(dr, it, lambda q: [q[0] - ox, q[1] - oy, q[2] - ox, q[3] - oy], col, 2 if it.get("category") == "equipment" else 1)
                 draw_tag_bubble(dr, it, lambda q: [q[0] - ox, q[1] - oy, q[2] - ox, q[3] - oy], col)
                 lbl = it.get("tag") or it.get("type") or it.get("id", "")
                 dr.text((max(2, lb[0]), max(2, lb[1] - 12)), lbl[:24], fill=col)
@@ -456,7 +458,7 @@ def render_audit_overlays(run: Path, items: list[dict], conn: dict) -> list[str]
         if it.get("category") != "equipment":
             continue
         b = sc_box(it["bbox_px"])
-        dr_eq.rectangle(b, outline=(29, 78, 216), width=2)
+        draw_body(dr_eq, it, sc_box, (29, 78, 216), 2)
         dr_eq.text((b[0], max(2, b[1] - 16)), f"{it.get('tag', '')} ({it.get('type', '')})", fill=(29, 78, 216))
         for pt in it.get("ports", []):
             px = sc_pt(pt["px"])
@@ -502,7 +504,7 @@ def render_audit_overlays(run: Path, items: list[dict], conn: dict) -> list[str]
             continue
         b = sc_box(it["bbox_px"])
         col = CAT_COLORS.get(it.get("category", ""), (71, 85, 105))
-        dr_full.rectangle(b, outline=col, width=2 if it.get("category") == "equipment" else 1)
+        draw_body(dr_full, it, sc_box, col, 2 if it.get("category") == "equipment" else 1)
         draw_tag_bubble(dr_full, it, sc_box, col)
         lbl = it.get("tag") or ""
         if lbl:
@@ -2416,6 +2418,39 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
     print(f"Step 6g HOLD triage: deterministic_cleared={cleared_det}, Jev checked={len(results)} cleared={cleared} kept={len(results)-cleared}", flush=True)
 
 
+def draw_body(dr, it: dict, box, col, width: int) -> None:
+    """An item's drawn outline polygon (a drum with its boot) when it has one, else its box. box maps a sheet box to the
+    canvas ([x0, y0, x1, y1] -> same); the polygon goes through the same mapping point by point."""
+    poly = it.get("outline_px") or []
+    if len(poly) > 4:
+        pts = [tuple(box([q[0], q[1], q[0], q[1]])[:2]) for q in poly]
+        dr.line(pts + pts[:1], fill=col, width=width)
+    else:
+        dr.rectangle(box(it["bbox_px"]), outline=col, width=width)
+
+
+def item_px(it: dict) -> list[float]:
+    b = it["bbox_px"]
+    return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]
+
+
+def outline_dist(q, it: dict) -> float:
+    """Distance from point q to an item's drawn outline polygon (0 inside); its bbox when no outline."""
+    b = it.get("bbox_px") or [0, 0, 0, 0]
+    poly = it.get("outline_px") or [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]
+    inside = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > q[1]) != (y2 > q[1]) and q[0] < x1 + (q[1] - y1) * (x2 - x1) / ((y2 - y1) or 1e-9):
+            inside = not inside
+    if inside:
+        return 0.0
+    def seg(a, c):
+        dx, dy = c[0] - a[0], c[1] - a[1]
+        t = max(0.0, min(1.0, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1e-9)))
+        return math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy)
+    return min(seg(a, c) for a, c in zip(poly, poly[1:] + poly[:1]))
+
+
 def is_valve_body(cat: str, typ: str) -> bool:
     """A drawn valve, not a position label read as one (the reader often returns an LO / LC valve with 'LO' as tag)."""
     return cat == "valve" and "valve" in typ and "label" not in typ
@@ -2556,7 +2591,9 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
         etag = (attrs.get("equipment_tag") or "").strip().upper()
         ntag = (attrs.get("nozzle_tag") or nz.get("tag") or "N").strip()
         m = EQUIP_TAG_RE.search(etag)
-        etag = m.group(1) if m else (etag or (next(iter(equip_by_tag.keys())) if equip_by_tag else "EQUIP-1"))
+        if not m and not etag and equip_by_tag:  # no parent tag read: the equipment whose outline is nearest the nozzle
+            etag = min(equip_by_tag, key=lambda t: outline_dist(item_px(nz), equip_by_tag[t]))
+        etag = m.group(1) if m else (etag or "EQUIP-1")
         if etag not in equip_by_tag:
             b = nz["bbox_px"]
             eq = {
@@ -2571,7 +2608,8 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
             cleaned.append(eq)
         parent = equip_by_tag[etag]
         px = (nz.get("ports") or [{"px": [(nz["bbox_px"][0] + nz["bbox_px"][2]) // 2, (nz["bbox_px"][1] + nz["bbox_px"][3]) // 2]}])[0]["px"]
-        parent.setdefault("ports", []).append({"port": ntag, "px": px})
+        if not any(q["port"] == ntag for q in parent.setdefault("ports", [])):  # the trace and the reader both list most nozzles: one port per name
+            parent["ports"].append({"port": ntag, "px": px})
         id_remap[nid] = parent["id"]
         nozzle_port_name[nid] = f"{etag}@{ntag}"
 

@@ -599,16 +599,43 @@ def is_tag_bubble(it: dict, K: float) -> bool:
     return min(w, h) >= 140 * K and min(w, h) >= 0.75 * max(w, h) and bool(PSV_TAG_RE.match(tag) or CV_TAG_RE.match(tag))
 
 
+def bodies_at(q, boxes: list, tol: float) -> set[int]:
+    """Indexes of the boxes (grown by tol) that hold point q."""
+    return {k for k, b in enumerate(boxes) if b[0] - tol <= q[0] <= b[2] + tol and b[1] - tol <= q[1] <= b[3] + tol}
+
+
 def end_body_hits(pts: list[list[int]], bodies: list[dict], tol: float, ends: tuple = (True, True)) -> list[tuple[float, str]]:
-    """(s_pos, id) for an inline body (valve, PSV, blind...) whose box, grown by tol, holds a free end of the path.
-    The centre corridor misses a large body (a PSV) whose pipe stops at its edge; ends = (start free, end free)."""
+    """(s_pos, id) for the inline bodies (valve, PSV, reducer...) at a free end of the path: the body whose box, grown by
+    tol, holds the end (the box it lies in first), then up to two more bodies touching it beyond the end (a PSV behind
+    its inlet reducer). The centre corridor misses a large body whose pipe stops at its edge; ends = (start free, end free).
+    Beyond the start s_pos < 0, beyond the end s_pos > path length, so the chain sorts in drawing order."""
+    grow = lambda b: [b[0] - tol, b[1] - tol, b[2] + tol, b[3] + tol]
+    touch = lambda a, b: a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+    ctr = lambda b: ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+    box_d = lambda q, b: math.hypot(max(b[0] - q[0], 0, q[0] - b[2]), max(b[1] - q[1], 0, q[1] - b[3]))
+    total = pt_poly_proj(pts[-1][0], pts[-1][1], pts)[1]
     out = []
-    for free, ep in zip(ends, (pts[0], pts[-1])):
-        near = [b for b in bodies if free and b.get("bbox_px") and b["bbox_px"][0] - tol <= ep[0] <= b["bbox_px"][2] + tol and b["bbox_px"][1] - tol <= ep[1] <= b["bbox_px"][3] + tol]
-        if near:
-            b = min(near, key=lambda b: (math.hypot(max(b["bbox_px"][0] - ep[0], 0, ep[0] - b["bbox_px"][2]), max(b["bbox_px"][1] - ep[1], 0, ep[1] - b["bbox_px"][3])),  # the box it is in
-                                         math.hypot(ep[0] - (b["bbox_px"][0] + b["bbox_px"][2]) / 2, ep[1] - (b["bbox_px"][1] + b["bbox_px"][3]) / 2)))
-            out.append((pt_poly_proj(ep[0], ep[1], pts)[1], b["id"]))
+    for free, ep, inner, sign in zip(ends, (pts[0], pts[-1]), (pts[1], pts[-2]), (-1, 1)):
+        if not free:
+            continue
+        n = math.hypot(ep[0] - inner[0], ep[1] - inner[1]) or 1.0
+        u = ((ep[0] - inner[0]) / n, (ep[1] - inner[1]) / n)  # pointing out of the path
+        cand = [b for b in bodies if b.get("bbox_px")]
+        near = [b for b in cand if touch(grow(b["bbox_px"]), [ep[0], ep[1], ep[0], ep[1]])]
+        if not near:
+            continue
+        chain = [min(near, key=lambda b: (box_d(ep, b["bbox_px"]), math.dist(ep, ctr(b["bbox_px"]))))]
+        while len(chain) < 3:
+            pb = chain[-1]["bbox_px"]
+            half = abs(u[1]) * (pb[2] - pb[0]) / 2 + abs(u[0]) * (pb[3] - pb[1]) / 2 + tol  # prev body's half-size across the pipe
+            off = lambda b: ((ctr(b["bbox_px"])[0] - ctr(pb)[0]) * u[0] + (ctr(b["bbox_px"])[1] - ctr(pb)[1]) * u[1],   # along
+                             abs((ctr(b["bbox_px"])[0] - ctr(pb)[0]) * u[1] - (ctr(b["bbox_px"])[1] - ctr(pb)[1]) * u[0]))  # across
+            beyond = [b for b in cand if b not in chain and touch(grow(b["bbox_px"]), pb) and off(b)[0] > 0 and off(b)[1] <= half]
+            if not beyond:
+                break
+            chain.append(min(beyond, key=lambda b: math.dist(ctr(b["bbox_px"]), ctr(chain[-1]["bbox_px"]))))
+        base = 0.0 if sign < 0 else total
+        out += [(base + sign * k, b["id"]) for k, b in enumerate(chain)]
     return out
 
 
@@ -861,6 +888,11 @@ def main() -> None:
         if not eb or len(eb) != 4 or not etag:
             continue
         bpx = [int(round(eb[0] * sx)), int(round(eb[1] * sy)), int(round(eb[2] * sx)), int(round(eb[3] * sy))]
+        poly = [[int(round(q[0] * sx)), int(round(q[1] * sy))] for q in eq.get("outline_150dpi_px") or [] if len(q) == 2]
+        if len(poly) >= 4:  # a body that is not a rectangle (drum with boot): its drawn outline
+            bpx = [min(q[0] for q in poly), min(q[1] for q in poly), max(q[0] for q in poly), max(q[1] for q in poly)]
+        else:
+            poly = [[bpx[0], bpx[1]], [bpx[2], bpx[1]], [bpx[2], bpx[3]], [bpx[0], bpx[3]]]
         eid = f"s01-I{next_idx:03d}"
         next_idx += 1
         items.append({
@@ -868,7 +900,7 @@ def main() -> None:
             "tag": etag, "type": eq.get("type") or "vessel",
             "attributes": {"full_body": True, "name": eq.get("service") or ""},
             "bbox_px": bpx,
-            "outline_px": [[bpx[0], bpx[1]], [bpx[2], bpx[1]], [bpx[2], bpx[3]], [bpx[0], bpx[3]]],
+            "outline_px": poly,
             "ports": [], "status": "OK", "hold_reason": "",
             "type_basis": "terra_high_v5_full_body", "confidence": "high", "source_tile": "01_150dpi_preview.png",
         })
@@ -999,6 +1031,10 @@ def main() -> None:
         return best[0][2] if best and best[0][0] <= best[0][1] else None
 
     # Auto-tee splicing: if any pipe endpoint is unmatched and lands within 60px of another pipe polyline, create a tee!
+    # Two pipes that both end on one valve body (a PSV's inlet and outlet) meet at that body, not at a tee.
+    end_bodies = [it["bbox_px"] for it in items if it.get("bbox_px") and (it["category"] == "valve" or (it["category"] == "special" and it.get("type") != "nozzle"))
+                  and not is_tag_bubble(it, K)]
+    on_body = lambda q: bodies_at(q, end_bodies, 12 * K)
     ep_nodes = build_endpoint_nodes()
     for i, rp in enumerate(raw_pipes):
         for end_idx in (0, -1):
@@ -1007,7 +1043,7 @@ def main() -> None:
                 continue
             best_hit = None
             for j, other in enumerate(raw_pipes):
-                if i == j:
+                if i == j or on_body(ep) & (on_body(other["pts"][0]) | on_body(other["pts"][-1])):
                     continue
                 d, s_pos, qpt = pt_poly_proj(ep[0], ep[1], other["pts"])
                 if d <= 60.0 * K and (best_hit is None or d < best_hit[0]):
@@ -1183,6 +1219,9 @@ def main() -> None:
         hr_cmd += ["--model", model_for("reread")]
     subprocess.run(hr_cmd, check=False)
     metrics.append({"step": f"6c {args.provider} 600dpi hold re-read", "provider": args.provider, "elapsed_s": round(time.perf_counter() - t_hr, 2)})
+
+    # Step 6c (cont.): deterministic ink taps: each unconnected field instrument joined by its drawn tap line
+    subprocess.run(["python3", str(scripts / "ink_taps.py"), str(run)], check=False)
 
     # Step 7: merge_pipes.py -> DEXPI 2.0.1 -> freeze -> build_pipes.py -> clean_and_finalize.py
     t0 = time.perf_counter()

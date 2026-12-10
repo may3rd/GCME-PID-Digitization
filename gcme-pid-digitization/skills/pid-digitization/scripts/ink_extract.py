@@ -272,6 +272,25 @@ def load(run: Path) -> tuple[dict, list, list, list]:
     return extract(run)
 
 
+def bubble_snaps(items: list[dict], circ: list, k: float) -> list[tuple[str, list[int]]]:
+    """(item id, circle box) for each read instrument whose box sits off its drawn bubble. Circles and instruments
+    pair one to one, nearest centres first, within 1.5 radii; a box centred within 0.2 radii of its bubble is left alone."""
+    insts = [it for it in items if it.get("category") == "instrument" and it.get("bbox_px")]
+    ctr = lambda b: ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+    pairs = sorted((math.dist(ctr(it["bbox_px"]), c[:2]), i, j) for i, it in enumerate(insts) for j, c in enumerate(circ)
+                   if math.dist(ctr(it["bbox_px"]), c[:2]) <= 1.5 * c[2] + 4 * k)
+    used_i, used_j, out = set(), set(), []
+    for dist, i, j in pairs:
+        if i in used_i or j in used_j:
+            continue
+        used_i.add(i); used_j.add(j)
+        cx, cy, r = circ[j][:3]
+        box = [round(cx - r), round(cy - r), round(cx + r), round(cy + r)]
+        if dist > 0.2 * r:  # 15-20 px off a 45 px bubble seen on real sheets; a few px is reading noise
+            out.append((insts[i]["id"], box))
+    return out
+
+
 def missing(run: Path, items: list[dict]) -> list[dict]:
     """What the ink shows that the read items do not, inside the job's detection window (title block / logos lie
     outside it). Each finding: {"kind", "px", ...}
@@ -281,6 +300,7 @@ def missing(run: Path, items: list[dict]) -> list[dict]:
       check_type  item read as check valve with no drawn Z (possibly butterfly)        + "item_id"
       check_box   check valve whose read box misses its drawn Z (IoU < 0.4)            + "item_id", "box"
       blind_box   read spectacle blind whose box leaves out part of its drawn extent    + "item_id", "box" (the union)
+      inst_box    read instrument whose box centre sits > 0.2 r off its drawn bubble    + "item_id", "box" (the circle's)
     """
     _, circ, bt, sp = load(run)
     job = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}
@@ -295,7 +315,9 @@ def missing(run: Path, items: list[dict]) -> list[dict]:
                                               if (it.get("attributes") or {}).get("tag_bubble_bbox_px")]
     valves = boxes(lambda it: it.get("category") in ("valve", "special"), 6 * k)
     blinds = boxes(lambda it: re.search(r"blind|spectacle", str(it.get("type") or ""), re.I), 10 * k)
-    out = []
+    snaps = bubble_snaps(items, circ, k)
+    owned += [grow(b, 10 * k) for _, b in snaps]  # an offset box's own bubble is not a missed instrument
+    out = [{"kind": "inst_box", "px": [(b[0] + b[2]) // 2, (b[1] + b[3]) // 2], "item_id": i, "box": b} for i, b in snaps]
     out += [{"kind": "circle", "px": [cx, cy], "r": r} for cx, cy, r, _ in circ if in_win((cx, cy)) and not any(inside((cx, cy), b) for b in owned)]
     out += [{"kind": "valve", "px": [cx, cy], "ori": o, "score": sc} for cx, cy, o, sc in bt if in_win((cx, cy)) and not any(inside((cx, cy), b) for b in valves)]
     out += [{"kind": "blind", "px": [cx, cy], "ori": o, "foot": foot} for cx, cy, o, _, foot in sp if in_win((cx, cy)) and not any(inside((cx, cy), b) for b in blinds)]
@@ -380,6 +402,9 @@ def _selfcheck() -> None:
     d.ellipse([20, 54, 28, 62], outline=0); d.line([(28, 58), (60, 58)], fill=0)      # ring + stem into the gap
     bx = blind_box(np.asarray(fb), 24, 58, [60, 58], 300)
     assert bx[0] <= 20 and bx[1] <= 50 and bx[2] >= 68 and bx[3] >= 66, bx           # ring, stem and both bars
+    tags = [{"id": "A", "category": "instrument", "bbox_px": [130, 40, 220, 130]},   # read 30 px right, 20 px low of its bubble
+            {"id": "B", "category": "instrument", "bbox_px": [403, 2, 493, 92]}]      # 4 px off: reading noise
+    assert bubble_snaps(tags, [[145, 65, 45, 1.0], [445, 45, 45, 1.0]], 1.0) == [("A", [100, 20, 190, 110])]
     print("ink_extract selfcheck OK")
 
 
