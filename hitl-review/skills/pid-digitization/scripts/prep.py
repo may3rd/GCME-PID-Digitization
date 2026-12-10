@@ -47,12 +47,19 @@ def text_lines(pdf, page, dpi):
 
 def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None):
     im = Image.open(png)
-    if window == 'auto':  # drawing frame: skip the margin outside the border (prepare_tiles.detect_drawing_bbox)
-        from prepare_tiles import detect_drawing_bbox
-        window = detect_drawing_bbox(im)
+    read, mask = im, []
+    if window == 'auto':  # OpenCV crop + detection window; title block / data blocks whited out (cv_crop.py)
+        from cv_crop import propose, white_out
+        cv = propose(im, dpi)
+        cx, cy = cv['crop'][:2]
+        d = cv['detect']
+        window = [cx + d[0], cy + d[1], cx + d[2], cy + d[3]]
+        mask = [[cx + m[0], cy + m[1], cx + m[2], cy + m[3]] for m in cv['mask']]
+        read = white_out(im, mask)
     wx1, wy1, wx2, wy2 = window or (0, 0, im.width, im.height)
     dark = im.convert('L').point(lambda p: 255 if p < 224 else 0)  # ink = anything not paper: small text anti-aliases to ~140-190 grey at 300 dpi
     hit = sum(1 for l in lines if dark.crop(l['bbox_px']).getbbox())
+    dark_read = dark if read is im else read.convert('L').point(lambda p: 255 if p < 224 else 0)
     k, tiles = 600 // dpi, []  # tile names carry the origin in 600 dpi px
     folder = 'tiles' if k == 1 else f'tiles{dpi}'
     os.makedirs(os.path.join(job, 'pages', folder), exist_ok=True)
@@ -60,16 +67,16 @@ def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None):
     for r, y in enumerate(wy1 + o for o in grid(wy2 - wy1, tile, overlap)):
         for c, x in enumerate(wx1 + o for o in grid(wx2 - wx1, tile, overlap)):
             box = (x, y, min(x + tile, wx2), min(y + tile, wy2))
-            blank = not dark.crop(box).getbbox()
+            blank = not dark_read.crop(box).getbbox()  # a tile wholly inside a white-out box is blank too
             if blank and box[2] < im.width and box[3] < im.height: continue  # nothing to read; edge tiles stay so the review app knows the sheet size
             f = f'pages/{folder}/{n:02d}_r{r}c{c}_{x * k}_{y * k}.png'
-            im.crop(box).save(os.path.join(job, f))
+            read.crop(box).save(os.path.join(job, f))
             if blank: continue
             inside = [l for l in lines if box[0] <= (l['bbox_px'][0] + l['bbox_px'][2]) / 2 < box[2]
                       and box[1] <= (l['bbox_px'][1] + l['bbox_px'][3]) / 2 < box[3]]
             tiles.append(dict(file=f, sheet=n, origin_px=[x, y], size_px=[box[2] - x, box[3] - y], text=inside))
     json.dump(lines, open(os.path.join(job, f'pages/s{n:02d}_text.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-    return tiles, dict(lines=len(lines), aligned=round(hit / len(lines), 3) if lines else 0, px=list(im.size), detect_window=list(window) if window else None)
+    return tiles, dict(lines=len(lines), aligned=round(hit / len(lines), 3) if lines else 0, px=list(im.size), detect_window=list(window) if window else None, whiteout_px=mask)
 
 
 def prep(src, job, dpi=600, tile=1500, overlap=300, window=None):

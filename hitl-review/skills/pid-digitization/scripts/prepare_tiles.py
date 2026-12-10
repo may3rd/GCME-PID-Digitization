@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Deterministic PDF-to-300-DPI render, border/title-block crop, optional detection window, and smart overlapping tiling."""
+"""Deterministic PDF-to-300-DPI render, OpenCV drawing-area crop + detection window + title-block white-out (cv_crop.py), and smart overlapping tiling.
+A model-proposed --crop-bbox / --detect-bbox (references/drawing-crop-prompt.md) overrides the OpenCV proposal."""
 import argparse
 import json
 import math
@@ -8,6 +9,8 @@ from pathlib import Path
 import numpy as np
 from pdf2image import convert_from_path
 from PIL import Image
+
+from cv_crop import propose, white_out
 
 Image.MAX_IMAGE_PIXELS = None
 
@@ -20,31 +23,6 @@ def render_pdf(pdf_path: Path, out_png: Path, dpi: int = 300) -> Image.Image:
     out_png.parent.mkdir(parents=True, exist_ok=True)
     img.save(out_png)
     return img
-
-
-def detect_drawing_bbox(img: Image.Image) -> list[int]:
-    """Detect the biggest outer rectangle border and crop just inside it."""
-    gray = np.asarray(img.convert("L"))
-    h, w = gray.shape
-    ink = gray < 200
-
-    row_density = ink.mean(axis=1)
-    col_density = ink.mean(axis=0)
-
-    top_candidates = np.where(row_density[: int(h * 0.15)] > 0.5)[0]
-    bot_candidates = np.where(row_density[int(h * 0.85) :] > 0.5)[0] + int(h * 0.85)
-    left_candidates = np.where(col_density[: int(w * 0.15)] > 0.5)[0]
-    right_candidates = np.where(col_density[int(w * 0.85) :] > 0.5)[0] + int(w * 0.85)
-
-    # Use outermost frame lines (biggest rectangle) + 4px inset
-    y1 = int(top_candidates[0]) + 4 if len(top_candidates) else 0
-    y2 = int(bot_candidates[-1]) - 4 if len(bot_candidates) else h
-    x1 = int(left_candidates[0]) + 4 if len(left_candidates) else 0
-    x2 = int(right_candidates[-1]) - 4 if len(right_candidates) else w
-
-    if x2 - x1 < w * 0.5 or y2 - y1 < h * 0.5:
-        return [0, 0, w, h]
-    return [x1, y1, x2, y2]
 
 
 def axis_origins(length: int, tile: int, min_overlap: float) -> list[int]:
@@ -126,7 +104,7 @@ def main() -> None:
                         help="minimum overlap between neighbouring tiles as a fraction of tile size (default 0.15 = 225 px at 1500 px, "
                              "> the largest symbol, ~90 px instrument bubble at 300 DPI); tiles are spread evenly above it")
     parser.add_argument("--overlap", type=float, default=None, help=argparse.SUPPRESS)  # legacy alias of --min-overlap
-    parser.add_argument("--crop-bbox", type=str, default=None, help="Optional x1,y1,x2,y2 from small vision model")
+    parser.add_argument("--crop-bbox", type=str, default=None, help="x1,y1,x2,y2 (300 DPI) overriding the OpenCV crop, e.g. from the model fallback prompt")
     parser.add_argument("--detect-bbox", type=str, default=None,
                         help="x1,y1,x2,y2 in CROP 300 DPI px: drawing area to tile for detection, leaving out equipment data blocks / "
                              "notes separated from the drawing by blank space (read once at the metadata step). Default: whole crop")
@@ -140,15 +118,19 @@ def main() -> None:
     overview_path = run_dir / f"render/overview_{args.dpi}dpi.png"
     overview = render_pdf(pdf_path, overview_path, dpi=args.dpi)
 
+    cv = propose(overview, args.dpi)
     if args.crop_bbox:
         bbox = [int(v.strip()) for v in args.crop_bbox.split(",")]
         if len(bbox) != 4:
             raise ValueError("--crop-bbox must be x1,y1,x2,y2")
-        crop_method = "small_vision_model_bbox"
+        crop_method = "given_bbox"
     else:
-        bbox = detect_drawing_bbox(overview)
-        crop_method = "deterministic_python_projection"
+        bbox, crop_method = cv["crop"], cv["method"]
     crop_img = overview.crop(tuple(bbox))
+    if args.crop_bbox:  # window / mask are proposed inside the given crop
+        cv = propose(crop_img, args.dpi)
+        cv["detect"] = [cv["crop"][0] + cv["detect"][0], cv["crop"][1] + cv["detect"][1], cv["crop"][0] + cv["detect"][2], cv["crop"][1] + cv["detect"][3]]
+        cv["mask"] = [[cv["crop"][0] + m[0], cv["crop"][1] + m[1], cv["crop"][0] + m[2], cv["crop"][1] + m[3]] for m in cv["mask"]]
     crop_path = run_dir / f"render/crop_{args.dpi}dpi.png"
     crop_img.save(crop_path)
 
@@ -164,21 +146,26 @@ def main() -> None:
     (run_dir / "crop_review.json").write_text(json.dumps(crop_review, indent=2) + "\n")
 
     mo = args.overlap if args.overlap is not None else args.min_overlap
-    window = [0, 0, *crop_img.size]
+    cw, ch = crop_img.size
     if args.detect_bbox:
         window = [int(v.strip()) for v in args.detect_bbox.split(",")]
-        cw, ch = crop_img.size
         if len(window) != 4 or not (0 <= window[0] < window[2] <= cw and 0 <= window[1] < window[3] <= ch):
             raise ValueError(f"--detect-bbox must be x1,y1,x2,y2 inside the crop (0,0,{cw},{ch})")
-    outside = long_runs_outside(crop_img, window) if args.detect_bbox else []
-    if args.detect_bbox:
+        mask = []
+    else:
+        window, mask = cv["detect"], cv["mask"]
+    crop_review["detect_method"] = "given_bbox" if args.detect_bbox else "opencv"
+    crop_review["whiteout_crop_px"] = mask  # title block / revision table / data blocks painted white before tiling
+    outside = long_runs_outside(crop_img, window) if window != [0, 0, cw, ch] else []
+    if window != [0, 0, cw, ch]:
         crop_review["detect_bbox_crop_px"] = window
         crop_review["detect_outside_long_runs"] = outside
         crop_review["note"] += (" Detection window set: confirm everything outside it is data block / notes text (read at metadata step)"
                                 + (f"; {len(outside)} long ink runs lie outside it and must each be reviewed." if outside else "."))
         (run_dir / "crop_review.json").write_text(json.dumps(crop_review, indent=2) + "\n")
+    (run_dir / "crop_review.json").write_text(json.dumps(crop_review, indent=2) + "\n")
     tiles = slice_image_grid(
-        crop_img,
+        white_out(crop_img, mask),
         run_dir / "tiles",
         dpi=args.dpi,
         tile_size=args.tile_size,
@@ -194,6 +181,7 @@ def main() -> None:
         "origins_y": [window[1] + o for o in axis_origins(window[3] - window[1], args.tile_size, mo)],
         "crop_size": list(crop_img.size),
         "detect_bbox": window,
+        "whiteout": mask,
         "tiles": tiles,
     }
     (run_dir / "tiles/tile_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

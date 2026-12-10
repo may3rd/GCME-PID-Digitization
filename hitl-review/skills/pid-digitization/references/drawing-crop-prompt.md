@@ -1,5 +1,7 @@
 # Drawing-area crop prompt · v1 (150 DPI)
 
+**Fallback only.** `scripts/prepare_tiles.py` proposes the crop, detection window and white-out boxes with OpenCV (`scripts/cv_crop.py`, no model call). Use this prompt only when that crop fails the visual check.
+
 Send a **150 DPI** overview image of the P&ID sheet to the chosen `crop` model to propose the active drawing-area crop box, then scale the returned coordinates to 300 DPI (`× 2`) before passing `--crop-bbox` to `scripts/prepare_tiles.py`.
 
 ## Input block

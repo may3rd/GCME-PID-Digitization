@@ -605,7 +605,7 @@ def main() -> None:
     parser.add_argument("--step-model", action="append", default=[], metavar="STEP=MODEL", help="Model for one step: symbols, trace, recover (repeatable; beats --model)")
     parser.add_argument("--detect-bbox", type=str, default="auto",
                         help="Area of the 300 DPI sheet to tile for symbol detection: x1,y1,x2,y2 (e.g. drawing only, without title "
-                             "block / data block), 'auto' (inside the drawing border, default) or 'none' (whole sheet)")
+                             "block / data block), 'auto' (OpenCV crop + window + title-block white-out, cv_crop.py; default) or 'none' (whole sheet)")
     parser.add_argument("--min-overlap", type=int, default=225, help="Minimum tile overlap px (15%% of 1500; > largest symbol)")
     args = parser.parse_args()
 
