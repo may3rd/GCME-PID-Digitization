@@ -25,15 +25,17 @@ def render_pdf(pdf_path: Path, out_png: Path, dpi: int = 300) -> Image.Image:
     return img
 
 
-def axis_origins(length: int, tile: int, min_overlap: float) -> list[int]:
-    """Smart tiling: fewest tiles covering [0, length) with every neighbour overlap >= min_overlap * tile, origins
-    spread evenly so the last row/column is never a near-duplicate of the one before (the old fixed-stride grid
-    added a final tile shifted by only a few px when the length overran by a little)."""
+def axis_tiles(length: int, tile: int, min_overlap: float) -> tuple[list[int], int]:
+    """Smart tiling on one axis -> (origins, tile size). Fewest tiles of at most `tile` px whose neighbour overlap is
+    >= min_overlap * tile (an absolute px floor: it must exceed the largest symbol, so it does not shrink with the tile),
+    then the tile is shrunk to the smallest size that still covers `length` with that count: overlap lands exactly on
+    the floor and each detection call carries fewer pixels (image tokens scale with area). Origins spread evenly."""
     if length <= tile:
-        return [0]
-    max_stride = tile * (1.0 - min_overlap)
-    n = math.ceil((length - tile) / max_stride) + 1
-    return [round(i * (length - tile) / (n - 1)) for i in range(n)]
+        return [0], length
+    o = math.ceil(tile * min_overlap)
+    n = math.ceil((length - o) / (tile - o))
+    size = min(tile, math.ceil((length + (n - 1) * o) / n))
+    return [round(i * (length - size) / (n - 1)) for i in range(n)], size
 
 
 def slice_image_grid(
@@ -45,18 +47,19 @@ def slice_image_grid(
     white_threshold: int = 250,
     window: list[int] | None = None,
 ) -> list[dict]:
-    """Slice image into evenly spread overlapping tiles (smart tiling, see axis_origins) and drop blank white tiles.
+    """Slice image into evenly spread overlapping tiles (smart tiling, see axis_tiles) and drop blank white tiles.
     window = detection area [x1, y1, x2, y2] in crop px: only it is tiled; origins stay in crop px."""
     tiles_dir.mkdir(parents=True, exist_ok=True)
     wx1, wy1, w, h = window or [0, 0, *img.size]
-    xs = [wx1 + o for o in axis_origins(w - wx1, tile_size, min_overlap)]
-    ys = [wy1 + o for o in axis_origins(h - wy1, tile_size, min_overlap)]
+    ox, tw = axis_tiles(w - wx1, tile_size, min_overlap)
+    oy, th = axis_tiles(h - wy1, tile_size, min_overlap)
+    xs, ys = [wx1 + o for o in ox], [wy1 + o for o in oy]
 
     manifest_tiles = []
     for r_idx, y1 in enumerate(ys, start=1):
-        y2 = min(h, y1 + tile_size)
+        y2 = min(h, y1 + th)
         for c_idx, x1 in enumerate(xs, start=1):
-            x2 = min(w, x1 + tile_size)
+            x2 = min(w, x1 + tw)
             tile = img.crop((x1, y1, x2, y2))
             arr = np.asarray(tile)
             if np.all(arr >= white_threshold):
@@ -172,13 +175,16 @@ def main() -> None:
         min_overlap=mo,
         window=window,
     )
+    fx = axis_tiles(window[2] - window[0], args.tile_size, mo)
+    fy = axis_tiles(window[3] - window[1], args.tile_size, mo)
     manifest = {
         "dpi": args.dpi,
         "tile_size": args.tile_size,
-        "tiling": "smart (fewest tiles per axis with overlap >= min_overlap, origins spread evenly)",
+        "tiling": "smart (fewest tiles per axis with overlap >= min_overlap, tile shrunk to fit, origins spread evenly)",
         "min_overlap": mo,
-        "origins_x": [window[0] + o for o in axis_origins(window[2] - window[0], args.tile_size, mo)],
-        "origins_y": [window[1] + o for o in axis_origins(window[3] - window[1], args.tile_size, mo)],
+        "origins_x": [window[0] + o for o in fx[0]],
+        "tile_px": [fx[1], fy[1]],  # fitted tile width x height (<= tile_size)
+        "origins_y": [window[1] + o for o in fy[0]],
         "crop_size": list(crop_img.size),
         "detect_bbox": window,
         "whiteout": mask,
@@ -186,7 +192,7 @@ def main() -> None:
     }
     (run_dir / "tiles/tile_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"Rendered {overview.size}, cropped {bbox} -> {crop_img.size}, wrote {len(tiles)} non-blank tiles "
-          f"(x origins {manifest['origins_x']}, y origins {manifest['origins_y']}, detection window {window})")
+          f"(tile {fx[1]}x{fy[1]} px, x origins {manifest['origins_x']}, y origins {manifest['origins_y']}, detection window {window})")
     if outside:
         print(f"WARNING: {len(outside)} long ink runs (>=150 px) lie outside the detection window: {outside[:10]}"
               f"{' ...' if len(outside) > 10 else ''} -> review in crop_review.json before PASS")

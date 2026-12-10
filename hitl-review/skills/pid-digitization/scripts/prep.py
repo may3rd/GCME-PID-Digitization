@@ -28,10 +28,12 @@ Image.MAX_IMAGE_PIXELS = None
 
 
 def grid(length, tile, overlap):
-    """Tile start offsets covering [0, length) with at least `overlap` px shared between neighbours."""
-    if length <= tile: return [0]
+    """(tile start offsets, tile size) covering [0, length): fewest tiles of at most `tile` px sharing >= `overlap` px,
+    tile shrunk to the smallest size that keeps that count (fewer pixels per read; see prepare_tiles.axis_tiles)."""
+    if length <= tile: return [0], length
     n = -(-(length - overlap) // (tile - overlap))  # ceil
-    return [round(i * (length - tile) / (n - 1)) for i in range(n)]
+    size = min(tile, -(-(length + (n - 1) * overlap) // n))
+    return [round(i * (length - size) / (n - 1)) for i in range(n)], size
 
 
 def text_lines(pdf, page, dpi):
@@ -64,9 +66,10 @@ def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None):
     folder = 'tiles' if k == 1 else f'tiles{dpi}'
     os.makedirs(os.path.join(job, 'pages', folder), exist_ok=True)
     im.resize((max(1, im.width * 150 // dpi), max(1, im.height * 150 // dpi))).save(os.path.join(job, f'pages/{n:02d}_150dpi_preview.png'))
-    for r, y in enumerate(wy1 + o for o in grid(wy2 - wy1, tile, overlap)):
-        for c, x in enumerate(wx1 + o for o in grid(wx2 - wx1, tile, overlap)):
-            box = (x, y, min(x + tile, wx2), min(y + tile, wy2))
+    (oy, th), (ox, tw) = grid(wy2 - wy1, tile, overlap), grid(wx2 - wx1, tile, overlap)
+    for r, y in enumerate(wy1 + o for o in oy):
+        for c, x in enumerate(wx1 + o for o in ox):
+            box = (x, y, min(x + tw, wx2), min(y + th, wy2))
             blank = not dark_read.crop(box).getbbox()  # a tile wholly inside a white-out box is blank too
             if blank and box[2] < im.width and box[3] < im.height: continue  # nothing to read; edge tiles stay so the review app knows the sheet size
             f = f'pages/{folder}/{n:02d}_r{r}c{c}_{x * k}_{y * k}.png'
@@ -121,8 +124,9 @@ def prep(src, job, dpi=600, tile=1500, overlap=300, window=None):
 
 def selfcheck():
     import tempfile
-    assert grid(1000, 1500, 300) == [0]
-    g = grid(9925, 1500, 300); assert g[0] == 0 and g[-1] == 9925 - 1500 and all(b - a <= 1200 for a, b in zip(g, g[1:])), g
+    assert grid(1000, 1500, 300) == ([0], 1000)
+    g, sz = grid(9925, 1500, 300)
+    assert len(g) == 9 and sz < 1500 and g[0] == 0 and g[-1] + sz == 9925 and all(sz - (b - a) >= 300 for a, b in zip(g, g[1:])), (g, sz)
     # one-page PDF: A4, the string 6"-P-25001-A1A at (100,700)pt and a line; rest of the page blank
     body = b'BT /F1 12 Tf 100 700 Td (6"-P-25001-A1A) Tj ET 100 690 m 300 690 l S'
     objs = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
