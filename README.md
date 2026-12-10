@@ -1,9 +1,9 @@
 <div align="center">
   <picture>
-    <img src="hitl-review/web/icons/app-512.png" alt="HITL Review" width="96">
+    <img src="gcme-pid-digitization/web/icons/app.svg" alt="GCME PID Digitization" width="96">
   </picture>
 
-  <h1>HITL Review</h1>
+  <h1>GCME PID Digitization</h1>
 
   <p>
     <strong>The human-in-the-loop gate after P&amp;ID digitization: reviewers clear the HOLD
@@ -20,10 +20,10 @@
 
 ---
 
-## Why HITL Review?
+## Why GCME PID Digitization?
 
 Digitization produces a model, a drawing and a list of doubtful items that a person has to
-settle before anything is issued. **HITL Review** is that settlement step, built for a small
+settle before anything is issued. **GCME PID Digitization** is that settlement step, built for a small
 team on one office server:
 
 - reviewers work the HOLD list over the 600 dpi drawing — accept, infer, reject or defer each
@@ -57,20 +57,20 @@ in browser state, so two reviewers can work the same job live without overwritin
 
 ## Views
 
-One server, one port. Everything is served by `hitl-review/server/app.py` on
+One server, one port. Everything is served by `gcme-pid-digitization/server/app.py` on
 `http://localhost:8765` (default).
 
 | View                                                   | What it does                                                  |
 | ------------------------------------------------------ | ------------------------------------------------------------- |
-| [`web/js/views/jobs.js`](hitl-review/web/js/views/jobs.js)         | Job cards, progress, search a tag anywhere, team pulse      |
-| [`web/js/views/review.js`](hitl-review/web/js/views/review.js)     | The HOLD queue over the drawing: decide, edit, flag, markup |
-| [`web/js/views/dashboard.js`](hitl-review/web/js/views/dashboard.js) | Burndown, holds-on-drawing map, replay of decisions       |
-| [`web/js/views/results.js`](hitl-review/web/js/views/results.js)   | Result sheets and exports (CSV / XLSX / ZIP)                |
-| [`web/js/views/packages.js`](hitl-review/web/js/views/packages.js) | Test packages from pipe sections                            |
-| [`web/js/views/report.js`](hitl-review/web/js/views/report.js)     | A3 package report with the marked-up drawing                |
-| [`web/js/views/writeback.js`](hitl-review/web/js/views/writeback.js) | Hand over: decide, gate, hand over, rollback              |
-| [`web/js/views/ai.js`](hitl-review/web/js/views/ai.js)             | AI settings, new digitization, live run log                 |
-| [`web/js/views/admin.js`](hitl-review/web/js/views/admin.js)       | Users, loaded folders, PDF rendering                        |
+| [`web/js/views/jobs.js`](gcme-pid-digitization/web/js/views/jobs.js)         | Job cards, progress, search a tag anywhere, team pulse      |
+| [`web/js/views/review.js`](gcme-pid-digitization/web/js/views/review.js)     | The HOLD queue over the drawing: decide, edit, flag, markup |
+| [`web/js/views/dashboard.js`](gcme-pid-digitization/web/js/views/dashboard.js) | Burndown, holds-on-drawing map, replay of decisions       |
+| [`web/js/views/results.js`](gcme-pid-digitization/web/js/views/results.js)   | Result sheets and exports (CSV / XLSX / ZIP)                |
+| [`web/js/views/packages.js`](gcme-pid-digitization/web/js/views/packages.js) | Test packages from pipe sections                            |
+| [`web/js/views/report.js`](gcme-pid-digitization/web/js/views/report.js)     | A3 package report with the marked-up drawing                |
+| [`web/js/views/writeback.js`](gcme-pid-digitization/web/js/views/writeback.js) | Hand over: decide, gate, hand over, rollback              |
+| [`web/js/views/ai.js`](gcme-pid-digitization/web/js/views/ai.js)             | AI settings, new digitization, live run log                 |
+| [`web/js/views/admin.js`](gcme-pid-digitization/web/js/views/admin.js)       | Users, loaded folders, PDF rendering                        |
 
 Roles nest: **reviewer** (decide, edit, flag, comment, assign, packages) < **lead** (verify,
 write-back, rollback, AI runs) < **admin** (users, load folders by path, render PDFs).
@@ -79,20 +79,20 @@ write-back, rollback, AI runs) < **admin** (users, load folders by path, render 
 
 | Module                                              | What it does                                                           |
 | --------------------------------------------------- | ---------------------------------------------------------------------- |
-| [`server/app.py`](hitl-review/server/app.py)        | HTTP server: static `web/`, JSON API, `/files/`, SSE hub, presence     |
-| [`server/jobs.py`](hitl-review/server/jobs.py)      | Job discovery and the read side: `job_data()`, summary, diff, QA, PDFs |
-| [`server/auth.py`](hitl-review/server/auth.py)      | Users (scrypt), in-memory sessions, roles, login rate limit            |
-| [`server/events.py`](hitl-review/server/events.py)  | Append-only `review/events.jsonl`, `fold()`, conflict keys, state cache |
-| [`server/apply.py`](hitl-review/server/apply.py)    | Write-back and rollback; also a CLI                                     |
-| [`server/render_pages.py`](hitl-review/server/render_pages.py) | PDF → pages/tiles (600 dpi), tiles300, previews               |
-| [`server/ai/`](hitl-review/server/ai)               | AI digitization engine: providers, tools, agent loop, runs             |
+| [`server/app.py`](gcme-pid-digitization/server/app.py)        | HTTP server: static `web/`, JSON API, `/files/`, SSE hub, presence     |
+| [`server/jobs.py`](gcme-pid-digitization/server/jobs.py)      | Job discovery and the read side: `job_data()`, summary, diff, QA, PDFs |
+| [`server/auth.py`](gcme-pid-digitization/server/auth.py)      | Users (scrypt), in-memory sessions, roles, login rate limit            |
+| [`server/events.py`](gcme-pid-digitization/server/events.py)  | Append-only `review/events.jsonl`, `fold()`, conflict keys, state cache |
+| [`server/apply.py`](gcme-pid-digitization/server/apply.py)    | Write-back and rollback; also a CLI                                     |
+| [`server/render_pages.py`](gcme-pid-digitization/server/render_pages.py) | PDF → pages/tiles (600 dpi), tiles300, previews               |
+| [`server/ai/`](gcme-pid-digitization/server/ai)               | AI digitization engine: providers, tools, agent loop, runs             |
 
 ## Architecture
 
 ```text
 Browser (review / dashboard / packages / write-back, EN · TH, light · dark)
   │
-  └── hitl-review/server/app.py (:8765, stdlib Python)
+  └── gcme-pid-digitization/server/app.py (:8765, stdlib Python)
         ├── web/                  static ES modules + CSS, served from disk
         ├── server/jobs.py        job folders → review payload
         ├── server/events.py      review/events.jsonl (append-only) + fold
@@ -104,7 +104,7 @@ Browser (review / dashboard / packages / write-back, EN · TH, light · dark)
 
 A folder is a job when it (or its `deliver/` subfolder) contains
 `*connectivity_model.json`. The default jobs root is `../workspace`, written into
-`hitl-review/config.json` on first start.
+`gcme-pid-digitization/config.json` on first start.
 
 ## Quick start
 
@@ -118,7 +118,7 @@ A folder is a job when it (or its `deliver/` subfolder) contains
 ### Run it
 
 ```bash
-# from the repo root — restarts when a .py file under hitl-review/ changes
+# from the repo root — restarts when a .py file under gcme-pid-digitization/ changes
 ./run.sh
 # equivalent to:
 python -X utf8 main.py                 # optional: [jobs_root] [port]
@@ -130,21 +130,21 @@ Without the watcher (or from the app folder, as existing shortcuts do):
 
 ```bash
 HITL_NO_RELOAD=1 python -X utf8 main.py
-python -X utf8 hitl-review/serve.py [jobs_root] [port]
+python -X utf8 gcme-pid-digitization/serve.py [jobs_root] [port]
 ```
 
 **First start.** With no users yet, opening the page on the server PC offers to create the
 first admin. Users can also be added from the CLI:
 
 ```bash
-python -X utf8 hitl-review/server/app.py adduser <user> <reviewer|lead|admin> [display name]
+python -X utf8 gcme-pid-digitization/server/app.py adduser <user> <reviewer|lead|admin> [display name]
 ```
 
 It prompts for the password, or reads `HITL_PASSWORD`.
 
 ### Office mode and HTTPS
 
-In `hitl-review/config.json`: set `"host": "0.0.0.0"` so the team can reach the server (its own
+In `gcme-pid-digitization/config.json`: set `"host": "0.0.0.0"` so the team can reach the server (its own
 host names and IPs are allowed automatically; list others in `allowed_hosts`), and set
 `tls_cert` / `tls_key` for HTTPS (cookies then get `Secure`).
 
@@ -156,11 +156,11 @@ the self-check and tests use this.
 | Command                                | What it does                                              |
 | -------------------------------------- | --------------------------------------------------------- |
 | `./run.sh`                             | Run the server with the `.py` watcher                     |
-| `python -X utf8 hitl-review/selfcheck.py` | End-to-end check on temp copies (~1 min)               |
-| `python hitl-review/uicheck.py`        | i18n parity, `t()` keys defined, no inline handlers, JS parses |
-| `python hitl-review/test_keepalive.py` | Keep-alive regression check                               |
+| `python -X utf8 gcme-pid-digitization/selfcheck.py` | End-to-end check on temp copies (~1 min)               |
+| `python gcme-pid-digitization/uicheck.py`        | i18n parity, `t()` keys defined, no inline handlers, JS parses |
+| `python gcme-pid-digitization/test_keepalive.py` | Keep-alive regression check                               |
 
-Conventions live in [`hitl-review/AGENTS.md`](hitl-review/AGENTS.md). In short: all coordinates
+Conventions live in [`gcme-pid-digitization/AGENTS.md`](gcme-pid-digitization/AGENTS.md). In short: all coordinates
 are sheet px at 600 dpi (only the viewer scales), every UI string goes through `t('key')` in
 both `en.json` and `th.json`, no inline scripts or handlers (CSP `script-src 'self'`), and the
 Python `fold()` and its JavaScript mirror must change together.
@@ -174,7 +174,7 @@ Python `fold()` and its JavaScript mirror must change together.
 main.py                      Repo-root launcher with .py watcher (run.sh calls this)
 run.sh                       python -X utf8 main.py
 
-hitl-review/                 The app
+gcme-pid-digitization/                 The app
 ├── serve.py                 Shim → server/app.py (keeps old shortcuts working)
 ├── config.json              Host, port, jobs_roots, TLS (written on first start)
 ├── users.json               User accounts (scrypt hashes)
@@ -242,9 +242,9 @@ UX-LOOPS.md                  Record of the UI improvement rounds
 
 | Document                                     | Contents                                            |
 | -------------------------------------------- | --------------------------------------------------- |
-| [`hitl-review/AGENTS.md`](hitl-review/AGENTS.md) | Agent guide: layout, API, event log, AI runs, limits |
+| [`gcme-pid-digitization/AGENTS.md`](gcme-pid-digitization/AGENTS.md) | Agent guide: layout, API, event log, AI runs, limits |
 | [`UX-LOOPS.md`](UX-LOOPS.md)                 | UI improvement rounds and what was checked each time |
-| [`hitl-review/config.json`](hitl-review/config.json) | Host, port, `jobs_roots`, TLS, session length   |
+| [`gcme-pid-digitization/config.json`](gcme-pid-digitization/config.json) | Host, port, `jobs_roots`, TLS, session length   |
 
 ## Tech stack
 
