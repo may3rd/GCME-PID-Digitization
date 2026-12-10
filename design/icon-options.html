@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GCME PID Digitization — app icon options (GCME palette)</title>
+<style>
+  :root { --navy:#0b3c7d; --blue:#0072bc; --sky:#29abe2; --green:#7ac143; --teal:#00a99d; }
+  body { margin:0; padding:40px; font:15px/1.5 "Segoe UI", system-ui, sans-serif; background:#f5f6f8; color:#151922; }
+  h1 { margin:0 0 4px; font-size:24px; }
+  p.lead { margin:0 0 28px; color:#5b6472; }
+  .swatches { display:flex; gap:8px; margin-bottom:32px; }
+  .swatches span { padding:6px 10px; border-radius:6px; color:#fff; font:12px ui-monospace, monospace; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:24px; }
+  .card { background:#fff; border:1px solid #e2e5ea; border-radius:16px; padding:24px; }
+  .card h2 { margin:0 0 2px; font-size:16px; }
+  .card p { margin:0 0 16px; color:#5b6472; font-size:13px; }
+  .sizes { display:flex; align-items:flex-end; gap:16px; }
+  .sizes svg { display:block; filter:drop-shadow(0 4px 10px rgb(11 60 125 / .18)); }
+  .dark { background:#0e1015; border-radius:10px; padding:10px; display:flex; gap:10px; align-items:flex-end; }
+</style>
+</head>
+<body>
+<h1>GCME PID Digitization — app icon options</h1>
+<p class="lead">Six options in the GCME / GC palette, shown at 128, 48 and 24 px (the last two on a dark background).</p>
+<div class="swatches">
+  <span style="background:var(--navy)">#0B3C7D</span>
+  <span style="background:var(--blue)">#0072BC</span>
+  <span style="background:var(--sky)">#29ABE2</span>
+  <span style="background:var(--green)">#7AC143</span>
+  <span style="background:var(--teal)">#00A99D</span>
+</div>
+
+<!-- Shared gradients -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gNavy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0072bc"/><stop offset="1" stop-color="#0b3c7d"/></linearGradient>
+    <linearGradient id="gBrand" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0b3c7d"/><stop offset=".55" stop-color="#0072bc"/><stop offset="1" stop-color="#29abe2"/></linearGradient>
+    <linearGradient id="gGreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ad35f"/><stop offset="1" stop-color="#5ea52f"/></linearGradient>
+    <linearGradient id="gBG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ac143"/><stop offset=".5" stop-color="#00a99d"/><stop offset="1" stop-color="#0072bc"/></linearGradient>
+
+    <!-- A: Checked line — pipe with valve, green check badge -->
+    <symbol id="iconA" viewBox="0 0 512 512">
+      <rect width="512" height="512" rx="112" fill="url(#gNavy)"/>
+      <g stroke="#fff" stroke-opacity=".08" stroke-width="2">
+        <path d="M0 128H512M0 256H512M0 384H512M128 0V512M256 0V512M384 0V512"/>
+      </g>
+      <path d="M96 256H176M336 256H416" stroke="#fff" stroke-width="22" stroke-linecap="round"/>
+      <path d="M176 196V316L256 256ZM336 196V316L256 256Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>
+      <circle cx="372" cy="372" r="74" fill="url(#gGreen)" stroke="#0b3c7d" stroke-width="14"/>
+      <path d="M338 372l24 24 44-50" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- B: Inspect — magnifier over a valve -->
+    <symbol id="iconB" viewBox="0 0 512 512">
+      <rect width="512" height="512" rx="112" fill="url(#gBrand)"/>
+      <path d="M72 226H144M296 226H360" stroke="#fff" stroke-opacity=".45" stroke-width="18" stroke-linecap="round"/>
+      <circle cx="220" cy="226" r="112" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-width="26"/>
+      <path d="M168 186V266L220 226ZM272 186V266L220 226Z" fill="#7ac143" stroke="#7ac143" stroke-width="10" stroke-linejoin="round"/>
+      <path d="M302 308L410 416" stroke="#7ac143" stroke-width="44" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- C: Human in the loop — two-tone loop around a person -->
+    <symbol id="iconC" viewBox="0 0 512 512">
+      <rect width="512" height="512" rx="112" fill="#0b3c7d"/>
+      <path d="M256 104a152 152 0 0 1 148 118" fill="none" stroke="#29abe2" stroke-width="30" stroke-linecap="round"/>
+      <path d="M404 222l12-52M404 222l-50-16" stroke="#29abe2" stroke-width="30" stroke-linecap="round"/>
+      <path d="M256 408a152 152 0 0 1 -148 -118" fill="none" stroke="#7ac143" stroke-width="30" stroke-linecap="round"/>
+      <path d="M108 290l-12 52M108 290l50 16" stroke="#7ac143" stroke-width="30" stroke-linecap="round"/>
+      <path d="M404 290a152 152 0 0 1 -148 118M108 222a152 152 0 0 1 148 -118" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="30" stroke-linecap="round"/>
+      <circle cx="256" cy="220" r="40" fill="#fff"/>
+      <path d="M186 336a70 62 0 0 1 140 0Z" fill="#fff"/>
+    </symbol>
+
+    <!-- D: Instrument balloon — ISA bubble with a check (HOLD cleared) -->
+    <symbol id="iconD" viewBox="0 0 512 512">
+      <rect width="512" height="512" rx="112" fill="url(#gBG)"/>
+      <path d="M64 256H136M376 256H448" stroke="#fff" stroke-width="20" stroke-linecap="round"/>
+      <circle cx="256" cy="256" r="124" fill="#fff"/>
+      <path d="M132 256H380" stroke="#0b3c7d" stroke-opacity=".18" stroke-width="10"/>
+      <path d="M196 260l42 42 84-96" fill="none" stroke="#0b3c7d" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- E: Monogram — "H" drawn as two pipes joined by a valve -->
+    <symbol id="iconE" viewBox="0 0 512 512">
+      <rect width="512" height="512" rx="112" fill="#fff"/>
+      <rect x="10" y="10" width="492" height="492" rx="104" fill="none" stroke="#e2e5ea" stroke-width="4"/>
+      <path d="M150 116V396" stroke="#0072bc" stroke-width="56" stroke-linecap="round"/>
+      <path d="M362 116V396" stroke="#0b3c7d" stroke-width="56" stroke-linecap="round"/>
+      <path d="M178 256H334" stroke="#0072bc" stroke-width="22"/>
+      <path d="M206 210V302L256 256ZM306 210V302L256 256Z" fill="#7ac143" stroke="#7ac143" stroke-width="12" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- F: Approved sheet — drawing page with folded corner and stamp -->
+    <symbol id="iconF" viewBox="0 0 512 512">
+      <rect width="512" height="512" rx="112" fill="url(#gNavy)"/>
+      <path d="M76 132H380L436 188V372H76Z" fill="#fff"/>
+      <path d="M380 132V188H436" fill="#cfe3f5"/>
+      <g stroke="#0072bc" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <rect x="112" y="172" width="40" height="96" rx="20"/>
+        <path d="M152 196H316M152 248H212V300"/>
+        <circle cx="244" cy="196" r="16" fill="#fff"/>
+      </g>
+      <path d="M112 330H196M112 352H168" stroke="#c9ced6" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="372" cy="364" r="76" fill="url(#gGreen)" stroke="#0b3c7d" stroke-width="14"/>
+      <path d="M338 366l24 24 44-50" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="grid">
+  <div class="card"><h2>A · Checked line</h2><p>A pipe with a gate valve and a green check badge. It shows a drawing that has been reviewed.</p>
+    <div class="sizes"><svg width="128" height="128"><use href="#iconA"/></svg><div class="dark"><svg width="48" height="48"><use href="#iconA"/></svg><svg width="24" height="24"><use href="#iconA"/></svg></div></div></div>
+  <div class="card"><h2>B · Inspect</h2><p>A magnifier over a valve symbol. Reads well at small sizes.</p>
+    <div class="sizes"><svg width="128" height="128"><use href="#iconB"/></svg><div class="dark"><svg width="48" height="48"><use href="#iconB"/></svg><svg width="24" height="24"><use href="#iconB"/></svg></div></div></div>
+  <div class="card"><h2>C · Human in the loop</h2><p>A person inside a blue and green loop arrow. Says "HITL" directly.</p>
+    <div class="sizes"><svg width="128" height="128"><use href="#iconC"/></svg><div class="dark"><svg width="48" height="48"><use href="#iconC"/></svg><svg width="24" height="24"><use href="#iconC"/></svg></div></div></div>
+  <div class="card"><h2>D · Instrument balloon</h2><p>An ISA instrument bubble on a line, with a check inside. Uses the full green-teal-blue brand gradient.</p>
+    <div class="sizes"><svg width="128" height="128"><use href="#iconD"/></svg><div class="dark"><svg width="48" height="48"><use href="#iconD"/></svg><svg width="24" height="24"><use href="#iconD"/></svg></div></div></div>
+  <div class="card"><h2>E · Monogram</h2><p>An "H" built from two pipes joined by a green valve, on a light background. The most corporate of the six.</p>
+    <div class="sizes"><svg width="128" height="128"><use href="#iconE"/></svg><div class="dark"><svg width="48" height="48"><use href="#iconE"/></svg><svg width="24" height="24"><use href="#iconE"/></svg></div></div></div>
+  <div class="card"><h2>F · Approved sheet</h2><p>A landscape drawing sheet with a small P&amp;ID sketch (vessel, line, instrument) and an approval stamp.</p>
+    <div class="sizes"><svg width="128" height="128"><use href="#iconF"/></svg><div class="dark"><svg width="48" height="48"><use href="#iconF"/></svg><svg width="24" height="24"><use href="#iconF"/></svg></div></div></div>
+</div>
+</body>
+</html>
