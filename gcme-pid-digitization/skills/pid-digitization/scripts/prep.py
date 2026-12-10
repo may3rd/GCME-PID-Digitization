@@ -10,9 +10,9 @@ Updates job.json keys: sheets, dpi, tiling, text_layer.
 
 Tiles are named the way GCME-PID-Digitization reads them (gcme-pid-digitization/server/jobs.py), sheet id = page number NN:
   pages/tiles/NN_r<R>c<C>_<x0>_<y0>.png        600 dpi, always written (the review app's drawing)
-  pages/tiles<dpi>/NN_r<R>c<C>_<x0>_<y0>.png   reading tiles when --dpi is not 600; x0/y0 in 600 dpi px
+  pages/tiles<dpi>/NN_r<R>c<C>_<x0>_<y0>.png   reading tiles when --dpi is not 600 or a window is set; x0/y0 in 600 dpi px
   pages/NN_150dpi_preview.png
-At --dpi 600 the reading tiles are pages/tiles/ themselves. Images (not PDF) are taken as 600 dpi.
+At --dpi 600 with no window the reading tiles are pages/tiles/ themselves. Images (not PDF) are taken as 600 dpi.
 Known limit: ink is anything darker than 224 (small text at 300 dpi only reaches ~140-190 grey), so on a grey-background scan
 a shifted text layer could still score as aligned. Vector PDFs, the case the fast path is for, are not affected.
 
@@ -63,7 +63,7 @@ def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None):
     hit = sum(1 for l in lines if dark.crop(l['bbox_px']).getbbox())
     dark_read = dark if read is im else read.convert('L').point(lambda p: 255 if p < 224 else 0)
     k, tiles = 600 // dpi, []  # tile names carry the origin in 600 dpi px
-    folder = 'tiles' if k == 1 else f'tiles{dpi}'
+    folder = 'tiles' if k == 1 and not window else f'tiles{dpi}'
     os.makedirs(os.path.join(job, 'pages', folder), exist_ok=True)
     im.resize((max(1, im.width * 150 // dpi), max(1, im.height * 150 // dpi))).save(os.path.join(job, f'pages/{n:02d}_150dpi_preview.png'))
     (oy, th), (ox, tw) = grid(wy2 - wy1, tile, overlap), grid(wx2 - wx1, tile, overlap)
@@ -84,8 +84,7 @@ def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None):
 
 def prep(src, job, dpi=600, tile=1500, overlap=300, window=None):
     """window = detection area [x1,y1,x2,y2] in render px, or 'auto' (inside the drawing border); only it is tiled for
-    reading, origins stay in sheet px. Not allowed at 600 dpi, where the reading tiles are also the review app's tiles."""
-    if window and dpi == 600: raise SystemExit('--detect-bbox needs --dpi below 600 (the 600 dpi tiles are the review drawing)')
+    reading, origins stay in sheet px. At 600 dpi with a window the reading tiles go to pages/tiles600/."""
     for d in ('input', 'pages/tiles', 'symbols', 'lines', 'model', 'dexpi', 'check', 'deliver'):
         os.makedirs(os.path.join(job, d), exist_ok=True)
     dst = os.path.join(job, 'input', os.path.basename(src))
@@ -102,13 +101,15 @@ def prep(src, job, dpi=600, tile=1500, overlap=300, window=None):
         png = os.path.join(job, f'pages/s{n:02d}.png')
         render = lambda r, out: subprocess.run(['pdftoppm', '-r', str(r), '-png', '-singlefile', '-f', str(n), '-l', str(n), dst, out], check=True)
         if pdf: render(dpi, png[:-4])
-        if dpi != 600:  # the review app always needs the 600 dpi sheet: plain 2500 px tiles, no overlap
-            big = os.path.join(job, f'pages/{n:02d}_600tmp'); render(600, big)
+        if dpi != 600 or window:  # the review app always needs the 600 dpi sheet: plain 2500 px tiles, no overlap
+            big = png[:-4] if dpi == 600 else os.path.join(job, f'pages/{n:02d}_600tmp')
+            if dpi != 600: render(600, big)
             im = Image.open(big + '.png')
             for r, y in enumerate(range(0, im.height, 2500)):
                 for c, x in enumerate(range(0, im.width, 2500)):
                     im.crop((x, y, min(x + 2500, im.width), min(y + 2500, im.height))).save(os.path.join(job, f'pages/tiles/{n:02d}_r{r}c{c}_{x}_{y}.png'))
-            im.close(); os.remove(big + '.png')
+            im.close()
+            if dpi != 600: os.remove(big + '.png')
         return do_sheet(n, png, text_lines(dst, n, dpi) if pdf else [], job, tile, overlap, dpi, window)
 
     with ThreadPoolExecutor(os.cpu_count()) as ex: res = list(ex.map(one, range(1, npages + 1)))
@@ -160,6 +161,11 @@ def selfcheck():
             j6 = prep(src, os.path.join(d, 'job6'), dpi=600, tile=1500, overlap=300)  # at 600 the reading tiles are the review tiles
             t6 = jobs._tiles(os.path.join(d, 'job6'), 'tiles', 1)['01']
             assert (max(t['x'] + t['w'] for t in t6), max(t['y'] + t['h'] for t in t6)) == tuple(j6['text_layer']['s01']['px'])
+            j6w = prep(src, os.path.join(d, 'job6w'), dpi=600, tile=1500, overlap=300, window=[600, 400, 2800, 2400])  # 600 + window: reading tiles apart
+            t6w = json.load(open(os.path.join(d, 'job6w/pages/tiles.json')))
+            assert t6w and all(t['file'].startswith('pages/tiles600/') for t in t6w), t6w
+            t6 = jobs._tiles(os.path.join(d, 'job6w'), 'tiles', 1)['01']
+            assert (max(t['x'] + t['w'] for t in t6), max(t['y'] + t['h'] for t in t6)) == tuple(j6w['text_layer']['s01']['px'])
             print('  tiles read by gcme-pid-digitization/server/jobs.py OK')
     print('prep selfcheck OK')
 

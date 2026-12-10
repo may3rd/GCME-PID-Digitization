@@ -328,9 +328,19 @@ def call_codex(prompt: str, img_path: Path, high_reasoning: bool = False, model:
 
 
 def snap_polyline_to_ink(pts: list[list[int]], gray_img: Image.Image, search_px: int = 45) -> list[list[int]]:
-    """Snap horizontal and vertical pipe segments onto actual dark ink pixels in s01.png (eliminates 150->600 DPI drift)."""
+    """Snap horizontal and vertical pipe segments onto actual dark ink pixels in s01.png (eliminates 150->600 DPI drift).
+    Takes the nearest row/column with >= 70 % of the best ink cover, not the darkest one: a run broken by a valve symbol
+    must not lose to an unbroken dimension line a few px away (LT-1002 CN2 tube on 0010)."""
     if len(pts) < 2:
         return pts
+
+    def nearest_band(sc: dict, m: int) -> int:  # darkest row of the strong band nearest m (ties: nearest m), never another line's
+        ok = {v for v, n in sc.items() if n >= 0.7 * max(sc.values())}
+        a = b = min(ok, key=lambda v: abs(v - m))
+        while a - 1 in ok: a -= 1
+        while b + 1 in ok: b += 1
+        return max(range(a, b + 1), key=lambda v: (sc[v], -abs(v - m)))
+
     w, h = gray_img.size
     pix = gray_img.load()
     out = [list(p) for p in pts]
@@ -343,11 +353,9 @@ def snap_polyline_to_ink(pts: list[list[int]], gray_img: Image.Image, search_px:
             ym = int(round((y1 + y2) * 0.5))
             xa, xb = max(0, min(x1, x2)), min(w - 1, max(x1, x2))
             step = max(2, (xb - xa) // 40)
-            best_y, best_score = ym, -1
-            for y in range(max(0, ym - search_px), min(h - 1, ym + search_px) + 1):
-                dark = sum(1 for x in range(xa, xb + 1, step) if pix[x, y] < 170)
-                if dark > best_score or (dark == best_score and abs(y - ym) < abs(best_y - ym)):
-                    best_score, best_y = dark, y
+            sc = {y: sum(1 for x in range(xa, xb + 1, step) if pix[x, y] < 170) for y in range(max(0, ym - search_px), min(h - 1, ym + search_px) + 1)}
+            best_score = max(sc.values())
+            best_y = nearest_band(sc, ym)
             if best_score >= max(3, ((xb - xa) // step) // 4):
                 out[i][1] = best_y
                 out[i + 1][1] = best_y
@@ -356,11 +364,9 @@ def snap_polyline_to_ink(pts: list[list[int]], gray_img: Image.Image, search_px:
             xm = int(round((x1 + x2) * 0.5))
             ya, yb = max(0, min(y1, y2)), min(h - 1, max(y1, y2))
             step = max(2, (yb - ya) // 40)
-            best_x, best_score = xm, -1
-            for x in range(max(0, xm - search_px), min(w - 1, xm + search_px) + 1):
-                dark = sum(1 for y in range(ya, yb + 1, step) if pix[x, y] < 170)
-                if dark > best_score or (dark == best_score and abs(x - xm) < abs(best_x - xm)):
-                    best_score, best_x = dark, x
+            sc = {x: sum(1 for y in range(ya, yb + 1, step) if pix[x, y] < 170) for x in range(max(0, xm - search_px), min(w - 1, xm + search_px) + 1)}
+            best_score = max(sc.values())
+            best_x = nearest_band(sc, xm)
             if best_score >= max(3, ((yb - ya) // step) // 4):
                 out[i][0] = best_x
                 out[i + 1][0] = best_x
@@ -516,7 +522,8 @@ def _iou(a: list[int], b: list[int]) -> float:
 
 
 def deduplicate_items(raw_items: list[dict], iou_thresh: float = 0.35, center_thresh: float = 18.0) -> list[dict]:
-    """Deduplicate overlapping symbol detections across adjacent tiles via union-find."""
+    """Deduplicate overlapping symbol detections across adjacent tiles via union-find. A box cut by its tile's edge
+    (`clipped`) also joins a same-category box from another tile that holds >= 80 % of it (a sliver of the full symbol)."""
     n = len(raw_items)
     parent = list(range(n))
 
@@ -536,7 +543,10 @@ def deduplicate_items(raw_items: list[dict], iou_thresh: float = 0.35, center_th
                 continue
             bj = raw_items[j]["bbox_px"]
             cxj, cyj = (bj[0] + bj[2]) * 0.5, (bj[1] + bj[3]) * 0.5
-            if _iou(bi, bj) >= iou_thresh or math.hypot(cxi - cxj, cyi - cyj) <= center_thresh:
+            inter = max(0, min(bi[2], bj[2]) - max(bi[0], bj[0])) * max(0, min(bi[3], bj[3]) - max(bi[1], bj[1]))
+            small = min((bi[2] - bi[0]) * (bi[3] - bi[1]), (bj[2] - bj[0]) * (bj[3] - bj[1]))
+            sliver = (raw_items[i].get("clipped") or raw_items[j].get("clipped")) and small > 0 and inter >= 0.8 * small
+            if sliver or _iou(bi, bj) >= iou_thresh or math.hypot(cxi - cxj, cyi - cyj) <= center_thresh:
                 ra, rb = find(i), find(j)
                 if ra != rb:
                     parent[rb] = ra
@@ -552,6 +562,7 @@ def deduplicate_items(raw_items: list[dict], iou_thresh: float = 0.35, center_th
         tags = [g["tag"] for g in grp if g.get("tag")]
         best_tag = max(tags, key=len) if tags else ""
         base = dict(grp[0])
+        base.pop("clipped", None)
         base["id"] = f"s01-I{k:03d}"
         base["tag"] = best_tag
         base["type"] = normalize_type(base["category"], base.get("type", ""), best_tag)
@@ -609,7 +620,7 @@ def end_body_hits(pts: list[list[int]], bodies: list[dict], tol: float, ends: tu
     tol, holds the end (the box it lies in first), then up to two more bodies touching it beyond the end (a PSV behind
     its inlet reducer). The centre corridor misses a large body whose pipe stops at its edge; ends = (start free, end free).
     Beyond the start s_pos < 0, beyond the end s_pos > path length, so the chain sorts in drawing order."""
-    grow = lambda b: [b[0] - tol, b[1] - tol, b[2] + tol, b[3] + tol]
+    grow = lambda b, t=tol: [b[0] - t, b[1] - t, b[2] + t, b[3] + t]
     touch = lambda a, b: a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
     ctr = lambda b: ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
     box_d = lambda q, b: math.hypot(max(b[0] - q[0], 0, q[0] - b[2]), max(b[1] - q[1], 0, q[1] - b[3]))
@@ -630,7 +641,7 @@ def end_body_hits(pts: list[list[int]], bodies: list[dict], tol: float, ends: tu
             half = abs(u[1]) * (pb[2] - pb[0]) / 2 + abs(u[0]) * (pb[3] - pb[1]) / 2 + tol  # prev body's half-size across the pipe
             off = lambda b: ((ctr(b["bbox_px"])[0] - ctr(pb)[0]) * u[0] + (ctr(b["bbox_px"])[1] - ctr(pb)[1]) * u[1],   # along
                              abs((ctr(b["bbox_px"])[0] - ctr(pb)[0]) * u[1] - (ctr(b["bbox_px"])[1] - ctr(pb)[1]) * u[0]))  # across
-            beyond = [b for b in cand if b not in chain and touch(grow(b["bbox_px"]), pb) and off(b)[0] > 0 and off(b)[1] <= half]
+            beyond = [b for b in cand if b not in chain and touch(grow(b["bbox_px"], 2 * tol), grow(pb, 2 * tol)) and off(b)[0] > 0 and off(b)[1] <= half]  # a stub up to 4 tol may part them
             if not beyond:
                 break
             chain.append(min(beyond, key=lambda b: math.dist(ctr(b["bbox_px"]), ctr(chain[-1]["bbox_px"]))))
@@ -707,9 +718,10 @@ def main() -> None:
     parser.add_argument("--model", type=str, default="", help="Model for every step (default: RUN/model_config.json, env GARNET_MODEL, else the provider default)")
     parser.add_argument("--step-model", action="append", default=[], metavar="STEP=MODEL", help="Model for one step: symbols, trace, recover (repeatable; beats --model)")
     parser.add_argument("--detect-bbox", type=str, default="auto",
-                        help="Area of the 300 DPI sheet to tile for symbol detection: x1,y1,x2,y2 (e.g. drawing only, without title "
+                        help="Area of the rendered sheet (--dpi px) to tile for symbol detection: x1,y1,x2,y2 (e.g. drawing only, without title "
                              "block / data block), 'auto' (OpenCV crop + window + title-block white-out, cv_crop.py; default) or 'none' (whole sheet)")
-    parser.add_argument("--min-overlap", type=int, default=225, help="Minimum tile overlap px (15%% of 1500; > largest symbol)")
+    parser.add_argument("--dpi", type=int, choices=(300, 600), default=300, help="Render dpi of the detection tiles, tile check and R23 crops")
+    parser.add_argument("--min-overlap", type=int, default=0, help="Minimum tile overlap px (default 225 at 300 dpi, 450 at 600: > largest symbol)")
     args = parser.parse_args()
     global EFFORT
     EFFORT = args.effort
@@ -735,7 +747,7 @@ def main() -> None:
     t0 = time.perf_counter()
     prep_cmd = ["python3", str(scripts / "prep.py"), str(args.source), str(run)]
     if args.source.suffix.lower() == ".pdf":
-        prep_cmd += ["--dpi", "300", "--overlap", str(args.min_overlap)]
+        prep_cmd += ["--dpi", str(args.dpi), "--overlap", str(args.min_overlap or round(225 * args.dpi / 300))]
         if args.detect_bbox != "none":
             prep_cmd += ["--detect-bbox", args.detect_bbox]
     subprocess.check_call(prep_cmd)
@@ -813,9 +825,10 @@ def main() -> None:
                 "ports": [], "status": "HOLD" if d.get("status") == "HOLD" else "OK",
                 "hold_reason": d.get("hold_reason") or "", "type_basis": "terra_v2_tile_local",
                 "confidence": "high", "source_tile": tname,
+                "clipped": bool(d.get("edge_clipped")) or (in_tile and (min(b[0], b[1]) <= 2 or b[2] >= r["tile"]["size_px"][0] - 2 or b[3] >= r["tile"]["size_px"][1] - 2)),
             })
 
-    items = deduplicate_items(raw_items)
+    items = deduplicate_items(raw_items, center_thresh=18.0 * render_dpi / 300)  # 18 px was tuned at 300 dpi
     print(f"Symbol deduplication: {len(raw_items)} raw -> {len(items)} unique items", flush=True)
     # saved now so a trace failure below never loses the paid symbol reads (rewritten with trace additions at the end)
     (run / "symbols").mkdir(exist_ok=True)
@@ -1202,7 +1215,7 @@ def main() -> None:
     if model_for("trace"):
         tt_cmd += ["--model", model_for("trace")]
     subprocess.run(tt_cmd, check=False)
-    metrics.append({"step": f"6c {args.provider} tile trace check ({len(tiles)} tiles, 300dpi)", "provider": args.provider, "elapsed_s": round(time.perf_counter() - t_tt, 2)})
+    metrics.append({"step": f"6c {args.provider} tile trace check ({len(tiles)} tiles, {render_dpi}dpi)", "provider": args.provider, "elapsed_s": round(time.perf_counter() - t_tt, 2)})
 
     # Step 6c (cont.): Rule R23 Pass 3 zoomed 300 DPI recovery for any floating valves or measurement instruments
     t_r23 = time.perf_counter()
@@ -1210,7 +1223,7 @@ def main() -> None:
     if model_for("recover"):
         r23_cmd += ["--model", model_for("recover")]
     subprocess.run(r23_cmd, check=False)
-    metrics.append({"step": f"6c {args.provider} R23 Pass 3 floating-symbol 300dpi recovery", "provider": args.provider, "elapsed_s": round(time.perf_counter() - t_r23, 2)})
+    metrics.append({"step": f"6c {args.provider} R23 Pass 3 floating-symbol {render_dpi}dpi recovery", "provider": args.provider, "elapsed_s": round(time.perf_counter() - t_r23, 2)})
 
     # Step 6c (cont.): 600 DPI hold re-read of what the ink shows but no record covers (missed valves / blinds / instruments, check-valve shape)
     t_hr = time.perf_counter()

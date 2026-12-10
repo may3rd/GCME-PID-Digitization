@@ -419,7 +419,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
     job = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}
     dpi = int(job.get("dpi") or 600)  # s01.png render dpi (run_terra_pipeline renders 300)
     k = dpi / 600.0                   # every px constant below was tuned on a 600 dpi sheet
-    sc = max(1.0, dpi / 300.0)        # downscale to 300 dpi for the model, never upscale
+    sc = max(1.0, dpi / 600.0)        # crop at the render dpi (300 or 600), never upscale
     crop_dpi = round(dpi / sc)
 
     floating = find_floating_targets(items, conn)

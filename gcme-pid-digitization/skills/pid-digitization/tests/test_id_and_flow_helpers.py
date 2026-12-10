@@ -49,6 +49,10 @@ red_a = {"id": "REDA", "bbox_px": [800, 930, 830, 954]}
 assert [i for _, i in sorted(end_body_hits([[800, 942], [1506, 942]], [psv_a, red_a], 6))] == ["PSVA", "REDA"]
 gate = {"id": "G", "bbox_px": [860, 934, 878, 950]}  # an inline valve further along the path is not beyond the end
 assert "G" not in [i for _, i in end_body_hits([[800, 942], [1506, 942]], [psv_a, red_a, gate], 6)]
+# PSV-1001A (0010, 600 dpi): a tight body box and a 35 px outlet stub before the reducer; the chain still reaches the PSV
+psv_t = {"id": "PSVT", "bbox_px": [6093, 755, 6154, 816]}
+red_t = {"id": "REDT", "bbox_px": [6189, 762, 6235, 808]}
+assert [i for _, i in sorted(end_body_hits([[6177, 786], [6512, 786]], [psv_t, red_t], 12))] == ["PSVT", "REDT"]  # tol 12 at 600 dpi
 # a reducer beside the PSV (below it, off the outlet's axis) is not part of the outlet chain
 psv_b = {"id": "PSVB", "bbox_px": [2632, 602, 2696, 644]}
 red_b = {"id": "REDB", "bbox_px": [2668, 642, 2692, 666]}
@@ -58,3 +62,19 @@ from run_terra_pipeline import bodies_at  # noqa: E402
 psv_box = [2500, 1263, 2542, 1296]
 assert bodies_at([2515, 1290], [psv_box], 12) & bodies_at([2531, 1278], [psv_box], 12) == {0}
 assert not bodies_at([2515, 1396], [psv_box], 12)  # the inlet's tee end on the CWR line is off the body
+# a sliver of a valve cut at a tile edge (0010 at 600 dpi: IoU 0.33, centres 22 px apart) merges into the full valve
+from run_terra_pipeline import deduplicate_items  # noqa: E402
+v = lambda b, t, c=False: {"category": "valve", "tag": "", "type": "gate valve", "bbox_px": b, "status": "OK", "source_tile": t, "clipped": c}
+assert len(deduplicate_items([v([5952, 1052, 5988, 1118], "r0c4"), v([5952, 1096, 5988, 1118], "r1c4", True)], center_thresh=18)) == 1
+assert len(deduplicate_items([v([5952, 1052, 5988, 1118], "r0c4"), v([5952, 1096, 5988, 1118], "r1c4")], center_thresh=18)) == 2  # not cut (IoU 0.33, 22 px): stays
+# a tube on a line broken by a valve symbol stays there; it does not jump to the unbroken dimension line 11 px below
+from PIL import Image, ImageDraw  # noqa: E402
+from run_terra_pipeline import snap_polyline_to_ink  # noqa: E402
+g = Image.new("L", (400, 100), 255); dr = ImageDraw.Draw(g)
+dr.line([(20, 40), (170, 40)], fill=0); dr.line([(230, 40), (380, 40)], fill=0)  # CN2 line, valve gap 170..230
+dr.line([(10, 51), (390, 51)], fill=0)                                          # dimension guide
+assert snap_polyline_to_ink([[380, 40], [20, 40]], g, 24) == [[380, 40], [20, 40]]
+assert snap_polyline_to_ink([[380, 45], [20, 45]], g, 24)[0][1] in (40, 51)      # drifted read still lands on ink
+assert snap_polyline_to_ink([[380, 30], [20, 30]], g, 24)[0][1] == 40           # drift from above: nearest strong line
+g2 = Image.new("L", (400, 100), 255); ImageDraw.Draw(g2).rectangle([20, 40, 380, 47], fill=0)  # 8 px thick main line
+assert snap_polyline_to_ink([[380, 30], [20, 30]], g2, 24)[0][1] == 40                       # onto the line (its nearest full row)
