@@ -590,6 +590,28 @@ def pt_poly_proj(px: float, py: float, pts: list[list[int]]) -> tuple[float, flo
     return best_d, best_s, best_q
 
 
+def is_tag_bubble(it: dict, K: float) -> bool:
+    """A PSV / CV tag bubble (near-square, >= 140 px at 600 dpi) beside its body: never inline in a pipe (it is folded
+    onto the body at finalize). K = dpi / 600."""
+    b = it.get("bbox_px") or [0, 0, 0, 0]
+    w, h = b[2] - b[0], b[3] - b[1]
+    tag = str(it.get("tag") or "").strip()
+    return min(w, h) >= 140 * K and min(w, h) >= 0.75 * max(w, h) and bool(PSV_TAG_RE.match(tag) or CV_TAG_RE.match(tag))
+
+
+def end_body_hits(pts: list[list[int]], bodies: list[dict], tol: float, ends: tuple = (True, True)) -> list[tuple[float, str]]:
+    """(s_pos, id) for an inline body (valve, PSV, blind...) whose box, grown by tol, holds a free end of the path.
+    The centre corridor misses a large body (a PSV) whose pipe stops at its edge; ends = (start free, end free)."""
+    out = []
+    for free, ep in zip(ends, (pts[0], pts[-1])):
+        near = [b for b in bodies if free and b.get("bbox_px") and b["bbox_px"][0] - tol <= ep[0] <= b["bbox_px"][2] + tol and b["bbox_px"][1] - tol <= ep[1] <= b["bbox_px"][3] + tol]
+        if near:
+            b = min(near, key=lambda b: (math.hypot(max(b["bbox_px"][0] - ep[0], 0, ep[0] - b["bbox_px"][2]), max(b["bbox_px"][1] - ep[1], 0, ep[1] - b["bbox_px"][3])),  # the box it is in
+                                         math.hypot(ep[0] - (b["bbox_px"][0] + b["bbox_px"][2]) / 2, ep[1] - (b["bbox_px"][1] + b["bbox_px"][3]) / 2)))
+            out.append((pt_poly_proj(ep[0], ep[1], pts)[1], b["id"]))
+    return out
+
+
 def verify_polyline_ink(pts: list[list[int]], gray_img: Image.Image, min_ratio: float = 0.25) -> tuple[bool, float]:
     """Verify a traced pipe actually lies on dark ink pixels (rejects hallucinated bridges across empty whitespace)."""
     if len(pts) < 2:
@@ -1003,7 +1025,7 @@ def main() -> None:
     # Inline items (valve, special non-nozzle): 42 px corridor at 600 dpi (21 px at 300) around the ink-snapped polyline
     inline_nodes = [
         {"id": it["id"], "px": [(it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5]}
-        for it in items if it["category"] == "valve" or (it["category"] == "special" and it.get("type") != "nozzle")
+        for it in items if (it["category"] == "valve" or (it["category"] == "special" and it.get("type") != "nozzle")) and not is_tag_bubble(it, K)
     ]
     # Also allow inline tee pass-through when a header passes directly over a tee (within 35 px at 600 dpi)
     tee_inline_nodes = [{"id": t["tee_id"], "px": t["px"]} for t in tees_out]
@@ -1025,6 +1047,8 @@ def main() -> None:
             d, s_pos, _ = pt_poly_proj(ln["px"][0], ln["px"][1], pts)
             if d <= 42.0 * K:
                 hits.append((s_pos, ln["id"]))
+        bodies = [it for it in items if any(it["id"] == n["id"] for n in inline_nodes)]
+        hits += [h for h in end_body_hits(pts, bodies, 12.0 * K, (not start_id, not end_id)) if h[1] not in {x[1] for x in hits}]
         for tn in tee_inline_nodes:
             if tn["id"] in (start_id, end_id):
                 continue

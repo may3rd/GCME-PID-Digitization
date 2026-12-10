@@ -146,7 +146,7 @@ def hold_reread_for_run(run: Path, provider: str, model: str = "") -> dict:
     conn = json.loads((run / "lines/connections.json").read_text())
     dpi = int(json.loads((run / "job.json").read_text()).get("dpi") or 600)
     k = dpi / 300.0
-    findings = [f for f in ink_extract.missing(run, items) if f["kind"] != "check_box"]  # the ink gate snaps boxes itself
+    findings = [f for f in ink_extract.missing(run, items) if f["kind"] not in ("check_box", "blind_box")]  # the ink gate snaps boxes itself
     out = run / "audit/hold_reread"
     out.mkdir(parents=True, exist_ok=True)
     api_key = load_provider_key(provider) if provider in PROVIDER_ENV_VARS else ""

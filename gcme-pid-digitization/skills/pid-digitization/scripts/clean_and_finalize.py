@@ -248,7 +248,8 @@ def ink_gate(run: Path, items: list[dict], conn: dict) -> list[str]:
     """Deterministic ink checks (scripts/ink_extract.py): every traced pipe segment >= 60 px @300 dpi must lie on drawn
     ink for >= half its length (symbol boxes count as covered), and every finding of ink_extract.missing (an uncovered
     instrument circle, bow-tie valve or spectacle blind; a check valve with no drawn Z) becomes a reader hold in
-    conn["holds"]. A check valve whose box misses its drawn Z is snapped onto it; nothing else is moved or deleted.
+    conn["holds"]. A check valve whose box misses its drawn Z is snapped onto it, and a spectacle blind's box grows to
+    its whole drawn extent (ring, disk, stem, flange bars); nothing else is moved or deleted.
     A finding the 600 DPI hold re-read (hold_reread.py) settled (not a symbol, or a check valve after all) is logged,
     not held."""
     import ink_extract
@@ -282,10 +283,10 @@ def ink_gate(run: Path, items: list[dict], conn: dict) -> list[str]:
             h = {"id": f"BLIND-{cx}-{cy}", "reason": f"item_missing: spectacle blind (ring and {'horizontal' if f['ori'] == 'H' else 'vertical'} stem) at ({cx},{cy}) matches no read blind; possible missed spectacle blind"}
         elif kind == "check_type":
             h = {"id": f"VALVE-TYPE-{f['item_id']}", "reason": f"item_type: {f['item_id']} read as check valve, but no Z stroke joins its end bars (a check valve's diagonal does); possibly a butterfly valve"}
-        else:  # check_box: the read box is off the drawn Z: snap it, keep the read one
+        else:  # check_box / blind_box: the read box misses part of the drawn symbol: snap it, keep the read one
             it = by_id[f["item_id"]]
             it.setdefault("attributes", {})["bbox_read_px"] = it["bbox_px"]
-            log.append(f"bbox: {it['id']} check valve box {it['bbox_px']} snapped to its drawn Z {f['box']}")
+            log.append(f"bbox: {it['id']} {'check valve box' if kind == 'check_box' else 'spectacle blind box'} {it['bbox_px']} snapped to its drawn extent {f['box']}")
             it["bbox_px"] = f["box"]
             continue
         holds.append(dict(h, px=[cx, cy]))
@@ -2729,7 +2730,7 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
     ink_log = ink_gate(run, cleaned, conn)
     (run / "audit/ink_gate.json").write_text(json.dumps(ink_log, indent=2) + "\n")
     n_snap = sum(1 for m in ink_log if m.startswith("bbox:"))
-    print(f"Ink gate: {len(ink_log) - n_snap} holds, {n_snap} check-valve boxes snapped (audit/ink_gate.json)")
+    print(f"Ink gate: {len(ink_log) - n_snap} holds, {n_snap} symbol boxes snapped to drawn ink (audit/ink_gate.json)")
 
     (run / "symbols/items.json").write_text(json.dumps(cleaned, indent=2) + "\n")
     with (run / "symbols/items.csv").open("w", newline="") as f:

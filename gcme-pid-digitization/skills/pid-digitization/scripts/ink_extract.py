@@ -142,6 +142,31 @@ def spectacles(gray: np.ndarray, dpi: int) -> list[list]:
     return out
 
 
+def blind_box(gray: np.ndarray, cx: float, cy: float, foot: list, dpi: int) -> list[int]:
+    """A spectacle blind's whole drawn extent: the ring at (cx, cy), the filled disk beyond it when drawn, the stem to its
+    foot, and the flange bars (-| |-) across the pipe either side of the foot, within 16*k px along the pipe."""
+    k = dpi / 300.0
+    ink = gray < DARK
+    h, w = ink.shape
+    dark = lambda x, y: 0 <= x < w and 0 <= y < h and ink[int(round(y)), int(round(x))]
+    fx, fy = foot
+    n = max(1.0, abs(fx - cx) + abs(fy - cy))
+    ux, uy = (fx - cx) / n, (fy - cy) / n  # toward the pipe
+    r = 5 * k
+    xs, ys = [cx - r, cx + r, fx], [cy - r, cy + r, fy]
+    dx, dy = cx - ux * 1.8 * r, cy - uy * 1.8 * r  # the filled disk on the far side of the ring
+    if dark(dx, dy):
+        xs += [dx - r, dx + r]
+        ys += [dy - r, dy + r]
+    for t in range(-round(16 * k), round(16 * k) + 1):  # a bar crosses the pipe axis with ink on both sides
+        bx, by = fx - uy * t, fy + ux * t
+        side = lambda sg: sum(dark(bx + sg * ux * o, by + sg * uy * o) for o in range(round(2 * k), round(9 * k)))
+        if side(1) >= 4 * k and side(-1) >= 4 * k:
+            xs += [bx + ux * 9 * k, bx - ux * 9 * k]
+            ys += [by + uy * 9 * k, by - uy * 9 * k]
+    return [round(min(xs)), round(min(ys)), round(max(xs)), round(max(ys))]
+
+
 def check_valve_z(gray: np.ndarray, bbox: list, dpi: int) -> tuple[bool | None, list | None]:
     """A check valve is drawn as a Z: two bars across the pipe joined by a diagonal (with its arrowhead). A butterfly
     valve's slash-and-dot sits between flange bars touching neither, and a flange pair has no diagonal. The window is
@@ -255,6 +280,7 @@ def missing(run: Path, items: list[dict]) -> list[dict]:
       blind       spectacle blind no blind item covers                                 + "ori"
       check_type  item read as check valve with no drawn Z (possibly butterfly)        + "item_id"
       check_box   check valve whose read box misses its drawn Z (IoU < 0.4)            + "item_id", "box"
+      blind_box   read spectacle blind whose box leaves out part of its drawn extent    + "item_id", "box" (the union)
     """
     _, circ, bt, sp = load(run)
     job = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}
@@ -275,6 +301,15 @@ def missing(run: Path, items: list[dict]) -> list[dict]:
     out += [{"kind": "blind", "px": [cx, cy], "ori": o, "foot": foot} for cx, cy, o, _, foot in sp if in_win((cx, cy)) and not any(inside((cx, cy), b) for b in blinds)]
     if (run / "pages/s01.png").is_file():
         gray = np.asarray(Image.open(run / "pages/s01.png").convert("L"))
+        blind_items = [it for it in items if it.get("bbox_px") and re.search(r"blind|spectacle", str(it.get("type") or ""), re.I)]
+        for cx, cy, _, _, foot in sp:  # a read blind's box takes in the whole drawn blind, flange bars included
+            it = next((it for it in blind_items if inside((cx, cy), grow(it["bbox_px"], 10 * k))), None)
+            if it:
+                full = blind_box(gray, cx, cy, foot, dpi)
+                b = it["bbox_px"]
+                box = [min(b[0], full[0]), min(b[1], full[1]), max(b[2], full[2]), max(b[3], full[3])]
+                if box != b:
+                    out.append({"kind": "blind_box", "px": [cx, cy], "item_id": it["id"], "box": box})
         for it in items:
             if "check" not in str(it.get("type") or "").lower() or not it.get("bbox_px"):
                 continue
@@ -338,6 +373,13 @@ def _selfcheck() -> None:
     found = sorted((x, y, o, foot) for x, y, o, _, foot in spectacles(np.asarray(sb), 300))
     assert len(found) == 2 and abs(found[0][0] - 24) <= 2 and found[0][2] == "V" and abs(found[1][0] - 84) <= 2 and found[1][2] == "H", found
     assert abs(found[0][3][1] - 61) <= 2 and abs(found[1][3][0] - 121) <= 2, found  # feet at the stems' ends
+    fb = Image.new("L", (120, 120), 255)
+    d = ImageDraw.Draw(fb)
+    d.line([(60, 0), (60, 50)], fill=0); d.line([(60, 66), (60, 119)], fill=0)        # vertical pipe broken at 50..66
+    d.line([(52, 50), (68, 50)], fill=0); d.line([(52, 66), (68, 66)], fill=0)        # flange bars -| |-
+    d.ellipse([20, 54, 28, 62], outline=0); d.line([(28, 58), (60, 58)], fill=0)      # ring + stem into the gap
+    bx = blind_box(np.asarray(fb), 24, 58, [60, 58], 300)
+    assert bx[0] <= 20 and bx[1] <= 50 and bx[2] >= 68 and bx[3] >= 66, bx           # ring, stem and both bars
     print("ink_extract selfcheck OK")
 
 

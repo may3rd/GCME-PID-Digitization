@@ -23,6 +23,8 @@ from run_terra_pipeline import (
     norm_tag,
     parse_line_fields,
     renumber_pipes,
+    end_body_hits,
+    is_tag_bubble,
     pt_poly_proj,
     snap_polyline_to_ink,
     verify_polyline_ink,
@@ -180,7 +182,7 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
     opc_by_id = {it["id"]: it for it in items if it["category"] == "offpage"}
     inline_nodes = [
         {"id": it["id"], "px": item_center(it), "cat": it["category"]}
-        for it in items if it["category"] == "valve" or (it["category"] == "special" and it.get("type") != "nozzle")
+        for it in items if (it["category"] == "valve" or (it["category"] == "special" and it.get("type") != "nozzle")) and not is_tag_bubble(it, k)
     ]
     tag_items = [it for it in items if it["category"] in ("instrument", "valve", "equipment", "offpage")]
     by_norm_tag = {norm_tag(it["tag"]): it for it in tag_items if it.get("tag")}
@@ -265,11 +267,14 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
             if end_id in opc_by_id:
                 pts = clip_end_at_bbox(pts, opc_by_id[end_id]["bbox_px"], is_start=False)
 
+            if start_id and start_id == end_id:  # both ends on one node: a re-trace of ink already in the model, not a pipe
+                continue
             hits = []
             for ln in inline_nodes:
                 d, s_pos, _ = pt_poly_proj(ln["px"][0], ln["px"][1], pts)
                 if d <= 40.0 * k:
                     hits.append((s_pos, ln["id"]))
+            hits += [h for h in end_body_hits(pts, [item_by_id[n["id"]] for n in inline_nodes], 12.0 * k, (not start_id, not end_id)) if h[1] not in {x[1] for x in hits}]
             for t in tees:
                 if t["tee_id"] in (start_id, end_id):
                     continue
@@ -294,6 +299,9 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
                 else:
                     continue
 
+            body = {n for n in seq if not n.startswith(("T", "OE-"))}  # a tee may be one this pipe just spliced
+            if len(body) >= 2 and any(body <= set(p["nodes"]) for p in pipes):  # its items already on one pipe: the same run again
+                continue
             lid = f"s01-L{len(pipes) + 1:02d}"
             lno = (rp.get("line_number") or "").strip()
             lf = parse_line_fields(lno, rp.get("size"))

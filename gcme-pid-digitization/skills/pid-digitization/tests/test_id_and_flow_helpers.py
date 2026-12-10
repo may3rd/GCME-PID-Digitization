@@ -30,3 +30,16 @@ print("id/flow helpers OK")
 # an LO / LC valve read with its position as tag stays a valve; a bare label does not
 assert C.is_valve_body("valve", "gate valve") and C.is_valve_body("valve", "gate_valve")
 assert not C.is_valve_body("valve", "valve position label") and not C.is_valve_body("note", "annotation") and not C.is_valve_body("valve", "")
+
+# a pipe that stops at a PSV's box edge ends on the PSV (its centre is outside the inline corridor)
+from run_terra_pipeline import end_body_hits  # noqa: E402
+psv = {"id": "PSV", "bbox_px": [2632, 602, 2696, 644]}
+assert [i for _, i in end_body_hits([[2633, 621], [2464, 621]], [psv], 6)] == ["PSV"]
+assert end_body_hits([[2633, 621], [2464, 621]], [psv], 6, (False, True)) == []          # start already on a node
+assert end_body_hits([[2600, 621], [2464, 621]], [psv], 6) == []                         # 32 px short: not on it
+red = {"id": "RED", "bbox_px": [2668, 642, 2692, 666]}  # reducer just below the PSV: the end is inside the PSV, near the reducer
+assert [i for _, i in end_body_hits([[2679, 640], [2679, 1085]], [red, psv], 6)] == ["PSV"]
+from run_terra_pipeline import is_tag_bubble  # noqa: E402
+assert is_tag_bubble({"tag": "PSV-0701B", "bbox_px": [2650, 488, 2742, 596]}, 0.5)          # bubble at 300 dpi
+assert not is_tag_bubble({"tag": "PSV 0701B", "bbox_px": [2632, 602, 2696, 644]}, 0.5)      # the body
+assert not is_tag_bubble({"tag": "", "bbox_px": [0, 0, 100, 100]}, 0.5)                     # untagged
