@@ -7,6 +7,7 @@ import base64
 import concurrent.futures
 import csv
 import hashlib
+import http.client
 import json
 import math
 import os
@@ -18,7 +19,6 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from PIL import Image
@@ -26,10 +26,11 @@ from PIL import Image
 import model_select
 
 Image.MAX_IMAGE_PIXELS = None
-SIZE_RE = re.compile(r'^(\d+(?:\s+\d+/\d+|/\d+|[½¼¾])?)\s*["\'”]?')
+SIZE_RE = re.compile(r'^(\d+(?:\s+\d+/\d+|/\d+|[½¼¾])?|[½¼¾])\s*["\'”]?')
+# same groups as clean_and_finalize.LINE_NUM_RE: ¾" sizes, alphanumeric service codes (SC40, S1.5)
 LINE_PARSE_RE = re.compile(
-    r'^(?P<size>\d+(?:\s+\d+/\d+|/\d+|[½¼¾])?)["\'”]?\s*[-–]\s*'
-    r'(?P<service>[A-Z]{1,4})\s*[-–]\s*(?P<unit>\d{2,4})\s*[-–]\s*(?P<seq>\d{4,6}[A-Z]?)'
+    r'^(?P<size>\d+(?:\s*\d+/\d+|/\d+|[½¼¾])?|[½¼¾])["\'”]?\s*[-–]\s*'
+    r'(?P<service>[A-Z][A-Z0-9.]{0,5})\s*[-–]\s*(?P<unit>\d{2,4})\s*[-–]\s*(?P<seq>\d{4,6}[A-Z]?)'
     r'(?:\s*[-–]\s*(?P<spec>[A-Z0-9]{2,6}))?(?:\s*[-–]\s*(?P<ins>[A-Z0-9]{1,4}))?'
 )
 PSV_TAG_RE = re.compile(r'^(?:PSV|PRV|RV|SV)[-\s]?\d', re.I)
@@ -233,9 +234,9 @@ def call_gemini(api_key: str, prompt: str, img_path: Path, high_reasoning: bool 
         "generationConfig": {"temperature": 0},
     }
     req = urllib.request.Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}",
+        f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},  # never in the URL (logs, proxies)
     )
     t0 = time.perf_counter()
     with urllib.request.urlopen(req, timeout=300) as resp:
@@ -265,7 +266,8 @@ def call_vision_provider(provider: str, api_key: str, prompt: str, img_path: Pat
         except urllib.error.HTTPError as e:
             if e.code not in (408, 409, 425, 429) and e.code < 500 or i == attempts - 1:
                 raise
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, subprocess.SubprocessError, KeyError, IndexError):
+        except (urllib.error.URLError, ConnectionError, http.client.HTTPException, TimeoutError, json.JSONDecodeError,
+                subprocess.SubprocessError, KeyError, IndexError):
             if i == attempts - 1:
                 raise
         print(f"[RETRY] {img_path.name} attempt {i + 2}/{attempts}", flush=True)
@@ -659,6 +661,8 @@ def main() -> None:
                      .replace("{{dpi}}", str(render_dpi)).replace("{{source_sha256}}", src_sha))
         try:
             res = call_model(p, run / f, high_reasoning=(args.symbol_reasoning == "high"), step="symbols")
+            if not isinstance(res.get("parsed"), dict):
+                raise ValueError(f"model reply is {type(res.get('parsed')).__name__}, not a JSON object")
         except SystemExit:
             raise
         except Exception as e:  # retries exhausted: this tile is HOLD, the paid tiles are kept
@@ -690,10 +694,11 @@ def main() -> None:
         ox, oy = r["tile"]["origin_px"]
         tname = Path(r["tile"]["file"]).name
         for d in r["detections"]:
-            b = d.get("bbox_tile_px") or d.get("bbox_sheet_px")
+            in_tile = bool(d.get("bbox_tile_px"))  # frame of the box actually used, not mere key presence
+            b = d.get("bbox_tile_px") if in_tile else d.get("bbox_sheet_px")
             if not b or len(b) != 4:
                 continue
-            bpx = [int(round(b[0] + ox)), int(round(b[1] + oy)), int(round(b[2] + ox)), int(round(b[3] + oy))] if "bbox_tile_px" in d else [int(round(v)) for v in b]
+            bpx = [int(round(b[0] + ox)), int(round(b[1] + oy)), int(round(b[2] + ox)), int(round(b[3] + oy))] if in_tile else [int(round(v)) for v in b]
             cls = d.get("class_candidate") or "other"
             tag = (d.get("raw_text") or "").strip()
             cat = classify_symbol(cls, tag)
@@ -708,6 +713,9 @@ def main() -> None:
 
     items = deduplicate_items(raw_items)
     print(f"Symbol deduplication: {len(raw_items)} raw -> {len(items)} unique items", flush=True)
+    # saved now so a trace failure below never loses the paid symbol reads (rewritten with trace additions at the end)
+    (run / "symbols").mkdir(exist_ok=True)
+    (run / "symbols/items.json").write_text(json.dumps(items, indent=2) + "\n")
 
     # Step 6a: Codex High v5 Pass 1 full-sheet topology
     s01_img = Image.open(run / "pages/s01.png").convert("L")
@@ -719,19 +727,39 @@ def main() -> None:
     print(f"[Step 6a] Running Pass 1 full-sheet topology ({pw}x{ph} px)...", flush=True)
     pt_tmpl = (refs / "pipe-tracing-prompt.md").read_text()
     pt_prompt = pt_tmpl.replace("{{sheet_id}}", "01").replace("{{preview_150dpi}}", prev_path.name).replace("{{width}}", str(pw)).replace("{{height}}", str(ph))
-    pt_res = call_model(pt_prompt, prev_path, high_reasoning=True, step="trace")
+    try:
+        pt_res = call_model(pt_prompt, prev_path, high_reasoning=True, step="trace")
+    except SystemExit:
+        raise
+    except Exception as e:
+        raise SystemExit(f"[Step 6a] trace failed after retries ({type(e).__name__}: {e}); symbols kept in symbols/items.json "
+                         "and audit/raw_tiles/ -- rerun the trace, not the tiles")
     pparsed = pt_res["parsed"]
+    if not isinstance(pparsed, dict):
+        raise SystemExit(f"[Step 6a] trace reply is {type(pparsed).__name__}, not a JSON object; symbols kept in symbols/items.json")
     print(f"[Step 6a] Pass 1 done: {len(pparsed.get('pipes', []))} pipes, {len(pparsed.get('tees', []))} tees, {len(pparsed.get('signals', []))} signals ({pt_res['elapsed_s']}s)", flush=True)
     metrics.append({"step": f"6a {args.provider} High v5 topology pass 1", "calls": 1, "provider": args.provider, "cost": round(pt_res["usage"].get("cost", 0.0) or 0.0, 6), "elapsed_s": pt_res["elapsed_s"]})
 
     # Step 6b: High Pass 2 completeness audit (missed branches, bypasses, risers, tees, signals, device_metadata)
     print("[Step 6b] Running Pass 2 completeness audit...", flush=True)
-    p2_res = call_model(build_pass2_prompt(pw, ph, pparsed), prev_path, high_reasoning=True, step="trace")
-    p2 = p2_res["parsed"]
+    try:
+        p2_res = call_model(build_pass2_prompt(pw, ph, pparsed), prev_path, high_reasoning=True, step="trace")
+        p2 = p2_res["parsed"] if isinstance(p2_res.get("parsed"), dict) else {}
+    except SystemExit:
+        raise
+    except Exception as e:  # pass 2 only adds what pass 1 missed: keep pass 1, record the gap
+        print(f"[Step 6b] Pass 2 HOLD after retries: {e!r}", flush=True)
+        (run / "audit").mkdir(exist_ok=True)
+        (run / "audit/pass2_hold.json").write_text(json.dumps({"reason": f"{type(e).__name__}: {e}"}, indent=2) + "\n")
+        p2_res, p2 = {"usage": {}, "elapsed_s": 0}, {}
     print(f"[Step 6b] Pass 2 done: +{len(p2.get('pipes', []))} pipes, +{len(p2.get('tees', []))} tees, +{len(p2.get('signals', []))} signals ({p2_res['elapsed_s']}s)", flush=True)
     metrics.append({"step": f"6b {args.provider} High topology pass 2 (branches/tees/signals)", "calls": 1, "provider": args.provider, "cost": round(p2_res["usage"].get("cost", 0.0) or 0.0, 6), "elapsed_s": p2_res["elapsed_s"]})
 
     # Merge Pass 2 into Pass 1
+    p1_ids = {p.get("id") for p in pparsed.get("pipes", []) if p.get("id")}
+    for p in p2.get("pipes", []):  # both passes number pipes P01..: keep pass-2 ids distinct (pid_map, off-page line_id)
+        if p.get("id") in p1_ids:
+            p["id"] = f"p2-{p['id']}"
     pparsed.setdefault("pipes", []).extend(p2.get("pipes", []))
     existing_tees = pparsed.setdefault("tees", [])
     for nt in p2.get("tees", []):
@@ -865,7 +893,7 @@ def main() -> None:
             rejected_pipes.append({"raw_id": p.get("id"), "line_number": p.get("line_number"), "ink_ratio": ink_ratio, "pts": pts, "reason": "insufficient_dark_ink_whitespace_bridge"})
             continue
         lid = f"s01-L{len(raw_pipes) + 1:02d}"
-        pid_map[p.get("id") or lid] = lid
+        pid_map.setdefault(p.get("id") or lid, lid)
         raw_pipes.append({"lid": lid, "raw": p, "pts": pts, "extra_tees": []})
     if rejected_pipes:
         (run / "audit").mkdir(exist_ok=True)
@@ -908,7 +936,7 @@ def main() -> None:
                     best_hit = (d, j, s_pos, qpt)
             if best_hit:
                 _, j_idx, s_pos, qpt = best_hit
-                tid = f"T{len(tees_out) + 1:02d}"
+                tid = f"T{max((int(t['tee_id'][1:]) for t in tees_out), default=0) + 1:02d}"  # ids have gaps (skipped tees)
                 tees_out.append({
                     "tee_id": tid, "px": qpt, "run_line": raw_pipes[j_idx]["lid"],
                     "branch_lines": [rp["lid"]], "status": "OK", "hold_reason": "",
@@ -1067,15 +1095,15 @@ def main() -> None:
     (run / "dexpi/graph").mkdir(parents=True, exist_ok=True)
     xml_path = run / f"dexpi/{run.name}.xml"
     r_dexpi = subprocess.run(["python3", str(dexpi / "tools/pipes_export.py")], cwd=run, capture_output=True, text=True)
-    if r_dexpi.returncode != 0 or not xml_path.is_file():
-        m = json.loads((run / "model/model.json").read_text())
-        root = ET.Element("PlantModel", {"Sheet": job_cfg["drawing_no"], "Status": "PASS_WITH_HOLDS"})
-        for e in m.get("edges", []):
-            ET.SubElement(root, "PipingNetworkSegment", {"LineID": str(e.get("line_id", "")), "TagName": str(e.get("line_no") or "UNLABELED"), "From": str(e.get("source", "")), "To": str(e.get("target", ""))})
-        ET.ElementTree(root).write(xml_path, encoding="utf-8", xml_declaration=True)
-        (run / "dexpi/graph/dexpi_graph.html").write_text("<!-- pipes_export fallback -->\n")
-        (run / "dexpi/graph/dexpi_roundtrip.md").write_text(f"# Fallback XML\n\n`pipes_export.py`: {r_dexpi.stderr[:300]}\n")
+    dexpi_ok = r_dexpi.returncode == 0 and xml_path.is_file()
+    if not dexpi_ok:  # gate failed: no DEXPI deliverable (a stand-in XML would pass for DEXPI downstream)
+        xml_path.unlink(missing_ok=True)
+        (run / "dexpi/export_failed.md").write_text(
+            f"# DEXPI export FAILED (HOLD)\n\n`pipes_export.py` exit {r_dexpi.returncode}; no `dexpi/{run.name}.xml` written.\n\n"
+            f"```\n{r_dexpi.stderr[-2000:]}\n```\n")
+        print(f"[Step 7] DEXPI export FAILED -> dexpi/export_failed.md (no XML delivered)", flush=True)
     else:
+        (run / "dexpi/export_failed.md").unlink(missing_ok=True)  # from an earlier failed run in this folder
         subprocess.run(["python3", str(dexpi / "tools/validate.py"), str(dexpi / "schema/DEXPI_XML_Schema.xsd"), str(xml_path)], cwd=run, check=False)
         subprocess.run(["python3", str(dexpi / "tools/dexpi_graph.py"), str(xml_path), str(run / "dexpi/graph"), "--compare", str(run / "model/model.json")], cwd=run, check=False)
 
@@ -1083,7 +1111,8 @@ def main() -> None:
     if (run / "dexpi/graph/dexpi_graph.json").is_file():
         freeze_paths.append("dexpi/graph/dexpi_graph.json")
     md5s = {rel: hashlib.md5((run / rel).read_bytes()).hexdigest() for rel in freeze_paths if (run / rel).is_file()}
-    (run / "model/freeze.json").write_text(json.dumps({"job": run.name, "verdict": "PASS WITH HOLDS", "md5": md5s}, indent=2) + "\n")
+    verdict = "PASS WITH HOLDS" if dexpi_ok else "FAIL (DEXPI export failed: dexpi/export_failed.md)"
+    (run / "model/freeze.json").write_text(json.dumps({"job": run.name, "verdict": verdict, "md5": md5s}, indent=2) + "\n")
 
     subprocess.run(["python3", str(scripts / "build_pipes.py")], cwd=run, check=False)
     deliver = run / "deliver"

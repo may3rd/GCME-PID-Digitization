@@ -35,6 +35,22 @@ try:
 except urllib.error.HTTPError:
     assert calls == [1]                                                  # 4xx is not retried
 
+calls.clear()
+import http.client
+def dropped(*a, **k):
+    calls.append(1)
+    if len(calls) == 1:
+        raise http.client.RemoteDisconnected("closed")
+    return {"parsed": {}, "usage": {}, "elapsed_s": 0}
+rtp.call_openrouter = dropped
+rtp.call_vision_provider("openrouter", "k", "p", img, model="m")
+assert calls == [1, 1]                                                   # dropped connection is retried
+
+f = rtp.parse_line_fields('4"-SC40-66-057006-MS13-H', None)
+assert (f["size"], f["service_code"], f["spec"], f["insulation"]) == ("4", "SC40", "MS13", "H"), f
+f = rtp.parse_line_fields('¾"-P-25-0001-A1A', None)
+assert (f["size"], f["service_code"], f["spec"]) == ("¾", "P", "A1A"), f   # leading-fraction size
+
 c = rtp._anthropic_content("STATIC<<<DYNAMIC>>>tail", "b64")
 assert c[0] == {"type": "text", "text": "STATIC", "cache_control": {"type": "ephemeral"}} and c[1]["type"] == "image" and c[2]["text"] == "tail"
 assert "cache_control" not in str(rtp._anthropic_content("one-off", "b64"))
