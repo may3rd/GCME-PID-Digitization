@@ -46,7 +46,8 @@ raw = open(os.path.join(JOB, "model", "model.json"), "rb").read()
 m = json.loads(raw)
 HR = list(csv.DictReader(open(os.path.join(JOB, "model", "holds.csv"), encoding="utf-8")))
 jb = json.load(open(os.path.join(JOB, "job.json")))
-tb = jb.get("title_block", {})
+tb = dict(jb.get("title_block") or {})
+tb.setdefault("drawing_no", jb.get("drawing_no") or jb.get("job") or os.path.basename(os.path.abspath(JOB)))  # run_terra_pipeline writes it top-level
 N = {n["id"]: n for n in m["nodes"]}
 EDGES = m["edges"]
 PROC = [e for e in EDGES if e["kind"] == "process"]
@@ -83,9 +84,23 @@ CLS = {"gate valve": P + "GateValve", "check valve": P + "CheckValve", "control 
        # 14780-8120-25-21-0010 (classes looked up in schema/dexpi-xml-models-2.0.1/Plant.xml)
        "safety relief valve": P + "SafetyValveOrFitting", "ball valve": P + "BallValve", "globe valve": P + "GlobeValve",
        "reducer": P + "PipeReducer", "blankoff": P + "BlindFlange", "orifice flow element": P + "FlowMeasuringElement",
-       "inline item box": P + "PipeFitting", "pressure pickup (pilot sensing point)": P + "PipeFitting"}
-EQ = {"centrifugal pump": E + "CentrifugalPump", "shell and tube heat exchanger": E + "TubularHeatExchanger", "vessel (column)": E + "ProcessColumn"}
+       "inline item box": P + "PipeFitting", "pressure pickup (pilot sensing point)": P + "PipeFitting",
+       # type strings run_terra_pipeline.normalize_type emits (classes looked up in Plant.xml, package Piping)
+       "butterfly valve": P + "ButterflyValve", "plug valve": P + "PlugValve", "needle valve": P + "NeedleValve",
+       "blind flange": P + "BlindFlange", "spec break": P + "PropertyBreak", "strainer": P + "Strainer", "flange": P + "Flange"}
+EQ = {"centrifugal pump": E + "CentrifugalPump", "shell and tube heat exchanger": E + "TubularHeatExchanger", "vessel (column)": E + "ProcessColumn",
+      # Plant.xml package ProcessEquipment
+      "vessel": E + "Vessel", "pressure vessel": E + "PressureVessel", "drum": E + "Vessel", "tank": E + "Tank",
+      "column": E + "ProcessColumn", "tower": E + "ProcessColumn"}
+eq_cls = lambda n: EQ.get(n["type"]) or EQ.get((n["type"] or "").strip().lower())
+FALLBACK = P + "PipeFitting"  # type with no class: generic placeholder, OnHold + AS-READ note (never a guessed class)
+inbound = lambda d: str(d or "").strip().lower() in ("from", "in", "incoming")  # pipeline writes in/out
 SKIP_ATTR = lambda k: k in PROVENANCE or k.endswith("_px") or k in ("ports",)
+
+
+def fits(cls, prop, oid):
+    """oid's class is allowed in cls.prop (the check b.check_refs would otherwise fail the export on)"""
+    return bool(oid) and oid in b.ids and bool(MI.supers_closure(b.ids[oid][1]) & set(MI.prop_types(cls, prop)))
 
 
 def note(cls_txt, text, oid, ident=None):
@@ -184,19 +199,25 @@ piping = {}
 for n in m["nodes"]:
     k = n["kind"]
     cls = None
+    unmapped_type = False
     if k in ("valve", "special", "reducer", "spec_break", "junction") or (k == "equipment" and n["type"] in CLS):
-        cls = CLS.get(n["type"])
-        if not cls:
-            raise SystemExit("no class for %s %s" % (n["id"], n["type"]))
+        cls = CLS.get(n["type"]) or CLS.get((n["type"] or "").strip().lower())
+        if not cls:  # no class for this type: placeholder object on HOLD, listed, so the pipes through it stay connected
+            cls, unmapped_type = FALLBACK, True
+            unm.append([n["id"], n["type"], "no DEXPI class mapped for this type: generic PipeFitting placeholder, OnHold"])
+            report["type without DEXPI class (PipeFitting placeholder, OnHold)"].append("%s %r" % (n["id"], n["type"]))
     elif k == "offpage" and n["id"] in op_row and op_row[n["id"]]["line_id"] in PIPE_IDS:
-        cls = P + ("FlowInPipeOffPageConnector" if op_row[n["id"]]["direction"] == "FROM" else "FlowOutPipeOffPageConnector")
+        cls = P + ("FlowInPipeOffPageConnector" if inbound(op_row[n["id"]]["direction"]) else "FlowOutPipeOffPageConnector")
     if not cls: continue
     oid = sid(n["id"])
     el = b.obj(cls, oid)
     tag = (n.get("tag") or "").strip()
-    if tag:
-        b.s(el, "PipingComponentNumber" if MI.prop(cls, "PipingComponentNumber") else "PositionNumber", tag)
+    tprop = next((x for x in ("PipingComponentNumber", "PositionNumber") if MI.prop(cls, x)), None)
+    if tag and tprop:  # off-page connectors have neither; their text goes to PipeConnectorDescription
+        b.s(el, tprop, tag)
     onhold(el, n)
+    if unmapped_type and (n.get("status") or "").upper() != "HOLD" and MI.prop(cls, "OnHold"):
+        b.enum(el, "OnHold", ENUM_ONHOLD, "OnHold")
     if cls == P + "PropertyBreak":
         b.enum(el, "PipingClassBreak", "Plant/Enumerations.PipingClassBreakClassification", "PipingClassBreak")
     if cls == P + "PipeFitting" and n["type"] == "removable spool":
@@ -223,8 +244,8 @@ for n in m["nodes"]:
                 extra["spec_break %s" % sb["line_id"]] = "%s toward %s / %s toward %s (status %s)" % (sb["spec_a_side"]["spec"], sb["spec_a_side"]["toward"], sb["spec_b_side"]["spec"], sb["spec_b_side"]["toward"], sb["status"])
     if n["type"] == "valve, bowtie with open centre circle":
         extra["DEXPI class"] = "generic OperatedValve (valve type HOLD, not refined)"
-    if n["type"] == "SN item (box tag)":
-        extra["DEXPI class"] = "generic PipeFitting placeholder (item type HOLD)"
+    if n["type"] == "SN item (box tag)" or unmapped_type:
+        extra["DEXPI class"] = "generic PipeFitting placeholder (item type HOLD)" + (" - type %r has no mapped class" % n["type"] if unmapped_type else "")
     if "OffPageConnector" in cls:
         extra.update({"off_page_row": "%s %s %s" % (op_row[n["id"]]["direction"], op_row[n["id"]]["destination"], op_row[n["id"]].get("note", ""))})
     asread(el, n, extra)
@@ -246,8 +267,12 @@ motors = collections.defaultdict(list)
 for e in EDGES:
     if e["kind"] == "driver": motors[e["target"]].append(e["source"])
 for n in m["nodes"]:
-    if n["kind"] != "equipment" or n["type"] not in EQ: continue
-    cls = EQ[n["type"]]; oid = sid(n["id"])
+    if n["kind"] != "equipment" or n["id"] in obj: continue
+    cls = eq_cls(n)
+    if not cls:  # listed, not silently dropped
+        unm.append([n["id"], n["type"], "equipment type has no DEXPI class mapped (add one to EQ from Plant.xml)"])
+        report["equipment without DEXPI class (not exported)"].append("%s %s %r" % (n["id"], n.get("tag", ""), n["type"])); continue
+    oid = sid(n["id"])
     el = b.obj(cls, oid)
     tag = n["tag"]
     b.s(el, "TagName", tag)
@@ -326,7 +351,7 @@ for n in m["nodes"]:
     o = op_row.get(n["id"])
     if not o or o["line_id"] not in SIG_IDS:
         report["off-page connector not mapped"].append(n["id"]); continue
-    cls = I + ("FlowInSignalOffPageConnector" if o["direction"] == "FROM" else "FlowOutSignalOffPageConnector")
+    cls = I + ("FlowInSignalOffPageConnector" if inbound(o["direction"]) else "FlowOutSignalOffPageConnector")
     el = b.obj(cls, sid(n["id"]))
     text(el, "SignalConnectorDescription", o.get("text"))
     r = b.obj(I + "SignalOffPageConnectorReferenceByNumber", "REF_" + sid(n["id"]))
@@ -342,7 +367,7 @@ for n in m["nodes"]:
 actsys, af_of = [], {}
 for e in sig:
     v = N[e["target"]]
-    if v["kind"] == "valve" and e["target"] not in af_of:
+    if v["kind"] == "valve" and e["target"] not in af_of and e["source"] in pif and e["target"] in obj:
         h = pif[e["source"]]; vo = obj[e["target"]]
         af = b.obj(I + "ActuatingFunction", "AF_" + vo)
         b.s(af, "ActuatingFunctionNumber", v["tag"])
@@ -357,11 +382,17 @@ for e in sig:
 
 host_sigs = collections.defaultdict(list)
 for e in sig:
+    if e["source"] not in pif and e["target"] not in pif:  # no instrument end: nothing in DEXPI can compose it
+        unm.append([e["id"], "signal", "neither end (%s, %s) is an instrumentation function; not exported" % (e["source"], e["target"])])
+        report["signal without instrument end (not exported)"].append(e["id"]); continue
     el = b.obj(I + "SignalLineFunction", sid(e["id"]))
     ends = []
-    for w in ("source", "target"):
-        x = e[w]
-        ends.append(af_of.get(x) or obj.get(x))
+    for w, prop in (("source", "Source"), ("target", "Target")):
+        x = e[w]; o = af_of.get(x) or obj.get(x)
+        if o and not fits(I + "SignalLineFunction", prop, o):  # signal drawn to a pipe item / tee / vessel: end left open
+            unm.append([e["id"], "signal", "%s end %s (%s) is not a DEXPI signal %s; end left open" % (w, x, N[x]["type"] if x in N else "tee", prop.lower())])
+            o = None
+        ends.append(o)
     b.ref(el, "Source", [ends[0]]); b.ref(el, "Target", [ends[1]])
     if e["target"] in af_of:
         pid(el, "%s (target valve body %s mapped to its ActuatingFunction)" % (e["id"], e["target"]))
@@ -395,8 +426,10 @@ for L in m["lines"]:
     les = [e for e in PROC if e["line_id"] == lid]
     st = L.get("edge_sizes") or []
     assert len(st) == len(L["nodes"]) - 1 == len(les), ("edge_sizes / nodes / edges count", lid)
+    took = set()
     for k_, x_ in enumerate(st):   # stretch k = nodes[k]..nodes[k+1]; must equal that edge's own size fields
-        ek = [e for e in les if {e["source"], e["target"]} == {L["nodes"][k_], L["nodes"][k_ + 1]}]
+        ek = [e for e in les if e["id"] not in took and {e["source"], e["target"]} == {L["nodes"][k_], L["nodes"][k_ + 1]}][:1]  # a loop line (T-x-T) has two edges on one node pair
+        took.update(e["id"] for e in ek)
         assert len(ek) == 1 and (ek[0]["size"], ek[0]["size_status"]) == (x_["size"], x_["status"]), ("stretch/edge size mismatch", lid, k_)
     vals = {(x_["size"], x_["status"]) for x_ in st}
     sz = next(iter(vals))[0] if len(vals) == 1 and next(iter(vals))[1] == "OK" else ""
@@ -448,6 +481,8 @@ for L in m["lines"]:
                 if nd is None: report["over-connected (more pipes than nodes; item ref only)"].append("%s %s" % (e["id"], x))
             if nd: used[nd] += 1
             item_ref = b.ids[nd][0].getparent().getparent().get("id") if nd and b.ids[nd][0].getparent().getparent().get("type") == E + "Nozzle" else o
+            if not fits(P + "Pipe", ri, item_ref):  # e.g. equipment end with no named nozzle: never point a Pipe at the vessel body
+                report["Pipe end left open (end is not a piping item / nozzle)"].append("%s %s %s" % (e["id"], w, x)); continue
             b.ref(pe, ri, [item_ref]); b.ref(pe, rn, [nd])
         pid(pe, e["id"])
         if not mm:
@@ -471,7 +506,14 @@ for L in m["lines"]:
     pns_list.append(pns); mapped[("line (model.lines)", P + "PipingNetworkSystem")] += 1
     mapped[("process edge", P + "Pipe")] += len(conns)
 orphan = [x for x in piping if x not in line_of_item]
-assert not orphan, ("piping items on no line", orphan)
+if orphan:  # floating items (on no traced line): one OnHold system so they stay in the model, never attached to a guessed line
+    pns = b.obj(P + "PipingNetworkSystem", "UNCONNECTED")
+    seg = b.obj(P + "PipingNetworkSegment", "UNCONNECTED_S1")
+    b.enum(pns, "OnHold", ENUM_ONHOLD, "OnHold"); b.enum(seg, "OnHold", ENUM_ONHOLD, "OnHold")
+    b.ref(pns, "ReferencedNotes", [note("HOLD", "piping items on no traced line (floating): %s" % ", ".join(orphan), "HOLD_UNCONNECTED")])
+    b.comp(seg, "Items", [piping[x] for x in orphan]); b.comp(pns, "Segments", [seg])
+    pid(pns, "piping items on no line (exporter-created)")
+    pns_list.append(pns); report["piping items on no line (system UNCONNECTED, OnHold)"].extend(orphan)
 
 # ---------- model notes, remaining holds, metadata
 for n in m["notes"]:

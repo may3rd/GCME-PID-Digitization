@@ -368,6 +368,26 @@ def clip_end_at_bbox(pts: list[list[int]], bbox: list[int], is_start: bool) -> l
     return out
 
 
+def renumber_pipes(conn: dict, pipes: list[dict]) -> dict:
+    """Give pipes sequential ids s01-L001.. and carry the change to everything that names a pipe: tee run_line /
+    branch_lines, off-page connector line_id, and the H-<line_id> / ref of holds. Returns {old: new}."""
+    m = {}
+    for i, p in enumerate(pipes, start=1):
+        m[p["line_id"]] = p["line_id"] = f"s01-L{i:03d}"
+    for t in conn.get("tees", []):
+        t["run_line"] = m.get(t.get("run_line"), t.get("run_line"))
+        t["branch_lines"] = [m.get(x, x) for x in t.get("branch_lines") or []]
+    for o in conn.get("off_page_connectors", []):
+        o["line_id"] = m.get(o.get("line_id"), o.get("line_id"))
+    for h in conn.get("holds", []):
+        hid = str(h.get("id") or "")
+        if hid.startswith("H-") and hid[2:] in m:
+            h["id"] = "H-" + m[hid[2:]]
+        if h.get("ref") in m:
+            h["ref"] = m[h["ref"]]
+    return m
+
+
 def norm_tag(s: str) -> str:
     return re.sub(r"[\s\-_]+", "", (s or "").upper())
 

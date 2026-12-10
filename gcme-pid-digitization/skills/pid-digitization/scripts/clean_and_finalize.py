@@ -718,6 +718,27 @@ def _reverse_pipe(p: dict) -> None:
         p["edge_sizes"] = list(reversed(p["edge_sizes"]))
 
 
+def orient_by_offpage(p: dict, opc_dir: dict) -> str | None:
+    """R19: flow from an 'in' connector / toward an 'out' connector. Reverses p when its node order runs against that.
+    Returns the connector id used, or None when the ends give no (or conflicting) direction."""
+    nodes = p.get("nodes") or []
+    if not nodes:
+        return None
+    s_dir, e_dir = opc_dir.get(nodes[0]), opc_dir.get(nodes[-1])
+    fwd, rev = s_dir == "in" or e_dir == "out", e_dir == "in" or s_dir == "out"
+    if fwd == rev:
+        return None
+    if rev:
+        _reverse_pipe(p)
+    return nodes[0] if s_dir in ("in", "out") else nodes[-1]
+
+
+def psv_port_side(p: dict, psv: str) -> str | None:
+    """'inlet' | 'outlet' when the pipe names the PSV port it meets (verified port, R21); else None."""
+    t = str((p.get("ports") or {}).get(psv) or "").lower()
+    return "outlet" if re.search(r"\b(outlet|discharge|out)\b", t) else "inlet" if re.search(r"\b(inlet|in)\b", t) else None
+
+
 def _poly_len(pts: list[list[int]]) -> float:
     return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:]))
 
@@ -1355,11 +1376,21 @@ def assign_line_numbers_and_flow(cleaned: list[dict], kept_pipes: list[dict], co
                 p["direction_basis"] = "R19 off-page connector direction (oriented)"
                 propagated_flow += 1
         # 3) Rule R21: PSV inlet/discharge flow consistency
+        #    Only at a verified inlet/outlet port: a pipe ending at a PSV can be either side of it.
         if p.get("flow_status") == "HOLD" and any(n in psv_ids for n in nodes):
-            p["flow_status"] = "INFERRED"
-            p["flow"] = "forward"
-            p["direction_basis"] = "R21 PSV inlet/discharge consistency"
-            propagated_flow += 1
+            end = nodes[-1] if nodes[-1] in psv_ids else nodes[0] if nodes[0] in psv_ids else None
+            side = psv_port_side(p, end) if end else None
+            if side:
+                into_psv = side == "inlet"
+                if (end == nodes[-1]) != into_psv:  # inlet: PSV is the downstream end; outlet: the upstream end
+                    _reverse_pipe(p)
+                    nodes = p["nodes"]
+                p["flow_status"] = "INFERRED"
+                p["flow"] = "forward"
+                p["direction_basis"] = f"R21 PSV {end} {side} port"
+                propagated_flow += 1
+            elif "R21" not in str(p.get("direction_basis") or ""):
+                p["direction_basis"] = "; ".join(x for x in (p.get("direction_basis"), "R21: PSV inlet/outlet port not verified, flow HOLD") if x)
 
     return assigned_ln, propagated_flow
 
@@ -1946,14 +1977,11 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
                 p["size"] = m_sz.group(1) + '"'
                 cleared_det += 1
         if str(p.get("flow_status") or "").upper() == "HOLD":
-            nodes = p.get("nodes") or []
-            for nid in (nodes[:1] + nodes[-1:]):
-                d = opc_dir.get(nid, "")
-                if d in ("in", "out"):
-                    p["flow_status"] = "INFERRED"
-                    p["direction_basis"] = f"offpage_{d}:{nid}"
-                    cleared_det += 1
-                    break
+            used = orient_by_offpage(p, opc_dir)  # reverses the pipe when its node order runs against the connector
+            if used:
+                p["flow_status"], p["flow"] = "INFERRED", "forward"
+                p["direction_basis"] = f"offpage_{opc_dir[used]}:{used}"
+                cleared_det += 1
         for nid in p.get("nodes") or []:
             if lno:
                 line_by_node[nid].append(lno)
@@ -1983,14 +2011,18 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
                 valves = [s for s in (printed_size(i) for i in inline if i.get("category") == "valve") if s]
                 note = str((p.get("size_note") or {}).get("text") or "").strip()
                 sz, sst, sbasis, cands = bypass_size(str(main.get("size") or ""), valves, note,
-                                                     any(i.get("category") == "reducer" for i in inline))
+                                                     any("reducer" in str(i.get("type") or "").lower() for i in inline))
                 p["size_basis"] = f"{sbasis} (main {main.get('line_id', '')})"
                 if sz:
                     p["size"], p["size_status"] = sz, sst
                     p["edge_sizes"] = [{"size": sz, "status": sst, "basis": p["size_basis"]} for _ in range(max(0, len(p.get("nodes") or []) - 1))]
                 else:
                     p["size_candidate"] = cands
-            if str(p.get("flow_status") or "").upper() == "HOLD" and main.get("flow"):
+            mn = main.get("nodes") or []
+            if str(p.get("flow_status") or "").upper() == "HOLD" and main.get("flow") in ("forward", "bidirectional") \
+                    and str(main.get("flow_status") or "").upper() != "HOLD" and nodes[0] in mn and nodes[-1] in mn:
+                if main["flow"] == "forward" and mn.index(nodes[0]) > mn.index(nodes[-1]):
+                    _reverse_pipe(p)  # the bypass runs the same way as the main line between its two tees
                 p["flow"] = main["flow"]
                 p["flow_status"] = "INFERRED"
                 p["direction_basis"] = f"bypass_from_main:{main.get('line_id', '')}"
@@ -2073,10 +2105,11 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
                 score = float((res.get("answers", {}).get("is_tapped_valve_stub") or {}).get("noul") or 0.0)
                 if score >= 0.60:
                     p["flow"] = "N/A (tapped valve)"
-                    p["flow_status"] = "OK"
+                    p["flow_status"] = "N/A"  # no process flow (as R39 dead ends); never shown as a drawn direction
                     p["direction_basis"] = f"jev_tapped_valve_stub (noul={score:.2f})"
                     if vsz and not p.get("size"):
-                        p["size"] = vsz
+                        p["size"], p["size_status"], p["size_basis"] = vsz, "INFERRED", f"jev tapped valve stub: valve {v['id']} size"
+                        p["edge_sizes"] = [{"size": vsz, "status": "INFERRED", "basis": p["size_basis"]} for _ in range(max(0, len(p.get("nodes") or []) - 1))]
                     p["status"] = "OK"
                     p["hold_reason"] = ""
                     return {"id": lid, "kind": kind, "action": "cleared", "score": score, "size": p.get("size", "")}
@@ -2418,8 +2451,8 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
             p["edge_sizes"] = edge_sizes_for(p, sz, len(p["nodes"]) - 1)
             final_pipes.append(p)
     kept_pipes = final_pipes
-    for idx_p, p in enumerate(kept_pipes, start=1):
-        p["line_id"] = f"s01-L{idx_p:03d}"
+    from run_terra_pipeline import renumber_pipes
+    renumber_pipes(conn, kept_pipes)  # tees, off-page rows and H-<line_id> holds follow the new ids
     signals = [s for s in signals if s.get("from_item") in valid_node_ids and s.get("to_item") in valid_node_ids and s.get("from_item") != s.get("to_item")]
     for idx_s, s in enumerate(signals, start=1):
         s["id"] = f"s01-SIG{idx_s:03d}"

@@ -22,6 +22,7 @@ from run_terra_pipeline import (
     load_provider_key,
     norm_tag,
     parse_line_fields,
+    renumber_pipes,
     pt_poly_proj,
     snap_polyline_to_ink,
     verify_polyline_ink,
@@ -101,14 +102,36 @@ def cluster_items(items: list[dict], dist_thresh: float = 540.0, max_clusters: i
     return clusters
 
 
-def build_cluster_prompt(cw: int, ch: int, targets_crop: list[dict]) -> str:
-    return f"""You are running **Rule R23 Recovery** on a zoomed **300 DPI** crop ({cw}x{ch} px) of a P&ID.
+def insert_tee(p: dict, tid: str, s_tee: float, node_px) -> None:
+    """Put tid into p['nodes'] where it lies along the path (arc length), splitting that one edge: its size entry
+    is copied to both halves, every other per-edge size is kept."""
+    pnodes, ppts = p.get("nodes", []), p.get("path_px", [])
+    if tid in pnodes or len(pnodes) < 2:
+        return
+    idx = len(pnodes) - 1  # default: last edge
+    for i in range(1, len(pnodes) - 1):
+        q = node_px(pnodes[i])
+        if q is not None and pt_poly_proj(q[0], q[1], ppts)[1] > s_tee:
+            idx = i
+            break
+    es = list(p.get("edge_sizes") or [])
+    if len(es) == len(pnodes) - 1:
+        es[idx - 1:idx] = [dict(es[idx - 1]), dict(es[idx - 1])]
+    else:
+        sz = p.get("size") or ""
+        es = [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_line_no" if sz else "size pending review"} for _ in range(len(pnodes))]
+    pnodes.insert(idx, tid)
+    p["nodes"], p["edge_sizes"] = pnodes, es
+
+
+def build_cluster_prompt(cw: int, ch: int, targets_crop: list[dict], dpi: int = 300) -> str:
+    return f"""You are running **Rule R23 Recovery** on a zoomed **{dpi} DPI** crop ({cw}x{ch} px) of a P&ID.
 **Rule R23:** No valve, off-page connector, or measurement instrument may hang floating—EVERY valve and EVERY off-page connector MUST connect to a process pipe line, and every field measurement instrument MUST connect to a pipe line, equipment nozzle, or instrument loop along ACTUAL DRAWN black lines.
 
-The following valves / off-page connectors / measurement instruments inside this crop are currently UNCONNECTED (coordinates in 300 DPI crop pixels):
+The following valves / off-page connectors / measurement instruments inside this crop are currently UNCONNECTED (coordinates in {dpi} DPI crop pixels):
 {json.dumps(targets_crop, indent=2)}
 
-Inspect this crisp 300 DPI crop carefully and trace EVERY drawn black line that connects these items:
+Inspect this crisp {dpi} DPI crop carefully and trace EVERY drawn black line that connects these items:
 1. **`pipes`**: Process pipes—especially ALL lines leaving or entering EVERY floating **off-page connector** across the bottom or side row all the way to its vertical riser, tee, valve, or equipment—plus PSV inlet/discharge headers, sight-flow/relief bypasses, **inner `2"` control-valve bypass loops**, `PWHT` loops, and **`3/4"P` drain/vent valve branches** drawn in this crop. Follow every orthogonal corner; stop at equipment nozzles, blankoff caps, and the **outer edge** of off-page connector boxes. NEVER bridge across empty whitespace to a line-number leader arrow.
 2. **`instrument_connections`**: Actual drawn orthogonal black lines connecting a pipe or equipment nozzle (including through bridle isolation valves, e.g. vessel `Q02A`/`L02A`/`L02B`/`Q02B` → `2"` valves → `LG`/`LT`, or pipe → valve → `FIF`, or pipe → `PI`/`PT`/`PDT`) to each floating measurement instrument. Do NOT include these in `pipes` (R0).
 3. **`signals`**: Dashed/dotted instrument signal lines (e.g. `PT-0401 → PIC-0401`, `PIC-0401 → PV-0401` all the way to the valve actuator diaphragm, `LT-0403 → LI-0403`). NEVER invent links where no dashed/solid line is drawn (e.g., NO link between `PSV` and `PDT`).
@@ -134,23 +157,28 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
     s01_rgb = Image.open(s01_path).convert("RGB")
     s01_gray = s01_rgb.convert("L")
     fw, fh = s01_rgb.size
+    job = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}
+    dpi = int(job.get("dpi") or 600)  # s01.png render dpi (run_terra_pipeline renders 300)
+    k = dpi / 600.0                   # every px constant below was tuned on a 600 dpi sheet
+    sc = max(1.0, dpi / 300.0)        # downscale to 300 dpi for the model, never upscale
+    crop_dpi = round(dpi / sc)
 
     floating = find_floating_targets(items, conn)
     print(f"R23 check: {len(floating)} floating valves/instruments/off-page connectors found before Pass 3")
     if not floating:
         return {"floating_before": 0, "clusters": 0, "added_pipes": 0, "added_tubes": 0, "added_signals": 0, "cost": 0.0}
 
-    clusters = cluster_items(floating, dist_thresh=540.0, max_clusters=6)
+    clusters = cluster_items(floating, dist_thresh=540.0 * k, max_clusters=6)
     rec_dir = run / "audit/recovery"
     rec_dir.mkdir(parents=True, exist_ok=True)
     api_key = load_provider_key(provider) if provider in PROVIDER_ENV_VARS else ""
 
     crop_jobs = []
-    pad = 300
+    pad = round(300 * k)
     for idx, cl in enumerate(clusters, start=1):
         has_opc = any(it.get("category") == "offpage" for it in cl)
         x1 = max(0, min(it["bbox_px"][0] for it in cl) - pad)
-        y1 = max(0, min(it["bbox_px"][1] for it in cl) - (520 if has_opc else pad))
+        y1 = max(0, min(it["bbox_px"][1] for it in cl) - (round(520 * k) if has_opc else pad))
         x2 = min(fw, max(it["bbox_px"][2] for it in cl) + pad)
         y2 = min(fh, max(it["bbox_px"][3] for it in cl) + pad)
         # Expand horizontally across the row when a cluster includes a border off-page connector (catches long bottom/edge headers!)
@@ -161,22 +189,22 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
             elif avg_x > fw * 0.65:
                 x1 = max(0, min(x1, int(fw * 0.22)))
         crop600 = s01_rgb.crop((x1, y1, x2, y2))
-        cw, ch = max(1, (x2 - x1) // 2), max(1, (y2 - y1) // 2)
-        crop300 = crop600.resize((cw, ch), Image.Resampling.LANCZOS)
-        cpath = rec_dir / f"cluster_{idx:02d}_300dpi.png"
-        crop300.save(cpath)
+        cw, ch = max(1, round((x2 - x1) / sc)), max(1, round((y2 - y1) / sc))
+        crop_out = crop600 if sc == 1.0 else crop600.resize((cw, ch), Image.Resampling.LANCZOS)
+        cpath = rec_dir / f"cluster_{idx:02d}_{crop_dpi}dpi.png"
+        crop_out.save(cpath)
         targets_crop = [
             {
                 "id": it["id"], "category": it["category"], "type": it.get("type", ""),
                 "tag": it.get("tag", ""),
-                "px_crop": [int(round((item_center(it)[0] - x1) * 0.5)), int(round((item_center(it)[1] - y1) * 0.5))],
+                "px_crop": [int(round((item_center(it)[0] - x1) / sc)), int(round((item_center(it)[1] - y1) / sc))],
             }
             for it in cl
         ]
-        crop_jobs.append({"idx": idx, "origin": (x1, y1), "scale": 2.0, "path": cpath, "size": (cw, ch), "targets": targets_crop})
+        crop_jobs.append({"idx": idx, "origin": (x1, y1), "scale": sc, "path": cpath, "size": (cw, ch), "targets": targets_crop})
 
     def run_cluster(cj: dict) -> dict:
-        prompt = build_cluster_prompt(cj["size"][0], cj["size"][1], cj["targets"])
+        prompt = build_cluster_prompt(cj["size"][0], cj["size"][1], cj["targets"], crop_dpi)
         try:
             res = call_vision_provider(provider, api_key, prompt, cj["path"], high_reasoning=True, model=model)
         except SystemExit:
@@ -199,6 +227,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
     open_ends = conn.setdefault("open_ends", [])
 
     equip_items = [it for it in items if it["category"] == "equipment"]
+    item_by_id = {it["id"]: it for it in items}
     opc_by_id = {it["id"]: it for it in items if it["category"] == "offpage"}
     inline_nodes = [
         {"id": it["id"], "px": item_center(it), "cat": it["category"]}
@@ -208,11 +237,11 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
     by_norm_tag = {norm_tag(it["tag"]): it for it in tag_items if it.get("tag")}
 
     def build_ep_nodes():
-        ep = [{"id": it["id"], "px": item_center(it), "bbox": it["bbox_px"] if it["category"] == "offpage" else None, "tol": 65.0 if it["category"] == "offpage" else 80.0} for it in items if it["category"] == "offpage" or it.get("type") == "nozzle"]
+        ep = [{"id": it["id"], "px": item_center(it), "bbox": it["bbox_px"] if it["category"] == "offpage" else None, "tol": (65.0 if it["category"] == "offpage" else 80.0) * k} for it in items if it["category"] == "offpage" or it.get("type") == "nozzle"]
         for eq in equip_items:
             for pt in eq.get("ports", []):
-                ep.append({"id": eq["id"], "px": pt["px"], "bbox": None, "tol": 80.0})
-        ep += [{"id": t["tee_id"], "px": t["px"], "bbox": None, "tol": 65.0} for t in tees]
+                ep.append({"id": eq["id"], "px": pt["px"], "bbox": None, "tol": 80.0 * k})
+        ep += [{"id": t["tee_id"], "px": t["px"], "bbox": None, "tol": 65.0 * k} for t in tees]
         return ep
 
     def _ep_dist(pt, n):
@@ -232,7 +261,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
             b = eq["bbox_px"]
             dx = max(b[0] - pt[0], 0, pt[0] - b[2])
             dy = max(b[1] - pt[1], 0, pt[1] - b[3])
-            if math.hypot(dx, dy) <= 55.0:
+            if math.hypot(dx, dy) <= 55.0 * k:
                 return eq["id"]
         return None
 
@@ -243,22 +272,22 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
             if len(ppts) < 2:
                 continue
             d, s_pos, qpt = pt_poly_proj(pt[0], pt[1], ppts)
-            if d <= 55.0 and (best is None or d < best[0]):
+            if d <= 55.0 * k and (best is None or d < best[0]):
                 best = (d, p, s_pos, qpt)
         if not best:
             return None
-        _, parent_p, _, qpt = best
-        tid = f"T{len(tees) + 1:02d}"
+        _, parent_p, s_tee, qpt = best
+        tid = f"T{max((int(t['tee_id'][1:]) for t in tees if str(t.get('tee_id', ''))[1:].isdigit()), default=0) + 1:02d}"
         tees.append({"tee_id": tid, "px": qpt, "run_line": parent_p["line_id"], "branch_lines": [], "status": "OK", "hold_reason": ""})
-        # Insert tid into parent_p['nodes'] at the nearest arc-length position
-        pnodes = parent_p.get("nodes", [])
-        if tid not in pnodes:
-            insert_idx = max(1, len(pnodes) - 1)
-            pnodes.insert(insert_idx, tid)
-            parent_p["nodes"] = pnodes
-            sz = parent_p.get("size") or ""
-            parent_p["edge_sizes"] = [{"size": sz, "status": "OK" if sz else "HOLD", "basis": "parsed_from_line_no" if sz else "size pending review"} for _ in range(max(0, len(pnodes) - 1))]
+        insert_tee(parent_p, tid, s_tee, node_px)
         return tid
+
+    def node_px(nid):
+        it = item_by_id.get(nid)
+        if it and it.get("bbox_px"):
+            return item_center(it)
+        return next((t["px"] for t in tees if t["tee_id"] == nid), None) or next((o["px"] for o in open_ends if o["id"] == nid), None)
+
 
     added_pipes, added_tubes, added_signals = 0, 0, 0
     existing_sig_pairs = {(s["from_item"], s["to_item"]) for s in signals} | {(s["to_item"], s["from_item"]) for s in signals}
@@ -274,7 +303,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
             if len(raw_pts) < 2:
                 continue
             pts = [[int(round(ox + p[0] * sc)), int(round(oy + p[1] * sc))] for p in raw_pts]
-            pts = snap_polyline_to_ink(pts, s01_gray, search_px=28)
+            pts = snap_polyline_to_ink(pts, s01_gray, search_px=round(28 * k))
             ok_ink, _ = verify_polyline_ink(pts, s01_gray, min_ratio=0.20)
             if not ok_ink:
                 continue
@@ -290,13 +319,13 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
             hits = []
             for ln in inline_nodes:
                 d, s_pos, _ = pt_poly_proj(ln["px"][0], ln["px"][1], pts)
-                if d <= 40.0:
+                if d <= 40.0 * k:
                     hits.append((s_pos, ln["id"]))
             for t in tees:
                 if t["tee_id"] in (start_id, end_id):
                     continue
                 d, s_pos, _ = pt_poly_proj(t["px"][0], t["px"][1], pts)
-                if d <= 32.0:
+                if d <= 32.0 * k:
                     hits.append((s_pos, t["tee_id"]))
             hits.sort(key=lambda x: x[0])
 
@@ -340,7 +369,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
             if len(raw_pts) < 2:
                 continue
             pts = [[int(round(ox + p[0] * sc)), int(round(oy + p[1] * sc))] for p in raw_pts]
-            pts = snap_polyline_to_ink(pts, s01_gray, search_px=24)
+            pts = snap_polyline_to_ink(pts, s01_gray, search_px=round(24 * k))
             ok_ink, _ = verify_polyline_ink(pts, s01_gray, min_ratio=0.18)
             if not ok_ink:
                 continue
@@ -350,7 +379,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
                 insts = [it for it in items if it["category"] == "instrument"]
                 if insts:
                     cand = min(insts, key=lambda it: math.hypot(pts[-1][0] - item_center(it)[0], pts[-1][1] - item_center(it)[1]))
-                    if math.hypot(pts[-1][0] - item_center(cand)[0], pts[-1][1] - item_center(cand)[1]) <= 110.0:
+                    if math.hypot(pts[-1][0] - item_center(cand)[0], pts[-1][1] - item_center(cand)[1]) <= 110.0 * k:
                         to_it = cand
             if to_it is None:
                 continue
@@ -370,7 +399,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
                 if ln["cat"] != "valve":
                     continue
                 d, s_pos, _ = pt_poly_proj(ln["px"][0], ln["px"][1], pts)
-                if d <= 38.0 and ln["id"] not in (from_id, to_it["id"]):
+                if d <= 38.0 * k and ln["id"] not in (from_id, to_it["id"]):
                     inline_v.append((s_pos, ln["id"]))
             inline_v.sort(key=lambda x: x[0])
 
@@ -410,8 +439,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
                 added_signals += 1
 
     # Guarantee unique sequential IDs on pipes and signals so merge_pipes.py never collides on dense sheets
-    for idx_p, p in enumerate(pipes, start=1):
-        p["line_id"] = f"s01-L{idx_p:03d}"
+    renumber_pipes(conn, pipes)  # tees, off-page rows and holds follow the new ids
     for idx_s, s in enumerate(signals, start=1):
         s["id"] = f"s01-SIG{idx_s:03d}"
     (run / "lines/connections.json").write_text(json.dumps(conn, indent=2) + "\n")

@@ -11,7 +11,7 @@ J = os.getcwd()
 SIMPLE_SIZE = re.compile(r'^\s*(\d+(?:-\d+/\d+)?|\d+/\d+)"\s*$')   # same as pid_to_dexpi.SIMPLE_SIZE
 m = json.load(open(os.path.join(J, "model", "model.json"), encoding="utf-8"))
 HR = list(csv.DictReader(open(os.path.join(J, "model", "holds.csv"), encoding="utf-8")))
-x = etree.parse(os.path.join(J, "dexpi", json.load(open(os.path.join(J, "job.json")))["title_block"]["drawing_no"] + ".xml"))
+x = etree.parse(os.path.join(J, "dexpi", (lambda jb: (jb.get("title_block") or {}).get("drawing_no") or jb.get("drawing_no") or jb.get("job"))(json.load(open(os.path.join(J, "job.json")))) + ".xml"))
 ob = {o.get("id"): o for o in x.iter("Object") if o.get("id")}
 pid = lambda o: [v.text for v in o.findall("Components[@property='PersistentIdentifiers']/Object/Data[@property='Value']/String")]
 by_pid = {}

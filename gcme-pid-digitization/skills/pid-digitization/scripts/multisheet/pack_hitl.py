@@ -24,6 +24,11 @@ def main(argv):
     if not runs:
         sys.exit("no runs: give RUN_DIR(s) or a JOB_DIR whose job.json lists runs")
     runs = dict(sorted(runs.items()))
+    # the packed model keeps each run's px; the review app scales them by 600 / job.json dpi, so all runs must share one dpi
+    dpis = {k: int(json.loads((r / "job.json").read_text()).get("dpi") or 600) for k, r in runs.items()}
+    if len(set(dpis.values())) > 1:
+        sys.exit(f"runs read at different dpi {dpis}: re-run them at one dpi before packing")
+    dpi = next(iter(dpis.values()))
     job.mkdir(parents=True, exist_ok=True)
     subprocess.run([sys.executable, str(HERE / "link_sheets.py"), str(job), *map(str, runs.values())], check=True)  # fails before anything is deleted
     links = json.loads((job / "links.json").read_text())["links"]
@@ -69,7 +74,7 @@ def main(argv):
     ol = [[f"{l['a_sheet']}.{l['a_id']}", f"{l['b_sheet']}.{l['b_id']}"] for l in links if l["status"] == "LINKED"]
     missing = [p for p in ol for x in p if x not in nodes]
     assert not missing, f"linked connector not in the packed model: {missing}"
-    meta.update(title=meta.get("title") or "Multi-sheet job " + ", ".join(runs), revision=meta.get("revision", ""), dpi=600,
+    meta.update(title=meta.get("title") or "Multi-sheet job " + ", ".join(runs), revision=meta.get("revision", ""), dpi=dpi,
                 gc_dwg_no=meta.get("gc_dwg_no") or " / ".join(runs), runs=[str(r) for r in runs.values()], sheets=list(runs), offpage_links=ol)
     (job / "job.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
     print(f"packed {len(runs)} sheets {list(runs)}: nodes={len(model['nodes'])} edges={len(model['edges'])} lines={len(model['lines'])} "

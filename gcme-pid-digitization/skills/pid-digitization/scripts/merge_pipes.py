@@ -3,7 +3,7 @@ agents/line-reader.md, "connections.json schema") into model/model.json, model/e
 Run with cwd = job root:  python3 <plugin>/skills/pid-digitization/scripts/merge_pipes.py
 Deterministic, no data changed: tags/sizes/line numbers are copied as read. Exits 1 naming the missing key
 when the reader output does not follow the schema: fix the reader output, do not write a job-local merge.
-ponytail: one sheet per job folder (first used on 14780-8120-25-21-0008); multi-sheet = scripts/multisheet/merge.py."""
+ponytail: one sheet per job folder (first used on 14780-8120-25-21-0008); multi-sheet = one run per sheet, then scripts/multisheet/pack_hitl.py."""
 import json, csv, hashlib, collections, sys
 md5 = lambda p: hashlib.md5(open(p, 'rb').read()).hexdigest()
 it = json.load(open('symbols/items.json')); c = json.load(open('lines/connections.json')); job = json.load(open('job.json'))

@@ -1,0 +1,28 @@
+"""renumber_pipes remaps references; insert_tee splices at arc position; orient_by_offpage / psv_port_side."""
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+import clean_and_finalize as C  # noqa: E402
+from recover_floating import insert_tee  # noqa: E402
+from run_terra_pipeline import renumber_pipes  # noqa: E402
+
+conn = {"tees": [{"run_line": "s01-L07", "branch_lines": ["s01-L02"]}], "off_page_connectors": [{"line_id": "s01-L07"}],
+        "holds": [{"id": "H-s01-L07"}, {"id": "H001", "ref": "s01-L02"}]}
+renumber_pipes(conn, [{"line_id": "s01-L02"}, {"line_id": "s01-L07"}])
+assert conn["tees"][0] == {"run_line": "s01-L002", "branch_lines": ["s01-L001"]}
+assert conn["off_page_connectors"][0]["line_id"] == "s01-L002"
+assert conn["holds"] == [{"id": "H-s01-L002"}, {"id": "H001", "ref": "s01-L001"}]
+
+px = {"V1": [100, 0], "V2": [200, 0]}
+p = {"nodes": ["A", "V1", "V2", "B"], "path_px": [[0, 0], [300, 0]], "edge_sizes": [{"size": '4"'}, {"size": '3"'}, {"size": '2"'}]}
+insert_tee(p, "T9", 50, px.get)
+assert p["nodes"] == ["A", "T9", "V1", "V2", "B"] and [e["size"] for e in p["edge_sizes"]] == ['4"', '4"', '3"', '2"']
+
+p = {"nodes": ["OPC1", "V1", "T1"], "path_px": [[0, 0], [1, 0], [2, 0]], "edge_sizes": [{"size": "a"}, {"size": "b"}]}
+assert C.orient_by_offpage(p, {"OPC1": "out"}) == "OPC1" and p["nodes"] == ["T1", "V1", "OPC1"] and p["edge_sizes"][0]["size"] == "b"
+assert C.orient_by_offpage({"nodes": ["A", "B"]}, {}) is None
+assert C.psv_port_side({"ports": {"P": "PSV-1@inlet"}}, "P") == "inlet"
+assert C.psv_port_side({"ports": {"P": "discharge"}}, "P") == "outlet"
+assert C.psv_port_side({"ports": {"P": "drain"}}, "P") is None
+print("id/flow helpers OK")
