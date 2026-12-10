@@ -26,3 +26,7 @@ assert C.psv_port_side({"ports": {"P": "PSV-1@inlet"}}, "P") == "inlet"
 assert C.psv_port_side({"ports": {"P": "discharge"}}, "P") == "outlet"
 assert C.psv_port_side({"ports": {"P": "drain"}}, "P") is None
 print("id/flow helpers OK")
+
+# an LO / LC valve read with its position as tag stays a valve; a bare label does not
+assert C.is_valve_body("valve", "gate valve") and C.is_valve_body("valve", "gate_valve")
+assert not C.is_valve_body("valve", "valve position label") and not C.is_valve_body("note", "annotation") and not C.is_valve_body("valve", "")

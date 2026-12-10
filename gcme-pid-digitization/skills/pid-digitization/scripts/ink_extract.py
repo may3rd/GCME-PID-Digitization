@@ -4,7 +4,7 @@
                            (thick = stroke width in px; text strokes are shorter and drop out)
   audit/circles.json       [[cx, cy, r, ink_fraction]]  instrument-bubble-sized circles (HoughCircles, ring ink verified)
   audit/bowties.json       [[cx, cy, "H"|"V", score]]  bow-tie valve bodies (template match), H = pipe runs horizontally
-  audit/spectacles.json    [[cx, cy, "H"|"V", run]]  spectacle blinds (open ring + stem, or the ○● pair)
+  audit/spectacles.json    [[cx, cy, "H"|"V", run, [fx, fy]]]  spectacle blinds (open ring + stem, or the ○● pair; foot = stem end)
 Coordinates are sheet px at the render dpi (job.json "dpi"). Used by clean_and_finalize.py for the per-segment ink
 coverage gate and the missed-instrument / missed-valve checks.
 
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -135,8 +136,8 @@ def spectacles(gray: np.ndarray, dpi: int) -> list[list]:
             s0, run = r + 1.5 * k, 0
             while run < 60 * k and any(dark(cx + dx * (s0 + run) + dy * o, cy + dy * (s0 + run) + dx * o) for o in (-1, 0, 1)):
                 run += 1
-            if run >= 12 * k:
-                out.append([round(cx), round(cy), "H" if dx else "V", run])
+            if run >= 12 * k:  # foot: where the stem ends, on the pipe the blind sits in
+                out.append([round(cx), round(cy), "H" if dx else "V", run, [round(cx + dx * (s0 + run)), round(cy + dy * (s0 + run))]])
                 break
     return out
 
@@ -238,6 +239,61 @@ def extract(run: Path) -> tuple[dict, list, list, list]:
     return segs, circ, bt, sp
 
 
+def load(run: Path) -> tuple[dict, list, list, list]:
+    """The four audit files, extracted once per run."""
+    names = ("ink_segments", "circles", "bowties", "spectacles")
+    if all((run / f"audit/{f}.json").is_file() for f in names):
+        return tuple(json.loads((run / f"audit/{f}.json").read_text()) for f in names)
+    return extract(run)
+
+
+def missing(run: Path, items: list[dict]) -> list[dict]:
+    """What the ink shows that the read items do not, inside the job's detection window (title block / logos lie
+    outside it). Each finding: {"kind", "px", ...}
+      circle      instrument-sized circle no item (or folded tag bubble) covers        + "r"
+      valve       bow-tie valve body no valve / special item covers                    + "ori", "score"
+      blind       spectacle blind no blind item covers                                 + "ori"
+      check_type  item read as check valve with no drawn Z (possibly butterfly)        + "item_id"
+      check_box   check valve whose read box misses its drawn Z (IoU < 0.4)            + "item_id", "box"
+    """
+    _, circ, bt, sp = load(run)
+    job = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}
+    dpi = int(job.get("dpi") or 600)
+    k = dpi / 300.0
+    win = ((job.get("text_layer") or {}).get("s01") or {}).get("detect_window")
+    grow = lambda b, d: [b[0] - d, b[1] - d, b[2] + d, b[3] + d]
+    inside = lambda c, b: b[0] <= c[0] <= b[2] and b[1] <= c[1] <= b[3]
+    in_win = lambda c: not win or inside(c, win)
+    boxes = lambda keep, d: [grow(it["bbox_px"], d) for it in items if it.get("bbox_px") and keep(it)]
+    owned = boxes(lambda it: True, 10 * k) + [grow(it["attributes"]["tag_bubble_bbox_px"], 10 * k) for it in items
+                                              if (it.get("attributes") or {}).get("tag_bubble_bbox_px")]
+    valves = boxes(lambda it: it.get("category") in ("valve", "special"), 6 * k)
+    blinds = boxes(lambda it: re.search(r"blind|spectacle", str(it.get("type") or ""), re.I), 10 * k)
+    out = []
+    out += [{"kind": "circle", "px": [cx, cy], "r": r} for cx, cy, r, _ in circ if in_win((cx, cy)) and not any(inside((cx, cy), b) for b in owned)]
+    out += [{"kind": "valve", "px": [cx, cy], "ori": o, "score": sc} for cx, cy, o, sc in bt if in_win((cx, cy)) and not any(inside((cx, cy), b) for b in valves)]
+    out += [{"kind": "blind", "px": [cx, cy], "ori": o, "foot": foot} for cx, cy, o, _, foot in sp if in_win((cx, cy)) and not any(inside((cx, cy), b) for b in blinds)]
+    if (run / "pages/s01.png").is_file():
+        gray = np.asarray(Image.open(run / "pages/s01.png").convert("L"))
+        for it in items:
+            if "check" not in str(it.get("type") or "").lower() or not it.get("bbox_px"):
+                continue
+            b = it["bbox_px"]
+            z, zb = check_valve_z(gray, b, dpi)
+            c = [round((b[0] + b[2]) / 2), round((b[1] + b[3]) / 2)]
+            if z is False:
+                out.append({"kind": "check_type", "px": c, "item_id": it["id"]})
+            elif z and _iou(b, zb) < 0.4:
+                out.append({"kind": "check_box", "px": c, "item_id": it["id"], "box": zb})
+    return out
+
+
+def _iou(a: list, b: list) -> float:
+    ix, iy = max(0, min(a[2], b[2]) - max(a[0], b[0])), max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - ix * iy
+    return ix * iy / u if u > 0 else 0.0
+
+
 def _selfcheck() -> None:
     from PIL import ImageDraw
     im = Image.new("L", (900, 600), 255)
@@ -279,8 +335,9 @@ def _selfcheck() -> None:
     d.ellipse([20, 10, 29, 19], fill=0); d.ellipse([20, 19, 29, 28], outline=0); d.line([(24, 28), (24, 60)], fill=0)  # ○● pair on a stem
     d.ellipse([80, 36, 88, 44], outline=0); d.line([(88, 40), (120, 40)], fill=0)                               # single ring + stem
     d.text((150, 30), "o O 0", fill=0)                                                                         # text: no stem
-    found = sorted((x, y, o) for x, y, o, _ in spectacles(np.asarray(sb), 300))
+    found = sorted((x, y, o, foot) for x, y, o, _, foot in spectacles(np.asarray(sb), 300))
     assert len(found) == 2 and abs(found[0][0] - 24) <= 2 and found[0][2] == "V" and abs(found[1][0] - 84) <= 2 and found[1][2] == "H", found
+    assert abs(found[0][3][1] - 61) <= 2 and abs(found[1][3][0] - 121) <= 2, found  # feet at the stems' ends
     print("ink_extract selfcheck OK")
 
 

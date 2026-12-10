@@ -1152,6 +1152,14 @@ def main() -> None:
     subprocess.run(r23_cmd, check=False)
     metrics.append({"step": f"6c {args.provider} R23 Pass 3 floating-symbol 300dpi recovery", "provider": args.provider, "elapsed_s": round(time.perf_counter() - t_r23, 2)})
 
+    # Step 6c (cont.): 600 DPI hold re-read of what the ink shows but no record covers (missed valves / blinds / instruments, check-valve shape)
+    t_hr = time.perf_counter()
+    hr_cmd = ["python3", str(scripts / "hold_reread.py"), str(run), "--provider", args.provider]
+    if model_for("reread"):
+        hr_cmd += ["--model", model_for("reread")]
+    subprocess.run(hr_cmd, check=False)
+    metrics.append({"step": f"6c {args.provider} 600dpi hold re-read", "provider": args.provider, "elapsed_s": round(time.perf_counter() - t_hr, 2)})
+
     # Step 7: merge_pipes.py -> DEXPI 2.0.1 -> freeze -> build_pipes.py -> clean_and_finalize.py
     t0 = time.perf_counter()
     subprocess.check_call(["python3", str(scripts / "merge_pipes.py")], cwd=run)

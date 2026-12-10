@@ -244,24 +244,15 @@ def check_pump_discharge(items: list[dict], pipes: list[dict]) -> list[str]:
     return log
 
 
-def _iou(a: list, b: list) -> float:
-    ix, iy = max(0, min(a[2], b[2]) - max(a[0], b[0])), max(0, min(a[3], b[3]) - max(a[1], b[1]))
-    u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - ix * iy
-    return ix * iy / u if u > 0 else 0.0
-
-
 def ink_gate(run: Path, items: list[dict], conn: dict) -> list[str]:
     """Deterministic ink checks (scripts/ink_extract.py): every traced pipe segment >= 60 px @300 dpi must lie on drawn
-    ink for >= half its length (symbol boxes count as covered), and every instrument-sized circle on the sheet must
-    belong to a read item, every bow-tie valve body to a read valve and every spectacle blind to a read blind; a
-    check valve with no drawn Z is held (possible butterfly) and one whose box misses its Z is snapped onto it.
-    Each miss becomes a reader hold in conn["holds"]; nothing else is moved or deleted."""
+    ink for >= half its length (symbol boxes count as covered), and every finding of ink_extract.missing (an uncovered
+    instrument circle, bow-tie valve or spectacle blind; a check valve with no drawn Z) becomes a reader hold in
+    conn["holds"]. A check valve whose box misses its drawn Z is snapped onto it; nothing else is moved or deleted.
+    A finding the 600 DPI hold re-read (hold_reread.py) settled (not a symbol, or a check valve after all) is logged,
+    not held."""
     import ink_extract
-    names = ("ink_segments", "circles", "bowties", "spectacles")
-    if all((run / f"audit/{f}.json").is_file() for f in names):
-        segs, circ, bt, sp = (json.loads((run / f"audit/{f}.json").read_text()) for f in names)
-    else:
-        segs, circ, bt, sp = ink_extract.extract(run)
+    segs = ink_extract.load(run)[0]
     k = int(segs.get("dpi") or 600) / 300.0
     grow = lambda b, d: [b[0] - d, b[1] - d, b[2] + d, b[3] + d]
     boxes = [grow(it["bbox_px"], 6 * k) for it in items if it.get("bbox_px") and it.get("category") not in ("note", "line_label")]
@@ -275,42 +266,30 @@ def ink_gate(run: Path, items: list[dict], conn: dict) -> list[str]:
                 mid = [round((a[0] + b[0]) / 2), round((a[1] + b[1]) / 2)]
                 holds.append({"id": f"INK-{p['line_id']}-{j + 1}", "px": mid, "reason": f"pipe_geometry: {p['line_id']} traced segment {a}->{b} lies on drawn ink for {c:.0%} of its length (< 50%): the path or its inline items may be wrong"})
                 log.append(holds[-1]["reason"])
-    inside = lambda c, b: b[0] <= c[0] <= b[2] and b[1] <= c[1] <= b[3]
-    owned = [grow(it["bbox_px"], 10 * k) for it in items if it.get("bbox_px")] + \
-            [grow((it.get("attributes") or {})["tag_bubble_bbox_px"], 10 * k) for it in items if (it.get("attributes") or {}).get("tag_bubble_bbox_px")]
-    job = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}
-    win = ((job.get("text_layer") or {}).get("s01") or {}).get("detect_window")  # title block / logos lie outside it
-    for cx, cy, r, _ in circ:
-        if win and not inside((cx, cy), win):
+    rr = run / "audit/hold_reread/applied.json"
+    settled = {tuple(e["px"]): e["why"] for e in (json.loads(rr.read_text()).get("settled", []) if rr.is_file() else [])}
+    by_id = {it["id"]: it for it in items}
+    for f in ink_extract.missing(run, items):
+        (cx, cy), kind = f["px"], f["kind"]
+        if tuple(f["px"]) in settled:
+            log.append(f"reread: {kind} finding at ({cx},{cy}) settled: {settled[tuple(f['px'])]} (audit/hold_reread/applied.json)")
             continue
-        if not any(inside((cx, cy), b) for b in owned):
-            holds.append({"id": f"CIRC-{cx}-{cy}", "px": [cx, cy], "reason": f"item_missing: instrument-sized circle (r {r} px) at ({cx},{cy}) matches no read item; possible missed instrument"})
-            log.append(holds[-1]["reason"])
-    valves = [grow(it["bbox_px"], 6 * k) for it in items if it.get("bbox_px") and it.get("category") in ("valve", "special")]
-    for cx, cy, ori, sc in bt:
-        if (not win or inside((cx, cy), win)) and not any(inside((cx, cy), b) for b in valves):
-            holds.append({"id": f"VALVE-{cx}-{cy}", "px": [cx, cy], "reason": f"item_missing: bow-tie valve body ({'pipe horizontal' if ori == 'H' else 'pipe vertical'}, match {sc}) at ({cx},{cy}) matches no read valve; possible missed valve (LO / LC / bleed)"})
-            log.append(holds[-1]["reason"])
-    blinds = [grow(it["bbox_px"], 10 * k) for it in items if it.get("bbox_px") and re.search(r"blind|spectacle", str(it.get("type") or ""), re.I)]
-    for cx, cy, ori, _ in sp:
-        if (not win or inside((cx, cy), win)) and not any(inside((cx, cy), b) for b in blinds):
-            holds.append({"id": f"BLIND-{cx}-{cy}", "px": [cx, cy], "reason": f"item_missing: spectacle blind (ring and {'horizontal' if ori == 'H' else 'vertical'} stem) at ({cx},{cy}) matches no read blind; possible missed spectacle blind"})
-            log.append(holds[-1]["reason"])
-    if (run / "pages/s01.png").is_file():
-        gray = np.asarray(Image.open(run / "pages/s01.png").convert("L"))
-        for it in items:
-            if "check" not in str(it.get("type") or "").lower() or not it.get("bbox_px"):
-                continue
-            b = it["bbox_px"]
-            z, zb = ink_extract.check_valve_z(gray, b, int(segs.get("dpi") or 600))
-            if z is False:
-                holds.append({"id": f"VALVE-TYPE-{it['id']}", "px": [round((b[0] + b[2]) / 2), round((b[1] + b[3]) / 2)],
-                              "reason": f"item_type: {it['id']} read as check valve, but no Z stroke joins its end bars (a check valve's diagonal does); possibly a butterfly valve"})
-                log.append(holds[-1]["reason"])
-            elif z and _iou(b, zb) < 0.4:  # the read box is off the drawn Z: snap it, keep the read one
-                it.setdefault("attributes", {})["bbox_read_px"] = b
-                it["bbox_px"] = zb
-                log.append(f"bbox: {it['id']} check valve box {b} snapped to its drawn Z {zb}")
+        if kind == "circle":
+            h = {"id": f"CIRC-{cx}-{cy}", "reason": f"item_missing: instrument-sized circle (r {f['r']} px) at ({cx},{cy}) matches no read item; possible missed instrument"}
+        elif kind == "valve":
+            h = {"id": f"VALVE-{cx}-{cy}", "reason": f"item_missing: bow-tie valve body ({'pipe horizontal' if f['ori'] == 'H' else 'pipe vertical'}, match {f['score']}) at ({cx},{cy}) matches no read valve; possible missed valve (LO / LC / bleed)"}
+        elif kind == "blind":
+            h = {"id": f"BLIND-{cx}-{cy}", "reason": f"item_missing: spectacle blind (ring and {'horizontal' if f['ori'] == 'H' else 'vertical'} stem) at ({cx},{cy}) matches no read blind; possible missed spectacle blind"}
+        elif kind == "check_type":
+            h = {"id": f"VALVE-TYPE-{f['item_id']}", "reason": f"item_type: {f['item_id']} read as check valve, but no Z stroke joins its end bars (a check valve's diagonal does); possibly a butterfly valve"}
+        else:  # check_box: the read box is off the drawn Z: snap it, keep the read one
+            it = by_id[f["item_id"]]
+            it.setdefault("attributes", {})["bbox_read_px"] = it["bbox_px"]
+            log.append(f"bbox: {it['id']} check valve box {it['bbox_px']} snapped to its drawn Z {f['box']}")
+            it["bbox_px"] = f["box"]
+            continue
+        holds.append(dict(h, px=[cx, cy]))
+        log.append(h["reason"])
     return log
 
 
@@ -2436,6 +2415,11 @@ def resolve_holds_with_jev(run: Path, cleaned: list[dict], conn: dict) -> None:
     print(f"Step 6g HOLD triage: deterministic_cleared={cleared_det}, Jev checked={len(results)} cleared={cleared} kept={len(results)-cleared}", flush=True)
 
 
+def is_valve_body(cat: str, typ: str) -> bool:
+    """A drawn valve, not a position label read as one (the reader often returns an LO / LC valve with 'LO' as tag)."""
+    return cat == "valve" and "valve" in typ and "label" not in typ
+
+
 def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
     bundle = scripts.parent
     items = json.loads((run / "symbols/items.json").read_text())
@@ -2480,8 +2464,12 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
             tag_raw, tag_up = "", ""
 
         if tag_up in LOCK_POS_STATES or tag_up in FAIL_POS_STATES:
-            lock_label_nodes.append(it)
-            continue
+            if is_valve_body(cat, typ):  # a valve body read with its LO / LC as tag: keep the valve
+                it.setdefault("attributes", {})["position_text" if tag_up in LOCK_POS_STATES else "fail_position"] = tag_up
+                it["tag"], tag_raw, tag_up = "", "", ""
+            else:  # a bare position label: merged onto the nearest valve in 1b
+                lock_label_nodes.append(it)
+                continue
 
         if cat == "valve" or PSV_TAG_RE.match(tag_up) or CV_TAG_RE.match(tag_up):
             it["category"] = "valve"
