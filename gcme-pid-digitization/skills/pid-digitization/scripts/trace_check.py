@@ -46,7 +46,7 @@ def check_trace(trace: dict, img, sx: float, sy: float, item_boxes_preview: list
     for pid, pts in pipes.items():
         for a, b in zip(pts, pts[1:]):
             share, gap = seg_ink(img, a, b, sx, sy, r)
-            if share < 0.85 or gap > 30:  # 30 px at 150 dpi: longer than a valve body
+            if share < 0.85 or gap > 40:  # 40 px at 150 dpi: longer than a valve body (seen up to 36)
                 out.append(f"pipe {pid}: segment {a}->{b} is {share:.0%} on drawn ink with a {gap:.0f} px blank stretch; move it onto its line")
         for e in (pts[:1] + pts[-1:]) if len(pts) > 1 else []:
             on_box = any(b[0] - tol <= e[0] <= b[2] + tol and b[1] - tol <= e[1] <= b[3] + tol for b in boxes)
