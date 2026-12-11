@@ -26,7 +26,7 @@ from pathlib import Path
 from PIL import Image
 
 from recover_floating import apply_crop_results, insert_tee, item_center
-from run_terra_pipeline import PROVIDER_ENV_VARS, call_vision_provider, load_provider_key, pt_poly_proj
+from run_pipeline import PROVIDER_ENV_VARS, call_vision_provider, load_provider_key, pt_poly_proj
 
 Image.MAX_IMAGE_PIXELS = None
 INLINE = ("valve", "special")

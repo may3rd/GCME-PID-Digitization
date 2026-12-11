@@ -758,7 +758,7 @@ def main() -> None:
     (run / "review").mkdir(exist_ok=True)
     metrics.append({"step": "1 prep.py", "calls": 0, "cost": 0.0, "elapsed_s": round(time.perf_counter() - t0, 2)})
 
-    # Step 2: Terra v2 tile-local symbols + cross-tile deduplication
+    # Step 2: tile-local symbols + cross-tile deduplication
     tiles = json.loads((run / "pages/tiles.json").read_text())
     sym_tmpl = (refs / "symbol-detection-prompt.md").read_text()
     src_sha = hashlib.sha256(args.source.read_bytes()).hexdigest()
@@ -824,7 +824,7 @@ def main() -> None:
                 "attributes": {k: str(d[f]).strip() for k, f in (("size_as_drawn", "size_text"), ("location", "enclosure")) if d.get(f)}, "bbox_px": bpx,
                 "outline_px": [[bpx[0], bpx[1]], [bpx[2], bpx[1]], [bpx[2], bpx[3]], [bpx[0], bpx[3]]],
                 "ports": [], "status": "HOLD" if d.get("status") == "HOLD" else "OK",
-                "hold_reason": d.get("hold_reason") or "", "type_basis": "terra_v2_tile_local",
+                "hold_reason": d.get("hold_reason") or "", "type_basis": "tile_local_v2",
                 "confidence": "high", "source_tile": tname,
                 "clipped": bool(d.get("edge_clipped")) or (in_tile and (min(b[0], b[1]) <= 2 or b[2] >= r["tile"]["size_px"][0] - 2 or b[3] >= r["tile"]["size_px"][1] - 2)),
             })
@@ -894,7 +894,7 @@ def main() -> None:
             sig_keys.add(sk)
     all_dev_meta = list(pparsed.get("device_metadata", [])) + list(p2.get("device_metadata", []))
 
-    # Add/override full-body equipment bboxes from Terra High
+    # Add/override full-body equipment bboxes from the full-sheet trace
     next_idx = len(items) + 1
     for eq in pparsed.get("equipment", []):
         eb = eq.get("bbox_150dpi_px")
@@ -917,7 +917,7 @@ def main() -> None:
             "bbox_px": bpx,
             "outline_px": poly,
             "ports": [], "status": "OK", "hold_reason": "",
-            "type_basis": "terra_high_v5_full_body", "confidence": "high", "source_tile": "01_150dpi_preview.png",
+            "type_basis": "trace_v5_full_body", "confidence": "high", "source_tile": "01_150dpi_preview.png",
         })
 
     # Apply device_metadata (PSVs, control valves, locked valves) onto items
@@ -945,7 +945,7 @@ def main() -> None:
                 "id": f"s01-I{next_idx:03d}", "sheet": "01", "category": "valve", "tag": dtag,
                 "type": "safety relief valve" if dk == "psv" else "control valve", "attributes": {},
                 "bbox_px": bpx, "outline_px": [[bpx[0], bpx[1]], [bpx[2], bpx[1]], [bpx[2], bpx[3]], [bpx[0], bpx[3]]],
-                "ports": [], "status": "OK", "hold_reason": "", "type_basis": "terra_high_v5_meta",
+                "ports": [], "status": "OK", "hold_reason": "", "type_basis": "trace_v5_meta",
                 "confidence": "high", "source_tile": "01_150dpi_preview.png",
             }
             next_idx += 1
@@ -987,7 +987,7 @@ def main() -> None:
             "bbox_px": [nx - 12, ny - 12, nx + 12, ny + 12],
             "outline_px": [[nx - 12, ny - 12], [nx + 12, ny - 12], [nx + 12, ny + 12], [nx - 12, ny + 12]],
             "ports": [{"port": "P1", "px": [nx, ny]}], "status": "OK", "hold_reason": "",
-            "type_basis": "terra_high_v5", "confidence": "high", "source_tile": "01_150dpi_preview.png",
+            "type_basis": "trace_v5", "confidence": "high", "source_tile": "01_150dpi_preview.png",
         })
 
     # Build canonical tees
@@ -1139,10 +1139,10 @@ def main() -> None:
         fstat = "DRAWN" if p.get("flow_status") == "ARROW_CONFIRMED" else ("INFERRED" if p.get("flow_status") == "INFERRED" else "HOLD")
         pipes_out.append({
             "line_id": lid, "line_no": lno, "line_no_status": "OK" if lno else "HOLD",
-            "line_no_basis": "terra_high_v5" if lno else "", "size": lf["size"],
+            "line_no_basis": "trace_v5" if lno else "", "size": lf["size"],
             "fluid": lf["service_code"], "service_code": lf["service_code"],
             "spec": lf["spec"], "insulation": lf["insulation"],
-            "thickness_class": p.get("thickness_class") or "main", "thickness_basis": "terra_high_v5", "service": "",
+            "thickness_class": p.get("thickness_class") or "main", "thickness_basis": "trace_v5", "service": "",
             "nodes": seq, "ports": {},
             "edge_sizes": [{"size": lf["size"], "status": lf["size_status"], "basis": lf["size_basis"]} for _ in range(len(seq) - 1)],
             "flow": "forward" if fstat != "HOLD" else "HOLD", "flow_status": fstat,

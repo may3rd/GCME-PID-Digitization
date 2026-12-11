@@ -47,7 +47,7 @@ m = json.loads(raw)
 HR = list(csv.DictReader(open(os.path.join(JOB, "model", "holds.csv"), encoding="utf-8")))
 jb = json.load(open(os.path.join(JOB, "job.json")))
 tb = dict(jb.get("title_block") or {})
-tb.setdefault("drawing_no", jb.get("drawing_no") or jb.get("job") or os.path.basename(os.path.abspath(JOB)))  # run_terra_pipeline writes it top-level
+tb.setdefault("drawing_no", jb.get("drawing_no") or jb.get("job") or os.path.basename(os.path.abspath(JOB)))  # run_pipeline writes it top-level
 N = {n["id"]: n for n in m["nodes"]}
 EDGES = m["edges"]
 PROC = [e for e in EDGES if e["kind"] == "process"]
@@ -85,7 +85,7 @@ CLS = {"gate valve": P + "GateValve", "check valve": P + "CheckValve", "control 
        "safety relief valve": P + "SafetyValveOrFitting", "ball valve": P + "BallValve", "globe valve": P + "GlobeValve",
        "reducer": P + "PipeReducer", "blankoff": P + "BlindFlange", "orifice flow element": P + "FlowMeasuringElement",
        "inline item box": P + "PipeFitting", "pressure pickup (pilot sensing point)": P + "PipeFitting",
-       # type strings run_terra_pipeline.normalize_type emits (classes looked up in Plant.xml, package Piping)
+       # type strings run_pipeline.normalize_type emits (classes looked up in Plant.xml, package Piping)
        "butterfly valve": P + "ButterflyValve", "plug valve": P + "PlugValve", "needle valve": P + "NeedleValve",
        "blind flange": P + "BlindFlange", "spec break": P + "PropertyBreak", "strainer": P + "Strainer", "flange": P + "Flange"}
 EQ = {"centrifugal pump": E + "CentrifugalPump", "shell and tube heat exchanger": E + "TubularHeatExchanger", "vessel (column)": E + "ProcessColumn",

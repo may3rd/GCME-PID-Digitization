@@ -132,8 +132,8 @@ def ai_unit():
         from ai import skill_runner as SR
         src_pdf = os.path.join(job, "input", "p.pdf")
         argv, env_ov, stdin_txt = SR.build_command({"provider": "openrouter", "model": "openai/gpt-6.1-terra", "thinking": "high", "key": KEY}, SKILL, job, src_pdf)
-        check("run_terra_pipeline.py" in argv[4] and "--provider" in argv and "openrouter" in argv and env_ov.get("OPENROUTER_API_KEY") == KEY and KEY not in " ".join(argv) and stdin_txt is None,
-              "skill_runner: OpenRouter pipeline runs run_terra_pipeline.py with key in env only")
+        check("run_pipeline.py" in argv[4] and "--provider" in argv and "openrouter" in argv and env_ov.get("OPENROUTER_API_KEY") == KEY and KEY not in " ".join(argv) and stdin_txt is None,
+              "skill_runner: OpenRouter pipeline runs run_pipeline.py with key in env only")
         mc = os.path.join(job, "model_config.json")
         check(not os.path.exists(mc), "skill_runner: no step models, no model_config.json")
         SR.build_command({"provider": "openrouter", "model": "m0", "thinking": "high", "key": KEY, "steps": {"trace": "m1", "bogus": "x", "recover": ""}}, SKILL, job, src_pdf)

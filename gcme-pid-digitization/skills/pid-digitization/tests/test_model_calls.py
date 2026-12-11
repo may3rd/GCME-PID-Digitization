@@ -3,7 +3,7 @@ import sys
 import urllib.error
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import run_terra_pipeline as rtp
+import run_pipeline as rtp
 
 rtp.time.sleep = lambda s: None
 img = Path(__file__)

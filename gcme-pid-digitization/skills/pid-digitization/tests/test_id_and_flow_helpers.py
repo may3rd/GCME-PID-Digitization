@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 import clean_and_finalize as C  # noqa: E402
 from recover_floating import insert_tee  # noqa: E402
-from run_terra_pipeline import renumber_pipes  # noqa: E402
+from run_pipeline import renumber_pipes  # noqa: E402
 
 conn = {"tees": [{"run_line": "s01-L07", "branch_lines": ["s01-L02"]}], "off_page_connectors": [{"line_id": "s01-L07"}],
         "holds": [{"id": "H-s01-L07"}, {"id": "H001", "ref": "s01-L02"}]}
@@ -32,14 +32,14 @@ assert C.is_valve_body("valve", "gate valve") and C.is_valve_body("valve", "gate
 assert not C.is_valve_body("valve", "valve position label") and not C.is_valve_body("note", "annotation") and not C.is_valve_body("valve", "")
 
 # a pipe that stops at a PSV's box edge ends on the PSV (its centre is outside the inline corridor)
-from run_terra_pipeline import end_body_hits  # noqa: E402
+from run_pipeline import end_body_hits  # noqa: E402
 psv = {"id": "PSV", "bbox_px": [2632, 602, 2696, 644]}
 assert [i for _, i in end_body_hits([[2633, 621], [2464, 621]], [psv], 6)] == ["PSV"]
 assert end_body_hits([[2633, 621], [2464, 621]], [psv], 6, (False, True)) == []          # start already on a node
 assert end_body_hits([[2600, 621], [2464, 621]], [psv], 6) == []                         # 32 px short: not on it
 red = {"id": "RED", "bbox_px": [2668, 642, 2692, 666]}  # reducer just below the PSV: the end is inside the PSV, near the reducer
 assert [i for _, i in end_body_hits([[2679, 640], [2679, 1085]], [red, psv], 6)] == ["PSV"]
-from run_terra_pipeline import is_tag_bubble  # noqa: E402
+from run_pipeline import is_tag_bubble  # noqa: E402
 assert is_tag_bubble({"tag": "PSV-0701B", "bbox_px": [2650, 488, 2742, 596]}, 0.5)          # bubble at 300 dpi
 assert not is_tag_bubble({"tag": "PSV 0701B", "bbox_px": [2632, 602, 2696, 644]}, 0.5)      # the body
 assert not is_tag_bubble({"tag": "", "bbox_px": [0, 0, 100, 100]}, 0.5)                     # untagged
@@ -58,18 +58,18 @@ psv_b = {"id": "PSVB", "bbox_px": [2632, 602, 2696, 644]}
 red_b = {"id": "REDB", "bbox_px": [2668, 642, 2692, 666]}
 assert [i for _, i in end_body_hits([[2633, 621], [2464, 621]], [psv_b, red_b], 6)] == ["PSVB"]
 # PSV-0702 (0007): the inlet's top end and the outlet's start both lie on the PSV body, so no auto-tee joins them
-from run_terra_pipeline import bodies_at  # noqa: E402
+from run_pipeline import bodies_at  # noqa: E402
 psv_box = [2500, 1263, 2542, 1296]
 assert bodies_at([2515, 1290], [psv_box], 12) & bodies_at([2531, 1278], [psv_box], 12) == {0}
 assert not bodies_at([2515, 1396], [psv_box], 12)  # the inlet's tee end on the CWR line is off the body
 # a sliver of a valve cut at a tile edge (0010 at 600 dpi: IoU 0.33, centres 22 px apart) merges into the full valve
-from run_terra_pipeline import deduplicate_items  # noqa: E402
+from run_pipeline import deduplicate_items  # noqa: E402
 v = lambda b, t, c=False: {"category": "valve", "tag": "", "type": "gate valve", "bbox_px": b, "status": "OK", "source_tile": t, "clipped": c}
 assert len(deduplicate_items([v([5952, 1052, 5988, 1118], "r0c4"), v([5952, 1096, 5988, 1118], "r1c4", True)], center_thresh=18)) == 1
 assert len(deduplicate_items([v([5952, 1052, 5988, 1118], "r0c4"), v([5952, 1096, 5988, 1118], "r1c4")], center_thresh=18)) == 2  # not cut (IoU 0.33, 22 px): stays
 # a tube on a line broken by a valve symbol stays there; it does not jump to the unbroken dimension line 11 px below
 from PIL import Image, ImageDraw  # noqa: E402
-from run_terra_pipeline import snap_polyline_to_ink  # noqa: E402
+from run_pipeline import snap_polyline_to_ink  # noqa: E402
 g = Image.new("L", (400, 100), 255); dr = ImageDraw.Draw(g)
 dr.line([(20, 40), (170, 40)], fill=0); dr.line([(230, 40), (380, 40)], fill=0)  # CN2 line, valve gap 170..230
 dr.line([(10, 51), (390, 51)], fill=0)                                          # dimension guide

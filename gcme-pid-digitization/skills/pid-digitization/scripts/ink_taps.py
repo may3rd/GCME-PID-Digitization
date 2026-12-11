@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from clean_and_finalize import outline_dist  # noqa: E402
 from recover_floating import insert_tee  # noqa: E402
 import ink_extract  # noqa: E402
-from run_terra_pipeline import pt_poly_proj  # noqa: E402
+from run_pipeline import pt_poly_proj  # noqa: E402
 
 DARK = 160
 

@@ -2786,7 +2786,7 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
             p["edge_sizes"] = edge_sizes_for(p, sz, len(p["nodes"]) - 1)
             final_pipes.append(p)
     kept_pipes = final_pipes
-    from run_terra_pipeline import renumber_pipes
+    from run_pipeline import renumber_pipes
     renumber_pipes(conn, kept_pipes)  # tees, off-page rows and H-<line_id> holds follow the new ids
     signals = [s for s in signals if s.get("from_item") in valid_node_ids and s.get("to_item") in valid_node_ids and s.get("from_item") != s.get("to_item")]
     for idx_s, s in enumerate(signals, start=1):
@@ -2830,7 +2830,7 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
             o["direction"] = "out"
     (run / "model/model.json").write_text(json.dumps(m, indent=2) + "\n")
 
-    freeze_paths = ["model/model.json", "symbols/items.json", "lines/connections.json", "lines/lines.csv", __import__("run_terra_pipeline").dexpi_rel(run)]
+    freeze_paths = ["model/model.json", "symbols/items.json", "lines/connections.json", "lines/lines.csv", __import__("run_pipeline").dexpi_rel(run)]
     md5s = {rel: hashlib.md5((run / rel).read_bytes()).hexdigest() for rel in freeze_paths if (run / rel).is_file()}
     verdict = "FAIL (DEXPI export failed: dexpi/export_failed.md)" if (run / "dexpi/export_failed.md").is_file() else "PASS WITH HOLDS"
     (run / "model/freeze.json").write_text(json.dumps({"job": run.name, "verdict": verdict, "md5": md5s}, indent=2) + "\n")

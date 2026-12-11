@@ -55,7 +55,7 @@ def build_harness_prompt(skill_dir, job_dir, drawings):
         f"Input drawing(s):\n{files_list}\n\n"
         f"Write all deliverables into `{job_dir}` (`pages/`, `symbols/`, `lines/`, `model/`, `dexpi/`, `audit/`, `deliver/`), "
         f"including `deliver/connectivity_model.json`, `deliver/hold_list.csv`, and the register CSVs so GCME-PID-Digitization can open the job. "
-        f"Prefer running `{os.path.join(skill_dir, 'scripts', 'run_terra_pipeline.py')}` when applicable. "
+        f"Prefer running `{os.path.join(skill_dir, 'scripts', 'run_pipeline.py')}` when applicable. "
         f"If `{os.path.join(job_dir, 'model_config.json')}` exists, run each step it names on that model (SKILL.md, Model selection). "
         f"End with a concise summary of counts, HOLDs, and any issues."
         + (f"\n\nThere are {len(drawings)} drawings: finish each as its own run, then pack them into this job with scripts/multisheet/pack_hitl.py "
@@ -88,7 +88,7 @@ def build_command(cfg, skill_dir, job_dir, src_file, drawings=None):
         env["TYPESAFE_API_KEY"] = cfg["typesafe_key"]
 
     if meta["mode"] == "pipeline":
-        script = os.path.join(skill_dir, "scripts", "run_terra_pipeline.py")
+        script = os.path.join(skill_dir, "scripts", "run_pipeline.py")
         if not os.path.isfile(script):
             raise FileNotFoundError(f"Skill pipeline script not found: {script}")
         if pid in API_KEY_ENV and cfg.get("key"):

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from run_terra_pipeline import (
+from run_pipeline import (
     PROVIDER_ENV_VARS,
     call_vision_provider,
     clip_end_at_bbox,
@@ -436,7 +436,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
     s01_gray = s01_rgb.convert("L")
     fw, fh = s01_rgb.size
     job = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}
-    dpi = int(job.get("dpi") or 600)  # s01.png render dpi (run_terra_pipeline renders 300)
+    dpi = int(job.get("dpi") or 600)  # s01.png render dpi (run_pipeline renders 300)
     k = dpi / 600.0                   # every px constant below was tuned on a 600 dpi sheet
     sc = max(1.0, dpi / 600.0)        # crop at the render dpi (300 or 600), never upscale
     crop_dpi = round(dpi / sc)
