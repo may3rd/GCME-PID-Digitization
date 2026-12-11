@@ -1025,6 +1025,17 @@ def main() -> None:
         (run / "audit/rejected_hallucinated_pipes.json").write_text(json.dumps(rejected_pipes, indent=2) + "\n")
         print(f"Rejected {len(rejected_pipes)} whitespace-bridge pipe candidates (saved to audit/rejected_hallucinated_pipes.json)")
 
+    # A traced tee names its run line: put it ON that line's ink-snapped path (the trace point can sit a few px off
+    # the drawn header) and splice it into the run, so the branch joins the header and not just a nearby point.
+    by_pid = {rp["raw"].get("id"): rp for rp in raw_pipes if rp["raw"].get("id")}
+    for t in tees_out:
+        rp = by_pid.get(t["run_line"])
+        if rp:
+            d, s_pos, q = pt_poly_proj(t["px"][0], t["px"][1], rp["pts"])
+            if d <= 45 * K:
+                t["px"], t["run_line"] = [int(round(q[0])), int(round(q[1]))], rp["lid"]
+                rp["extra_tees"].append((s_pos, t["tee_id"]))
+
     # Endpoint nodes (nozzles, offpage using bbox-edge distance, tees)
     def build_endpoint_nodes():
         return (
@@ -1095,6 +1106,8 @@ def main() -> None:
         lno = (p.get("line_number") or "").strip()
         start_id = match_end(pts[0], ep_nodes)
         end_id = match_end(pts[-1], ep_nodes)
+        tee_px = {t["tee_id"]: t["px"] for t in tees_out}
+        pts = [list(tee_px[start_id]) if start_id in tee_px else pts[0]] + pts[1:-1] + [list(tee_px[end_id]) if end_id in tee_px else pts[-1]]  # branch ends AT its tee
         if start_id in opc_by_id:
             pts = clip_end_at_bbox(pts, opc_by_id[start_id]["bbox_px"], is_start=True)
         if end_id in opc_by_id:
@@ -1108,7 +1121,7 @@ def main() -> None:
         bodies = [it for it in items if any(it["id"] == n["id"] for n in inline_nodes)]
         hits += [h for h in end_body_hits(pts, bodies, 12.0 * K, (not start_id, not end_id)) if h[1] not in {x[1] for x in hits}]
         for tn in tee_inline_nodes:
-            if tn["id"] in (start_id, end_id):
+            if tn["id"] in (start_id, end_id) or tn["id"] in {x[1] for x in rp["extra_tees"]}:
                 continue
             d, s_pos, _ = pt_poly_proj(tn["px"][0], tn["px"][1], pts)
             if d <= 35.0 * K:
