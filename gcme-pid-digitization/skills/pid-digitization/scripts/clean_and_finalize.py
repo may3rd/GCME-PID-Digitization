@@ -722,6 +722,24 @@ def blind_state(px, b: list[int], dist, thr: int = 128, pad: int = 12) -> tuple[
     return ("NC" if d_f < d_o else "NO"), f"filled circle d={d_f:.0f} px, open circle d={d_o:.0f} px from the line"
 
 
+def _place_blind_on_stem(it: dict, pipes: list[dict], node_px: dict, dpi: int) -> list[dict]:
+    """Spectacle blind whose box sits off the line on its stem: insert it at the foot of the perpendicular on the
+    nearest traced line, if the box edge is within one stem length (60 px = 5 mm at 300 dpi). Returns [pipe] or []."""
+    b = it["bbox_px"]; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+    best = None
+    for p in pipes:
+        for a, c in zip(p.get("path_px") or [], (p.get("path_px") or [])[1:]):
+            dx, dy = c[0] - a[0], c[1] - a[1]; l2 = dx * dx + dy * dy or 1.0
+            t = max(0.0, min(1.0, ((cx - a[0]) * dx + (cy - a[1]) * dy) / l2))
+            q = (a[0] + t * dx, a[1] + t * dy)
+            edge = math.hypot(max(b[0] - q[0], 0, q[0] - b[2]), max(b[1] - q[1], 0, q[1] - b[3]))
+            if best is None or edge < best[0]:
+                best = (edge, p, q)
+    if best and best[0] <= 60 * dpi / 300 and _insert_inline(best[1], it["id"], best[2], node_px):
+        return [best[1]]
+    return []
+
+
 def _insert_inline(p: dict, nid: str, pt: tuple[float, float], node_px: dict) -> bool:
     """Insert node nid into pipe p at point pt (on its path), splitting one edge; per-edge sizes are kept."""
     pts = p.get("path_px") or []
@@ -812,6 +830,11 @@ def apply_line_symbol_rules(run: Path, cleaned: list[dict], pipes: list[dict], c
         if "blind" not in typ or not it.get("bbox_px"):
             continue
         own = [p for p in pipes if it["id"] in p.get("nodes", [])]
+        if not own:  # a blind drawn on a short stem beside the flange: place it at the nearest point of the nearest line
+            own = _place_blind_on_stem(it, pipes, node_px, (conn.get("conventions") or {}).get("dpi") or 600)
+            if own:
+                on_pipe.add(it["id"])
+                log.append(f"R31 {it['id']}: placed inline on {own[0]['line_id']} from its stem")
         if ink is None or not own:
             st, why = None, "no raster" if ink is None else "blind not on a traced line"
         else:

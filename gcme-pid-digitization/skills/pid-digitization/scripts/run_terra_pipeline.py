@@ -1041,9 +1041,16 @@ def main() -> None:
             return math.hypot(dx, dy)
         return math.hypot(ep[0] - n["px"][0], ep[1] - n["px"][1])
 
+    # Sheets that draw no nozzles run lines straight onto the shell: a pipe end on (or inside) an
+    # equipment outline joins that equipment, but only when no nozzle, off-page or tee claims it.
+    eq_nodes = [{"id": it["id"], "px": None, "bbox": it["bbox_px"], "tol": 30.0 * K} for it in items if it["category"] == "equipment" and it.get("bbox_px")]
+
     def match_end(ep, ep_nodes):
-        best = sorted((_node_dist(ep, n), n["tol"], n["id"]) for n in ep_nodes)
-        return best[0][2] if best and best[0][0] <= best[0][1] else None
+        for nodes in (ep_nodes, eq_nodes):
+            best = sorted((_node_dist(ep, n), n["tol"], n["id"]) for n in nodes)
+            if best and best[0][0] <= best[0][1]:
+                return best[0][2]
+        return None
 
     # Auto-tee splicing: if any pipe endpoint is unmatched and lands within 60px of another pipe polyline, create a tee!
     # Two pipes that both end on one valve body (a PSV's inlet and outlet) meet at that body, not at a tee.
