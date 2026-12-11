@@ -12,7 +12,9 @@ Tiles are named the way GCME-PID-Digitization reads them (gcme-pid-digitization/
   pages/tiles/NN_r<R>c<C>_<x0>_<y0>.png        600 dpi, always written (the review app's drawing)
   pages/tiles<dpi>/NN_r<R>c<C>_<x0>_<y0>.png   reading tiles when --dpi is not 600 or a window is set; x0/y0 in 600 dpi px
   pages/NN_150dpi_preview.png
-At --dpi 600 with no window the reading tiles are pages/tiles/ themselves. Images (not PDF) are taken as 600 dpi.
+At --dpi 600 with no window the reading tiles are pages/tiles/ themselves. An image (not PDF) is used as supplied, never
+re-encoded: its dpi is its long side over the paper's long side (--sheet, default A1) and it is resampled (Lanczos, PNG)
+to --dpi like a PDF page, so a 600 dpi A1 scan stays 600 and a screenshot is scaled up to the size the readers are tuned for.
 Known limit: ink is anything darker than 224 (small text at 300 dpi only reaches ~140-190 grey), so on a grey-background scan
 a shifted text layer could still score as aligned. Vector PDFs, the case the fast path is for, are not affected.
 
@@ -82,7 +84,10 @@ def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None):
     return tiles, dict(lines=len(lines), aligned=round(hit / len(lines), 3) if lines else 0, px=list(im.size), detect_window=list(window) if window else None, whiteout_px=mask)
 
 
-def prep(src, job, dpi=600, tile=1500, overlap=300, window=None):
+SHEET_MM = {'A0': 1189, 'A1': 841, 'A2': 594, 'A3': 420, 'A4': 297}  # long side
+
+
+def prep(src, job, dpi=600, tile=1500, overlap=300, window=None, sheet='A1'):
     """window = detection area [x1,y1,x2,y2] in render px, or 'auto' (inside the drawing border); only it is tiled for
     reading, origins stay in sheet px. At 600 dpi with a window the reading tiles go to pages/tiles600/."""
     for d in ('input', 'pages/tiles', 'symbols', 'lines', 'model', 'dexpi', 'check', 'deliver'):
@@ -90,17 +95,18 @@ def prep(src, job, dpi=600, tile=1500, overlap=300, window=None):
     dst = os.path.join(job, 'input', os.path.basename(src))
     if os.path.abspath(src) != os.path.abspath(dst): shutil.copy2(src, dst)
     pdf = src.lower().endswith('.pdf')
-    if not pdf: dpi = 600
     if 600 % dpi: raise SystemExit(f'--dpi {dpi} does not divide 600 (use 600, 300, 200 or 150): coordinates could not be placed on the 600 dpi sheet')
     if pdf:
         npages = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', dst], capture_output=True, text=True, check=True).stdout).group(1))
     else:
-        npages = 1; Image.open(dst).save(os.path.join(job, 'pages/s01.png'))
+        npages = 1; img = Image.open(dst).convert('RGB')
+        native = max(img.size) / (SHEET_MM[sheet] / 25.4)
 
     def one(n):
         png = os.path.join(job, f'pages/s{n:02d}.png')
-        render = lambda r, out: subprocess.run(['pdftoppm', '-r', str(r), '-png', '-singlefile', '-f', str(n), '-l', str(n), dst, out], check=True)
-        if pdf: render(dpi, png[:-4])
+        render = (lambda r, out: subprocess.run(['pdftoppm', '-r', str(r), '-png', '-singlefile', '-f', str(n), '-l', str(n), dst, out], check=True)) if pdf else \
+            (lambda r, out: img.resize((round(img.width * r / native), round(img.height * r / native)), Image.LANCZOS).save(out + '.png'))
+        render(dpi, png[:-4])
         if dpi != 600 or window:  # the review app always needs the 600 dpi sheet: plain 2500 px tiles, no overlap
             big = png[:-4] if dpi == 600 else os.path.join(job, f'pages/{n:02d}_600tmp')
             if dpi != 600: render(600, big)
@@ -117,7 +123,7 @@ def prep(src, job, dpi=600, tile=1500, overlap=300, window=None):
     json.dump(tiles, open(os.path.join(job, 'pages/tiles.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     jp = os.path.join(job, 'job.json')
     j = json.load(open(jp, encoding='utf-8')) if os.path.exists(jp) else dict(job=os.path.basename(os.path.abspath(job)))
-    j.update(sheets=npages, dpi=dpi, dpi_basis='render' if pdf else 'image as supplied, taken as 600', tiling=dict(tile_px=tile, overlap_px=overlap, tiles=len(tiles)),
+    j.update(sheets=npages, dpi=dpi, dpi_basis='render' if pdf else f'image {round(native)} dpi as {sheet}, resampled', tiling=dict(tile_px=tile, overlap_px=overlap, tiles=len(tiles)),
              text_layer={f's{n:02d}': info for n, (_, info) in enumerate(res, 1)})
     json.dump(j, open(jp, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     return j
@@ -167,6 +173,9 @@ def selfcheck():
             t6 = jobs._tiles(os.path.join(d, 'job6w'), 'tiles', 1)['01']
             assert (max(t['x'] + t['w'] for t in t6), max(t['y'] + t['h'] for t in t6)) == tuple(j6w['text_layer']['s01']['px'])
             print('  tiles read by gcme-pid-digitization/server/jobs.py OK')
+        im = Image.new('RGB', (1189, 841), 'white'); im.save(os.path.join(d, 'a.png'))  # 1189 px on an A1 long side = 35.9 dpi
+        ji = prep(os.path.join(d, 'a.png'), os.path.join(d, 'jobi'), dpi=150, tile=400, overlap=100)
+        assert ji['dpi'] == 150 and Image.open(os.path.join(d, 'jobi/pages/s01.png')).size == (4967, 3513), Image.open(os.path.join(d, 'jobi/pages/s01.png')).size
     print('prep selfcheck OK')
 
 
@@ -175,9 +184,10 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('src'); ap.add_argument('job')
     ap.add_argument('--dpi', type=int, default=600); ap.add_argument('--tile', type=int, default=1500); ap.add_argument('--overlap', type=int, default=300)
+    ap.add_argument('--sheet', default='A1', choices=sorted(SHEET_MM), help='paper size of an image input (sets its dpi); ignored for PDF')
     ap.add_argument('--detect-bbox', default=None, help="x1,y1,x2,y2 in render px, or 'auto' (inside the drawing border): only this area is tiled for reading")
     A = ap.parse_args()
     win = A.detect_bbox if A.detect_bbox in (None, 'auto') else [int(v) for v in A.detect_bbox.split(',')]
-    j = prep(A.src, A.job, A.dpi, A.tile, A.overlap, win)
+    j = prep(A.src, A.job, A.dpi, A.tile, A.overlap, win, A.sheet)
     print(json.dumps({k: j[k] for k in ('sheets', 'dpi', 'tiling', 'text_layer')}))
     sys.exit(0 if j['tiling']['tiles'] else 1)

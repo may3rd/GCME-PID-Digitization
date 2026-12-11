@@ -732,6 +732,7 @@ def main() -> None:
                         help="Area of the rendered sheet (--dpi px) to tile for symbol detection: x1,y1,x2,y2 (e.g. drawing only, without title "
                              "block / data block), 'auto' (OpenCV crop + window + title-block white-out, cv_crop.py; default) or 'none' (whole sheet)")
     parser.add_argument("--dpi", type=int, choices=(300, 600), default=300, help="Render dpi of the detection tiles, tile check and R23 crops")
+    parser.add_argument("--sheet", choices=("A0", "A1", "A2", "A3", "A4"), default="A1", help="Paper size of an image input (png/jpg/webp/tif): sets its dpi, which is then resampled to --dpi; ignored for PDF")
     parser.add_argument("--min-overlap", type=int, default=0, help="Minimum tile overlap px (default 225 at 300 dpi, 450 at 600: > largest symbol)")
     args = parser.parse_args()
     global EFFORT
@@ -757,10 +758,9 @@ def main() -> None:
     # Step 1: prep.py (uncropped GCME-PID-Digitization tiles & preview)
     t0 = time.perf_counter()
     prep_cmd = ["python3", str(scripts / "prep.py"), str(args.source), str(run)]
-    if args.source.suffix.lower() == ".pdf":
-        prep_cmd += ["--dpi", str(args.dpi), "--overlap", str(args.min_overlap or round(225 * args.dpi / 300))]
-        if args.detect_bbox != "none":
-            prep_cmd += ["--detect-bbox", args.detect_bbox]
+    prep_cmd += ["--dpi", str(args.dpi), "--overlap", str(args.min_overlap or round(225 * args.dpi / 300)), "--sheet", args.sheet]
+    if args.detect_bbox != "none":
+        prep_cmd += ["--detect-bbox", args.detect_bbox]
     subprocess.check_call(prep_cmd)
     job_cfg = json.loads((run / "job.json").read_text())
     job_cfg.update({"job": run.name, "drawing_no": args.drawing_no or args.source.stem, "revision": args.revision})
