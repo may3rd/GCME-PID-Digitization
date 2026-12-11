@@ -36,6 +36,16 @@ Image.MAX_IMAGE_PIXELS = None
 FIELD_MEAS_RE = re.compile(r"^(?:LG|LT|PI|PT|PDT|FI|FT|FIF|FE|TI|TT|TE|AI|AT|AE|PG|TG|FG|SG)[-\s]?", re.I)
 
 
+def edge_dist(pt, b) -> float:
+    """Distance from pt to the outline of box b. A point deep inside a package or area box
+    is far from it: a pipe end meets a box at its edge, never in its middle."""
+    dx = max(b[0] - pt[0], 0, pt[0] - b[2])
+    dy = max(b[1] - pt[1], 0, pt[1] - b[3])
+    if dx or dy:
+        return math.hypot(dx, dy)
+    return min(pt[0] - b[0], b[2] - pt[0], pt[1] - b[1], b[3] - pt[1])
+
+
 def item_center(it: dict) -> list[float]:
     b = it["bbox_px"]
     return [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5]
@@ -187,6 +197,10 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
     tag_items = [it for it in items if it["category"] in ("instrument", "valve", "equipment", "offpage")]
     by_norm_tag = {norm_tag(it["tag"]): it for it in tag_items if it.get("tag")}
 
+    def tag_near(tag, pt):  # a tag printed on two items (FLOW COMPUTER in two details): the one at this end
+        c = [it for it in tag_items if it.get("tag") and norm_tag(it["tag"]) == norm_tag(tag or "")]
+        return min(c, key=lambda it: math.hypot(pt[0] - item_center(it)[0], pt[1] - item_center(it)[1])) if c else None
+
     def build_ep_nodes():
         ep = [{"id": it["id"], "px": item_center(it), "bbox": it["bbox_px"] if it["category"] == "offpage" else None, "tol": (65.0 if it["category"] == "offpage" else 80.0) * k} for it in items if it["category"] == "offpage" or it.get("type") == "nozzle"]
         for eq in equip_items:
@@ -198,9 +212,7 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
     def _ep_dist(pt, n):
         b = n.get("bbox")
         if b and len(b) == 4:
-            dx = max(b[0] - pt[0], 0, pt[0] - b[2])
-            dy = max(b[1] - pt[1], 0, pt[1] - b[3])
-            return math.hypot(dx, dy)
+            return edge_dist(pt, b)
         return math.hypot(pt[0] - n["px"][0], pt[1] - n["px"][1])
 
     def match_end(pt, ep_nodes):
@@ -209,10 +221,7 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
             return best[0][2]
         # Check equipment shell boundary within 55px
         for eq in equip_items:
-            b = eq["bbox_px"]
-            dx = max(b[0] - pt[0], 0, pt[0] - b[2])
-            dy = max(b[1] - pt[1], 0, pt[1] - b[3])
-            if math.hypot(dx, dy) <= 55.0 * k:
+            if edge_dist(pt, eq["bbox_px"]) <= 55.0 * k:
                 return eq["id"]
         return None
 
@@ -241,6 +250,7 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
 
 
     added_pipes, added_tubes, added_signals = 0, 0, 0
+    rejected = []   # audit/recovery/rejected_r23.json: why a recovered pipe or tube was not added
     existing_sig_pairs = {(s["from_item"], s["to_item"]) for s in signals} | {(s["to_item"], s["from_item"]) for s in signals}
 
     for r in results:
@@ -257,6 +267,7 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
             pts = snap_polyline_to_ink(pts, s01_gray, search_px=round(28 * k))
             ok_ink, _ = verify_polyline_ink(pts, s01_gray, min_ratio=0.20)
             if not ok_ink or _duplicates(pts, pipes, 10 * k):
+                rejected.append({"cluster": r["job"]["idx"], "pipe": rp.get("id"), "why": "ink" if not ok_ink else "duplicate", "pts": pts})
                 continue
 
             ep_nodes = build_ep_nodes()
@@ -268,6 +279,7 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
                 pts = clip_end_at_bbox(pts, opc_by_id[end_id]["bbox_px"], is_start=False)
 
             if start_id and start_id == end_id:  # both ends on one node: a re-trace of ink already in the model, not a pipe
+                rejected.append({"cluster": r["job"]["idx"], "pipe": rp.get("id"), "why": f"both ends on {start_id}", "pts": pts})
                 continue
             hits = []
             for ln in inline_nodes:
@@ -297,10 +309,12 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
                     open_ends.append({"id": b_id, "px": pts[-1], "description": "recovered pipe end", "status": "HOLD", "hold_reason": "endpoint pending review"})
                     seq.append(b_id)
                 else:
+                    rejected.append({"cluster": r["job"]["idx"], "pipe": rp.get("id"), "why": "no end node", "pts": pts})
                     continue
 
             body = {n for n in seq if not n.startswith(("T", "OE-"))}  # a tee may be one this pipe just spliced
             if len(body) >= 2 and any(body <= set(p["nodes"]) for p in pipes):  # its items already on one pipe: the same run again
+                rejected.append({"cluster": r["job"]["idx"], "pipe": rp.get("id"), "why": f"nodes already on one pipe {sorted(body)}", "pts": pts})
                 continue
             lid = f"s01-L{len(pipes) + 1:02d}"
             lno = (rp.get("line_number") or "").strip()
@@ -329,6 +343,7 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
             pts = snap_polyline_to_ink(pts, s01_gray, search_px=round(24 * k))
             ok_ink, _ = verify_polyline_ink(pts, s01_gray, min_ratio=0.18)
             if not ok_ink:
+                rejected.append({"cluster": r["job"]["idx"], "tube": ic.get("to_tag"), "why": "ink", "pts": pts})
                 continue
 
             to_it = by_norm_tag.get(norm_tag(ic.get("to_tag", "")))
@@ -382,8 +397,8 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
             if len(raw_pts) < 2:
                 continue
             pts = [[int(round(ox + p[0] * sc)), int(round(oy + p[1] * sc))] for p in raw_pts]
-            f_it = by_norm_tag.get(norm_tag(sg.get("from_tag", "")))
-            t_it = by_norm_tag.get(norm_tag(sg.get("to_tag", "")))
+            f_it = tag_near(sg.get("from_tag"), pts[0])
+            t_it = tag_near(sg.get("to_tag"), pts[-1])
             if f_it and t_it and f_it["id"] != t_it["id"] and (f_it["id"], t_it["id"]) not in existing_sig_pairs:
                 signals.append({
                     "id": f"s01-S{len(signals) + 1:02d}",
@@ -396,6 +411,9 @@ def apply_crop_results(run: Path, items: list[dict], conn: dict, results: list[d
                 added_signals += 1
 
     # Guarantee unique sequential IDs on pipes and signals so merge_pipes.py never collides on dense sheets
+    rj = run / "audit/recovery/rejected_r23.json"   # tile_trace.py and R23 both land here
+    rj.parent.mkdir(parents=True, exist_ok=True)
+    rj.write_text(json.dumps((json.loads(rj.read_text()) if rj.is_file() else []) + rejected, indent=1) + "\n")
     renumber_pipes(conn, pipes)  # tees, off-page rows and holds follow the new ids
     for idx_s, s in enumerate(signals, start=1):
         s["id"] = f"s01-SIG{idx_s:03d}"
@@ -497,6 +515,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
 
 
 if __name__ == "__main__":
+    assert edge_dist([50, 50], [0, 0, 100, 100]) == 50 and edge_dist([2, 50], [0, 0, 100, 100]) == 2 and edge_dist([103, 104], [0, 0, 100, 100]) == 5
     ap = argparse.ArgumentParser(description="Rule R23 Pass 3 zoomed 300 DPI recovery for floating valves & instruments.")
     ap.add_argument("run_dir", type=Path)
     ap.add_argument("--provider", choices=("openrouter", "codex", "anthropic", "openai", "gemini", "ollama_cloud", "opencode-go", "manual"), default="openrouter")

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import base64
 import concurrent.futures
+import collections
 import csv
 import hashlib
 import http.client
@@ -1174,12 +1175,21 @@ def main() -> None:
 
     # Map signals by tag first, then nearest instrument/valve within 200px
     tag_items = [it for it in items if it["category"] in ("instrument", "valve", "equipment", "offpage")]
-    by_norm_tag = {norm_tag(it["tag"]): it for it in tag_items if it.get("tag")}
+    by_tag_all = collections.defaultdict(list)
+    for it in tag_items:
+        if it.get("tag"):
+            by_tag_all[norm_tag(it["tag"])].append(it)
+
+    def tag_near(tag, pt):  # one printed tag can sit on two items (FLOW COMPUTER in two details): take the one at this end
+        c = by_tag_all.get(norm_tag(tag or ""), [])
+        if len(c) < 2 or not pt:
+            return c[0] if c else None
+        return min(c, key=lambda it: math.hypot(pt[0] - (it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, pt[1] - (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5))
     sigs_out = []
     for k, sg in enumerate(pparsed.get("signals", []), start=1):
         pts = [[int(round(pt[0] * sx)), int(round(pt[1] * sy))] for pt in sg.get("path_px", [])]
-        f_it = by_norm_tag.get(norm_tag(sg.get("from_tag", "")))
-        t_it = by_norm_tag.get(norm_tag(sg.get("to_tag", "")))
+        f_it = tag_near(sg.get("from_tag"), pts[0] if pts else None)
+        t_it = tag_near(sg.get("to_tag"), pts[-1] if pts else None)
         if f_it is None and len(pts) >= 2 and tag_items:
             cand = min(tag_items, key=lambda it: math.hypot(pts[0][0] - (it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, pts[0][1] - (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5))
             if math.hypot(pts[0][0] - (cand["bbox_px"][0] + cand["bbox_px"][2]) * 0.5, pts[0][1] - (cand["bbox_px"][1] + cand["bbox_px"][3]) * 0.5) <= 200.0 * K:
