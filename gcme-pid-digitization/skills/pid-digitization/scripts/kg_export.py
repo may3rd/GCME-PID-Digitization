@@ -172,6 +172,7 @@ def convert(model: dict, page: int, job: Optional[pathlib.Path] = None,
     equipment, components, instruments, unreadable = [], [], [], []
     offpage: list[dict] = []
     section: dict[str, str] = {}
+    used: set[str] = set()   # a tag such as "CK" can sit on many symbols; ids must stay unique
 
     for nid, n in nodes.items():
         kind = n.get("kind") or n.get("category") or ""
@@ -180,12 +181,13 @@ def convert(model: dict, page: int, job: Optional[pathlib.Path] = None,
         status = (n.get("status") or "").upper()
         held = status == "HOLD"
         item = {
-            "id": tag or nid,
+            "id": tag if tag and tag not in used else nid,
             # HOLD never gets a confidence that makes it look read.
             "confidence": 0.5 if held else CONF.get((n.get("confidence") or "").lower(), 0.85),
             "attributes": {k: str(v) for k, v in (n.get("attributes") or {}).items()
                            if isinstance(v, (str, int, float))},
         }
+        used.add(item["id"])
         if tag:
             item["tag"] = tag
         if typ:
@@ -641,6 +643,12 @@ def _selfcheck(quiet: bool = False) -> None:
     ])
     _, w2 = convert(forked, 1)
     assert any("do not form one open chain" in x for x in w2), w2
+
+    # a repeated tag (two "CK" check valves) must not make two items with one id
+    ck = dict(model, nodes=[{"id": "K1", "kind": "valve", "tag": "CK"},
+                            {"id": "K2", "kind": "valve", "tag": "CK"}], edges=[])
+    pk, _ = convert(ck, 1)
+    assert [c["id"] for c in pk["components"]] == ["CK", "K2"], pk["components"]
     if not quiet:
         print("kg_export self-check OK")
 

@@ -15,6 +15,7 @@ import math
 import os
 import re
 import shutil
+import sys
 import subprocess
 from pathlib import Path
 
@@ -587,6 +588,15 @@ def build_kg_viewer_html(run: Path, bundle: Path, model: dict, job: dict) -> str
         })
 
     model_md5 = hashlib.md5((run / "model/model.json").read_bytes()).hexdigest() if (run / "model/model.json").is_file() else ""
+    sheet = {}
+    prev = run / "pages/01_150dpi_preview.png"
+    if prev.is_file():   # faded sheet under the graph; nodes sit at their drawing positions
+        import base64, io
+        im = Image.open(prev).convert("L")
+        im.thumbnail((2400, 2400))
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=55)
+        sheet = {"img": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode(), "w": im.width, "h": im.height}
     unreadable = (sheet_node.get("attributes") or {}).get("unreadable") or []
     G = {
         "meta": {
@@ -597,6 +607,7 @@ def build_kg_viewer_html(run: Path, bundle: Path, model: dict, job: dict) -> str
             "generator": kg.get("generator") or "pid-digitization-full + pid-to-kg",
             "model_md5": model_md5,
             "source": [f"model/model.json (md5 {model_md5})", "kg/graph.json (pid-to-kg)"],
+            "sheet": sheet,
         },
         "summary": {
             "nodes_by_type": dict(collections.Counter(n["type"] for n in nodes_out)),
@@ -2811,8 +2822,9 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
     subprocess.run(["python3", str(scripts / "connectivity.py"), str(run), "--out", str(deliver / "connectivity_viewer.html")], check=False)
     subprocess.run(["python3", str(scripts / "kg_export.py"), str(run)], check=False)
     pidkg_py = Path.home() / ".venvs/pidkg/bin/python"
-    if pidkg_py.is_file():
-        subprocess.run([str(pidkg_py), str(scripts / "vendor/pid-to-kg/scripts/build_kg.py"), str(run), "--out", str(run / "kg"), "--plant-name", run.name], check=False)
+    if not pidkg_py.is_file():
+        pidkg_py = Path(sys.executable)   # no venv: try this Python; build_kg fails soft without its deps
+    subprocess.run([str(pidkg_py), str(scripts / "vendor/pid-to-kg/scripts/build_kg.py"), str(run), "--out", str(run / "kg"), "--plant-name", run.name], check=False)
 
     # 5. Render official KnowledgeGraph HTML from assets/knowledge-graph-template.html + copy kg/graph.json
     job = json.loads((run / "job.json").read_text()) if (run / "job.json").is_file() else {}

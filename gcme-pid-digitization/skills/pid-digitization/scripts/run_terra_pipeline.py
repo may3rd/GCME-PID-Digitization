@@ -908,9 +908,10 @@ def main() -> None:
             poly = [[bpx[0], bpx[1]], [bpx[2], bpx[1]], [bpx[2], bpx[3]], [bpx[0], bpx[3]]]
         eid = f"s01-I{next_idx:03d}"
         next_idx += 1
+        area = (eq.get("type") or "").lower() == "area"   # another plant/area box: lines leave the sheet there
         items.append({
-            "id": eid, "sheet": "01", "category": "equipment",
-            "tag": etag, "type": eq.get("type") or "vessel",
+            "id": eid, "sheet": "01", "category": "offpage" if area else "equipment",
+            "tag": etag, "type": "off page connector" if area else eq.get("type") or "vessel",
             "attributes": {"full_body": True, "name": eq.get("service") or ""},
             "bbox_px": bpx,
             "outline_px": poly,
@@ -1144,7 +1145,7 @@ def main() -> None:
             holds_out.append({"id": f"H-{lid}", "px": pts[len(pts) // 2], "reason": "Unlabeled pipe run"})
 
     # Map off_page_connectors to nearest detected offpage item with normalized 'in'/'out' direction
-    opc_items = [it for it in items if it["category"] == "offpage"]
+    opc_items = [it for it in items if it["category"] == "offpage" and not (it.get("attributes") or {}).get("full_body")]
     opcs_out = []
     for opc in pparsed.get("off_page_connectors", []):
         px = opc.get("px")
@@ -1165,6 +1166,11 @@ def main() -> None:
             "destination": otag, "direction": ndir,
             "match": "", "text": otext or otag, "status": "OK" if ndir != "HOLD" else "HOLD",
         })
+    # area boxes (another plant/unit) are off-page destinations too; no arrow, so direction stays HOLD
+    for it in items:
+        if it["category"] == "offpage" and (it.get("attributes") or {}).get("full_body"):
+            opcs_out.append({"id": it["id"], "item_id": it["id"], "line_id": "", "destination": it["tag"],
+                             "direction": "HOLD", "match": "", "text": it["tag"], "status": "OK"})
 
     # Map signals by tag first, then nearest instrument/valve within 200px
     tag_items = [it for it in items if it["category"] in ("instrument", "valve", "equipment", "offpage")]

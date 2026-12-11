@@ -23,6 +23,9 @@ header .meta{margin-left:auto;font-size:13px;color:var(--mute);text-align:right}
 .bar input{cursor:text;width:150px}.bar .sep{width:1px;height:22px;background:var(--rule);margin:0 4px}
 .bar .hint{font-size:13px;color:var(--mute);margin-left:auto}
 main{display:grid;grid-template-columns:1fr 360px;min-height:0}
+#wrap{position:relative;min-height:0;overflow:hidden}#wrap #cy{position:absolute;inset:0}
+#sheet{position:absolute;left:0;top:0;transform-origin:0 0;opacity:.35;pointer-events:none}
+#wrap.on #cy{background:transparent}
 #cy{min-height:0;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
 aside{border-left:1px solid var(--rule);background:var(--panel);overflow:auto;padding:16px 18px}
 aside h2{font:600 17px "Barlow Condensed",sans-serif;margin:18px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--rule)}
@@ -43,12 +46,12 @@ aside table{border-collapse:collapse;width:100%;font-size:14px}aside td{padding:
 <button id="bInst" aria-pressed="true">Instruments</button>
 <button id="bDer" aria-pressed="true">Derived links</button>
 <span class="sep"></span>
-<button id="bTrace" disabled>Neighbours</button><button id="bHold" aria-pressed="false">HOLD view</button><button id="bClr">Clear</button>
+<button id="bTrace" disabled>Neighbours</button><button id="bHold" aria-pressed="false">HOLD view</button><button id="bClr">Clear</button><button id="bSheet" aria-pressed="true">Sheet</button>
 <span class="sep"></span>
 <input id="q" type="search" placeholder="Find tag" aria-label="Find tag">
 <span class="hint">Click a node or edge for details</span>
 </div>
-<main><div id="cy"></div><aside id="p"></aside></main>
+<main><div id="wrap"><img id="sheet" alt=""><div id="cy"></div></div><aside id="p"></aside></main>
 <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.28.1/dist/cytoscape.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -60,9 +63,16 @@ const TYPES={Equipment:'#e0531f',Component:'#1f6fd1',Instrument:'#0f9488',PipeSe
 const N=Object.fromEntries(G.nodes.map(n=>[n.id,n]));
 const els=[...G.nodes.map(n=>({data:{...n,lab:n.type==='PipeSegment'?'':n.label,col:TYPES[n.type]||'#9aa7b3'},classes:n.type+(n.hold?' flagged':'')})),
  ...G.edges.map((e,i)=>({data:{...e,id:'e'+i,eid:e.id},classes:e.type+(e.derived?' derived':'')+(e.type==='FLOWS_TO'?' f_'+e.flow:'')}))];
+const SH=G.meta.sheet||{},POS={};
+if(SH.img){ // drawing position from bbox; others at the mean of placed neighbours; the rest in a column right of the sheet
+ G.nodes.forEach(n=>{const b=(n.provenance||[]).map(p=>p.bbox).find(Boolean);if(b)POS[n.id]={x:(b[0]+b[2])/2*SH.w,y:(b[1]+b[3])/2*SH.h}});
+ const nb={};G.edges.forEach(e=>{(nb[e.source]??=[]).push(e.target);(nb[e.target]??=[]).push(e.source)});
+ for(let k=0;k<6;k++)G.nodes.forEach(n=>{if(POS[n.id])return;const q=(nb[n.id]||[]).map(i=>POS[i]).filter(Boolean);if(q.length)POS[n.id]={x:q.reduce((a,p)=>a+p.x,0)/q.length,y:q.reduce((a,p)=>a+p.y,0)/q.length}});
+ let r=0;G.nodes.forEach(n=>{if(!POS[n.id])POS[n.id]={x:SH.w+60+(r%3)*80,y:20+Math.floor(r++/3)*30}});
+ $('sheet').src=SH.img;$('sheet').width=SH.w;$('wrap').classList.add('on')}else $('bSheet').hidden=true;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function style(){return[
- {selector:'node',style:{'label':'data(lab)','font-family':'Barlow, sans-serif','font-size':9,'color':css('--ink'),'text-valign':'bottom','text-margin-y':2,'text-wrap':'wrap','text-max-width':90,'background-color':css('--panel'),'border-width':1.5,'border-color':'data(col)','width':12,'height':12}},
+ {selector:'node',style:{'label':'data(lab)','font-family':'Barlow, sans-serif','font-size':9,'color':css('--ink'),'text-valign':'bottom','text-margin-y':2,'text-wrap':'wrap','text-max-width':90,'background-color':css('--panel'),'border-width':1.5,'border-color':'data(col)','width':12,'height':12,'min-zoomed-font-size':7}},
  {selector:'.Equipment',style:{'shape':'round-rectangle','width':110,'height':40,'text-valign':'center','text-margin-y':0,'font-size':11,'font-weight':600,'border-width':2.5}},
  {selector:'.Component',style:{'shape':'diamond','width':13,'height':13}},
  {selector:'.Instrument',style:{'shape':'ellipse','width':40,'height':20,'text-valign':'center','text-margin-y':0}},
@@ -85,7 +95,9 @@ function style(){return[
  {selector:':selected',style:{'overlay-color':css('--accent'),'overlay-opacity':.25,'overlay-padding':6}},
 ];}
 const cy=cytoscape({container:$('cy'),elements:els,style:style(),wheelSensitivity:.25,minZoom:.1,maxZoom:4,
- layout:{name:'cose',animate:false,randomize:false,idealEdgeLength:e=>e.is('.FLOWS_TO')?22:40,nodeRepulsion:n=>n.is('.Equipment')?60000:n.is('.PipeSegment')?1500:6000,edgeElasticity:120,gravity:.4,numIter:2500,componentSpacing:60,padding:20}});
+ layout:SH.img?{name:'preset',positions:n=>POS[n.id()],padding:20}:{name:'cose',animate:false,randomize:false,idealEdgeLength:e=>e.is('.FLOWS_TO')?22:40,nodeRepulsion:n=>n.is('.Equipment')?60000:n.is('.PipeSegment')?1500:6000,edgeElasticity:120,gravity:.4,numIter:2500,componentSpacing:60,padding:20}});
+const sync=()=>{const p=cy.pan();$('sheet').style.transform=`translate(${p.x}px,${p.y}px) scale(${cy.zoom()})`};cy.on('viewport',sync);sync();
+$('bSheet').onclick=function(){const on=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',on);$('sheet').style.display=on?'':'none'};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>cy.style(style()));
 const P=$('p');let sel=null;
 const row=(k,v)=>v!==undefined&&v!==null&&v!==''&&!(Array.isArray(v)&&!v.length)?`<tr><td>${esc(k)}</td><td>${esc(Array.isArray(v)?v.join(', '):typeof v==='object'?JSON.stringify(v):v)}</td></tr>`:'';
