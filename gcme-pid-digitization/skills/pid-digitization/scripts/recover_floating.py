@@ -79,7 +79,8 @@ def find_floating_targets(items: list[dict], conn: dict) -> list[dict]:
                 (item_by_id.get(nb, {}).get("category") in ("equipment", "valve", "special")) or str(nb).startswith("T")
                 for nb in nbrs
             )
-            if FIELD_MEAS_RE.match(tag):
+            # a TI/PI/AI in a DCS square or on a panel is a display, not a gauge on the line
+            if FIELD_MEAS_RE.match(tag) and (it.get("attributes") or {}).get("location") not in ("dcs", "panel", "plc", "computer"):
                 if not has_process:
                     floating.append(it)
             elif not nbrs and iid not in pipe_ids:
@@ -516,6 +517,9 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
 
 if __name__ == "__main__":
     assert edge_dist([50, 50], [0, 0, 100, 100]) == 50 and edge_dist([2, 50], [0, 0, 100, 100]) == 2 and edge_dist([103, 104], [0, 0, 100, 100]) == 5
+    _ti = lambda loc: [{"id": "A", "category": "instrument", "tag": "TI 1", "attributes": {"location": loc}}, {"id": "B", "category": "instrument", "tag": "TE 1"}]
+    _sig = {"signals": [{"from_item": "B", "to_item": "A"}]}
+    assert [f["id"] for f in find_floating_targets(_ti("dcs"), _sig)] == ["B"] and [f["id"] for f in find_floating_targets(_ti("field"), _sig)] == ["A", "B"]
     ap = argparse.ArgumentParser(description="Rule R23 Pass 3 zoomed 300 DPI recovery for floating valves & instruments.")
     ap.add_argument("run_dir", type=Path)
     ap.add_argument("--provider", choices=("openrouter", "codex", "anthropic", "openai", "gemini", "ollama_cloud", "opencode-go", "manual"), default="openrouter")

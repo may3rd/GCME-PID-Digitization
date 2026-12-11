@@ -821,7 +821,7 @@ def main() -> None:
             raw_items.append({
                 "id": "", "sheet": "01", "category": cat,
                 "tag": tag, "type": normalize_type(cat, cls, tag),
-                "attributes": {"size_as_drawn": str(d["size_text"]).strip()} if d.get("size_text") else {}, "bbox_px": bpx,
+                "attributes": {k: str(d[f]).strip() for k, f in (("size_as_drawn", "size_text"), ("location", "enclosure")) if d.get(f)}, "bbox_px": bpx,
                 "outline_px": [[bpx[0], bpx[1]], [bpx[2], bpx[1]], [bpx[2], bpx[3]], [bpx[0], bpx[3]]],
                 "ports": [], "status": "HOLD" if d.get("status") == "HOLD" else "OK",
                 "hold_reason": d.get("hold_reason") or "", "type_basis": "terra_v2_tile_local",
