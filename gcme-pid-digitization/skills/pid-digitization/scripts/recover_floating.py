@@ -148,6 +148,7 @@ Inspect this crisp {dpi} DPI crop carefully and trace EVERY drawn black line tha
 1. **`pipes`**: Process pipes—especially ALL lines leaving or entering EVERY floating **off-page connector** across the bottom or side row all the way to its vertical riser, tee, valve, or equipment—plus PSV inlet/discharge headers, sight-flow/relief bypasses, **inner `2"` control-valve bypass loops**, `PWHT` loops, and **`3/4"P` drain/vent valve branches** drawn in this crop. Follow every orthogonal corner; stop at equipment nozzles, blankoff caps, and the **outer edge** of off-page connector boxes. NEVER bridge across empty whitespace to a line-number leader arrow.
 2. **`instrument_connections`**: Actual drawn orthogonal black lines connecting a pipe or equipment nozzle (including through bridle isolation valves, e.g. vessel `Q02A`/`L02A`/`L02B`/`Q02B` → `2"` valves → `LG`/`LT`, or pipe → valve → `FIF`, or pipe → `PI`/`PT`/`PDT`) to each floating measurement instrument. Do NOT include these in `pipes` (R0).
 3. **`signals`**: Dashed/dotted instrument signal lines (e.g. `PT-0401 → PIC-0401`, `PIC-0401 → PV-0401` all the way to the valve actuator diaphragm, `LT-0403 → LI-0403`). NEVER invent links where no dashed/solid line is drawn (e.g., NO link between `PSV` and `PDT`).
+4. **Dense areas:** a crossing with no junction dot is not a joint; keep each line straight through it on its own x or y and never switch to a close parallel line. Revision clouds, borders, leaders and text underlines are not lines.
 
 Return ONLY valid JSON:
 {{

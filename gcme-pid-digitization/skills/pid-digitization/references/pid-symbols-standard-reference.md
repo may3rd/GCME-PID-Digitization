@@ -31,7 +31,7 @@ Source: `https://deskely.com/resources/pid-symbols` (92 standard symbols across 
 - `flame_arrestor`
 
 ## 4. Pumps & Compressors (9)
-- `centrifugal_pump`, `positive_displacement_pump`, `gear_pump`, `screw_pump`
+- `centrifugal_pump` (incl. vertical can/barrel pumps: tall upright capsule, motor `M` on top), `positive_displacement_pump`, `gear_pump`, `screw_pump`
 - `centrifugal_compressor`, `reciprocating_compressor`, `fan_or_blower`, `turbine`, `agitator` (`M`)
 
 ## 5. Vessels & Tanks (8)

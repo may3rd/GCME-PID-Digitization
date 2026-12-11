@@ -25,6 +25,7 @@ from pathlib import Path
 from PIL import Image
 
 import model_select
+import trace_check
 
 Image.MAX_IMAGE_PIXELS = None
 SIZE_RE = re.compile(r'^(\d+(?:\s+\d+/\d+|/\d+|[½¼¾])?|[½¼¾])\s*["\'”]?')
@@ -685,8 +686,16 @@ def verify_polyline_ink(pts: list[list[int]], gray_img: Image.Image, min_ratio: 
     return ratio >= min_ratio, round(ratio, 3)
 
 
-def build_pass2_prompt(pw: int, ph: int, p1: dict) -> str:
+def build_pass2_prompt(pw: int, ph: int, p1: dict, problems: list[str] | None = None) -> str:
     traced = [p.get("line_number") or p.get("id") for p in p1.get("pipes", [])]
+    fix = "" if not problems else f"""
+A check of Pass 1 against the drawn ink found these problems (150 DPI px). Look at each place, find the line as drawn
+(stay on it through crossings, do not move to a neighbouring parallel line) and return the corrected run:
+{json.dumps(problems, indent=1)}
+Return each corrected item in full with its Pass 1 `id`: `replace_pipes` (`id`, `polyline_150dpi_px`), `replace_tees`
+(`id`, `px`, `run_line`, `branch_lines`), `replace_signals` (`from_tag`, `to_tag`, `path_px`). If a line is drawn there
+as traced (a line jump, a valve gap), leave it out.
+"""
     return f"""You are doing PASS 2 (completeness audit) on this uncropped 150 DPI P&ID ({pw}x{ph} px).
 Pass 1 already traced {len(traced)} pipe runs: {json.dumps(traced)}, {len(p1.get('tees', []))} tees, and {len(p1.get('signals', []))} signals.
 
@@ -703,8 +712,9 @@ Inspect EVERY quadrant of the sheet carefully and return ONLY the items that Pas
    - ALL control/on-off valves (`kind: "cv"`, `tag`, `fail_position` e.g. `"FC"`/`"FO"`, `px`)
    - ALL locked valves (`kind: "locked_valve"`, `position_text` `"LO"`/`"LC"`, `interlock` text if any, `px`)
 
+{fix}
 Return ONLY valid JSON:
-{{"pipes": [], "tees": [], "signals": [], "device_metadata": []}}"""
+{{"pipes": [], "tees": [], "signals": [], "device_metadata": []{', "replace_pipes": [], "replace_tees": [], "replace_signals": []' if problems else ''}}}"""
 
 
 def main() -> None:
@@ -861,8 +871,11 @@ def main() -> None:
 
     # Step 6b: High Pass 2 completeness audit (missed branches, bypasses, risers, tees, signals, device_metadata)
     print("[Step 6b] Running Pass 2 completeness audit...", flush=True)
+    boxes150 = [[it["bbox_px"][0] / sx, it["bbox_px"][1] / sy, it["bbox_px"][2] / sx, it["bbox_px"][3] / sy] for it in items if len(it.get("bbox_px") or []) == 4]
+    problems = trace_check.check_trace(pparsed, s01_img, sx, sy, boxes150)
+    print(f"[Step 6b] trace self-check: {len(problems)} problems sent to Pass 2", flush=True)
     try:
-        p2_res = call_model(build_pass2_prompt(pw, ph, pparsed), prev_path, high_reasoning=True, step="trace")
+        p2_res = call_model(build_pass2_prompt(pw, ph, pparsed, problems), prev_path, high_reasoning=True, step="trace")
         p2 = p2_res["parsed"] if isinstance(p2_res.get("parsed"), dict) else {}
     except SystemExit:
         raise
@@ -874,7 +887,13 @@ def main() -> None:
     print(f"[Step 6b] Pass 2 done: +{len(p2.get('pipes', []))} pipes, +{len(p2.get('tees', []))} tees, +{len(p2.get('signals', []))} signals ({p2_res['elapsed_s']}s)", flush=True)
     metrics.append({"step": f"6b {args.provider} High topology pass 2 (branches/tees/signals)", "calls": 1, "provider": args.provider, "cost": round(p2_res["usage"].get("cost", 0.0) or 0.0, 6), "elapsed_s": p2_res["elapsed_s"]})
 
-    # Merge Pass 2 into Pass 1
+    # Merge Pass 2 into Pass 1: corrections replace the Pass 1 item with the same id, then additions
+    for key, rkey, idf in (("pipes", "replace_pipes", lambda x: x.get("id")), ("tees", "replace_tees", lambda x: x.get("id")),
+                           ("signals", "replace_signals", lambda x: (norm_tag(x.get("from_tag", "")), norm_tag(x.get("to_tag", ""))))):
+        fixes = {idf(x): x for x in p2.get(rkey) or [] if isinstance(x, dict)}
+        for x in pparsed.get(key, []):
+            if idf(x) in fixes:
+                x.update({k: v for k, v in fixes[idf(x)].items() if v not in (None, [], "")})
     p1_ids = {p.get("id") for p in pparsed.get("pipes", []) if p.get("id")}
     for p in p2.get("pipes", []):  # both passes number pipes P01..: keep pass-2 ids distinct (pid_map, off-page line_id)
         if p.get("id") in p1_ids:
@@ -892,6 +911,10 @@ def main() -> None:
         if sk not in sig_keys:
             existing_sigs.append(ns)
             sig_keys.add(sk)
+    after = trace_check.check_trace(pparsed, s01_img, sx, sy, boxes150) if p2 else problems
+    (run / "audit").mkdir(exist_ok=True)
+    (run / "audit/trace_check.json").write_text(json.dumps({"before_pass2": problems, "after_pass2": after}, indent=2) + "\n")
+    print(f"[Step 6b] trace self-check after Pass 2: {len(after)} problems left (audit/trace_check.json)", flush=True)
     all_dev_meta = list(pparsed.get("device_metadata", [])) + list(p2.get("device_metadata", []))
 
     # Add/override full-body equipment bboxes from the full-sheet trace

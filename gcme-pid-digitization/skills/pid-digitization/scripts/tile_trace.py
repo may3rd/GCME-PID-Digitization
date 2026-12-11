@@ -94,6 +94,9 @@ Rules:
 3. `instrument_connections` / `signals`: only drawn lines; never link items by being near each other.
 4. `size_callouts`: every printed size callout (`8"x10"`, `6"X4"`, `4"`, `3/4"`) that is not part of a line number,
    with `at_crop_px` = the point its leader arrow touches, or the item it is printed on.
+5. Dense areas: a crossing with no junction dot is not a joint, so keep each line straight through it on its own x or y;
+   never switch to a close parallel line. Dashed lines are signals, not pipes. Revision clouds, borders, leaders and
+   text underlines are not lines.
 Use empty lists when nothing applies."""
 
 
