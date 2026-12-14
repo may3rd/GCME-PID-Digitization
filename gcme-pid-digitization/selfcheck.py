@@ -291,6 +291,16 @@ def line_unit():
           "apply_geometry: added line gets a record and an edge, a deleted line takes its edges and off-page entry with it")
 
 
+def size_unit():
+    """settle_sizes: a closed 'size A->B' hold confirms that one edge (and its edge_sizes entry), nothing else."""
+    m = {"edges": [{"id": "E1", "line_id": "L1", "source": "A", "target": "B", "size": "", "size_status": "HOLD"},
+                   {"id": "E2", "line_id": "L1", "source": "B", "target": "C", "size": "", "size_status": "HOLD"}],
+         "lines": [{"line_id": "L1", "edge_sizes": [{"size": "", "status": "HOLD"}, {"size": "", "status": "HOLD"}]}]}
+    n = WB.settle_sizes(m, [{"category": "line", "ref": "L1", "what": "size B->A"}, {"category": "item", "ref": "L1", "what": "size B->C"}])
+    check(n == 1 and [e["size_status"] for e in m["edges"]] == ["OK", "HOLD"] and [z["status"] for z in m["lines"][0]["edge_sizes"]] == ["OK", "HOLD"]
+          and m["edges"][0]["size"] == "", "closed size hold sets that edge and its edge_sizes entry OK, size value untouched")
+
+
 def packed_unit():
     """split_state: packed review state -> one state per source run (hold numbers, id prefixes, refusals)."""
     rows = [{"sheet": "S1", "ref": "S1.a"}, {"sheet": "S1", "ref": "S1.b"}, {"sheet": "S1A", "ref": "S1A.a"}, {"sheet": "S2", "ref": "S2.c"}]
@@ -322,6 +332,7 @@ def main(src_jobs):
     geometry_unit()
     line_unit()
     packed_unit()
+    size_unit()
     node = shutil.which("node")
     if node:
         o = subprocess.run([node, os.path.join(HERE, "web", "js", "lib", "lineops.js"), "--selfcheck"], capture_output=True, text=True)

@@ -276,6 +276,28 @@ def apply_geometry(m, st, scale=1):
     return out
 
 
+def settle_sizes(m, closed):
+    """Closed 'size A->B' line holds (accept / infer): the reviewer confirmed that stretch, so its edge gets
+    size_status OK, and so does its edge_sizes entry on the line. The size value itself is not touched
+    (an infer brings its value as an ordinary edit). Mutates m; returns the number of edges set OK."""
+    n = 0
+    for r in closed:
+        what = str(r.get("what") or "")
+        if r.get("category") != "line" or not what.startswith("size ") or "->" not in what:
+            continue
+        a, b = (x.strip() for x in what[5:].split("->", 1))
+        mine = [e for e in m.get("edges", []) if e.get("line_id") == r["ref"]]
+        line = next((l for l in m.get("lines", []) if l.get("line_id") == r["ref"]), {})
+        zs = line.get("edge_sizes") if isinstance(line.get("edge_sizes"), list) and len(line["edge_sizes"]) == len(mine) else None
+        for i, e in enumerate(mine):
+            if {e.get("source"), e.get("target")} == {a, b} and e.get("size_status") == "HOLD":
+                e["size_status"] = "OK"
+                n += 1
+                if zs and isinstance(zs[i], dict):
+                    zs[i]["status"] = "OK"
+    return n
+
+
 def _coord_scale(job):
     """The factor the review used to put model px on the 600 dpi sheet (jobs.py decides it once, from job.json and the geometry)."""
     try:
@@ -368,7 +390,7 @@ def apply(job, on_step=None, on_line=None, st=None):
         {"id": "G%03d" % i, "ref": ref, "reason": why, "category": "size after delete", "source": "HITL geometry"} for i, (ref, why) in enumerate(geo["holds"], 1)]}
     deleted = set(st.get("deleted") or {})
     # ---- hold rows
-    out, left, forced, touched = [], defaultdict(list), set(), set()
+    out, left, forced, touched, closed = [], defaultdict(list), set(), set(), []
     todo = [(f"H{i:03d}", r, False) for i, r in enumerate(rows, 1)]
     for h in st.get("newHolds", []):
         xy = h.get("xy") or ["", ""]
@@ -381,6 +403,7 @@ def apply(job, on_step=None, on_line=None, st=None):
         if d or new:
             touched.add(obj)
         if d and d["d"] in ("accept", "infer"):
+            closed.append(r)
             continue
         if d:  # reject / defer
             r["reason"] = "[HITL %s, %s %s%s] %s" % ({"reject": "REJECTED", "defer": "DEFERRED"}.get(d["d"], d["d"]), d.get("by") or "?", d["at"][:10],
@@ -441,6 +464,7 @@ def apply(job, on_step=None, on_line=None, st=None):
             if c not in DERIVED and c in e:
                 e[c] = v
         settle(e, e.get("id"))
+    sizes_ok = settle_sizes(m, closed)
     now = datetime.datetime.now().isoformat(timespec="seconds")
     m["hitl_review"] = {"applied_at": now, "reviewer": st.get("reviewer", ""), "holds_before": len(rows), "holds_after": len(out),
                         "decisions": dec, "edits": edits, "new_holds": st.get("newHolds", []),
@@ -519,7 +543,7 @@ def apply(job, on_step=None, on_line=None, st=None):
     res = {
         "ok": ok and bool(se), "mode": "multi" if multi else "single", "applied_at": now, "reviewer": st.get("reviewer", ""),
         "holds_before": len(rows), "holds_closed": len(todo) - len(out), "holds_remaining": len(out), "edited_objects": len(edits),
-        "edits_not_in_model": sorted(unknown), "steps": log,
+        "edits_not_in_model": sorted(unknown), "sizes_confirmed": sizes_ok, "steps": log,
         "dexpi": "no DEXPI exporter found: DEXPI XML was NOT regenerated" if not se else "%s. Exporter error: %s" % (NO_DEXPI, dexpi_failed) if dexpi_failed else ("XSD valid" if valid else "check dexpi/export_report*.md: 'valid=True' not found"),
         "baseline": os.path.relpath(base, job),
     }
