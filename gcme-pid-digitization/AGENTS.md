@@ -60,7 +60,7 @@ gcme-pid-digitization/
 A folder is a job when it, or its `deliver/` subfolder, contains `*connectivity_model.json`. Jobs come from the folders under each `jobs_roots` entry, plus folders an admin loads by path (kept in `recent.json`).
 
 - **Full job** (`model/model.json` present): reviewable and writable. There are two write-back modes:
-  - *single*: `model/holds.csv` + `dexpi/tools/export_*.py` + `model/build.py`. This mode is proven. A `run_pipeline.py` run has neither script (only `model/freeze.json`): write-back then runs the skill's `dexpi/tools/pipes_export.py`, `validate.py` (into `dexpi/export_report.md`), re-freezes `model/freeze.json`, runs `scripts/build_pipes.py` and renames its connectivity model to `deliver/connectivity_model.json`. Never `clean_and_finalize.py`: it re-runs `merge_pipes.py`, which rebuilds the model from `symbols/` and `lines/` and drops the review. When the exporter fails and the baseline has no DEXPI XML either (the original run failed the same way), the write-back still succeeds and says so (`NO_DEXPI`).
+  - *single*: `model/holds.csv` + `dexpi/tools/export_*.py` + `model/build.py`. This mode is proven. A `run_pipeline.py` run has neither script (only `model/freeze.json`): write-back then runs the skill's `dexpi/tools/pipes_export.py`, `validate.py` (into `dexpi/export_report.md`), re-freezes `model/freeze.json`, runs `scripts/build_pipes.py` and renames its connectivity model to `deliver/connectivity_model.json`. Never `clean_and_finalize.py`: it re-runs `merge_pipes.py`, which rebuilds the model from `symbols/` and `lines/` and drops the review. When the exporter fails and the baseline has no DEXPI XML either, the write-back still succeeds and says so with the exporter's last error line (`NO_DEXPI`). The failure may be new: the review can break the model's own consistency (see Known limits).
   - *multi*: holds inside `model.json["holds"]`. It runs the plugin's `skills/dexpi/tools/sheet_export.py`, then `model/build.py` or `build.py` if one exists. No current job has this shape; it is untested.
 - **Packed multi-sheet job** (`pack_hitl.py`: `job.json` `sheets` + `runs`, no `model/`): writable when every listed run is a full job (`jobs.writable`). See "Packed multi-sheet write-back".
 - **Flat delivered-results folder** (e.g. `0002_0003/`): review and export only.
@@ -248,9 +248,10 @@ For UI changes, also run the server with `HITL_DATA` pointing at a scratch folde
 
 ## Known limits
 
+- Accepting a `size A->B` line hold removes its `holds.csv` row, but the edge keeps `size_status: HOLD`. `pipes_export.py` then stops at its size-HOLD assert (seen on 21-0003). What an accepted size's status should become is not decided.
 - The `model.json["holds"]` multi mode (`sheet_export.py`) has never run: no job produces that shape.
 - Packed write-back regenerates each run with `build_pipes.py` only. These stay as delivered and go stale: `connectivity_viewer.html`, the knowledge graph files, `manifest.json`, `qa_report.md` and `run_report.md`. The regenerated `hold_list.csv` has `build_pipes.py`'s columns, without `id` or `location_px_600dpi`, so the app places holds from `location` or the object.
-- `pipes_export.py` fails on every Q-MAX run (`spec_breaks` entries have no `item_id`; in the test write-back of 21-0003 its size-HOLD assert tripped first). Those runs had no DEXPI XML before review and get none after.
+- `pipes_export.py` fails on every Q-MAX run (`spec_breaks` entries have no `item_id`, or an off-page row has no `destination`). Those runs had no DEXPI XML before review and get none after.
 - Hold decisions are keyed by `hold_list.csv` row number and re-mapped by fingerprint when the list changes (see `rebase`). A re-run that happened before the snapshot existed (log without `review/holds.json`) cannot be detected: start a new review (move `review/` away). Holds whose ref, category or wording changed are treated as gone + new.
 - Sessions live in memory: restarting the server signs everyone out.
 - On conflicting field edits within one key, the user chooses "keep theirs" or "use mine". There is no field-level merge.

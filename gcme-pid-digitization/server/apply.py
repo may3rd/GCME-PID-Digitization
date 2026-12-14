@@ -285,7 +285,7 @@ def _coord_scale(job):
         return 1
 
 
-NO_DEXPI = "not exported in the original run either (no DEXPI XML in the baseline): DEXPI export failed again, deliverables regenerated"
+NO_DEXPI = "DEXPI export failed; the original run had no DEXPI XML either (none in the baseline), so deliverables were regenerated without it"
 
 
 def _pipeline_steps(job, base, py, steps):
@@ -509,7 +509,7 @@ def apply(job, on_step=None, on_line=None, st=None):
             rc, tail = _run(cmd, job, lambda line, i=i: on_line(i, line))
         log.append({"step": title, "rc": rc, "out": tail})
         if rc and soft and soft[0]:   # the exporter failed on the original run too: deliverables still follow the review
-            dexpi_failed = True
+            dexpi_failed = (tail.strip().splitlines() or ["?"])[-1][:300]
             on_step(i, title, "failed (as in the original run)")
             continue
         ok = rc == 0
@@ -520,7 +520,7 @@ def apply(job, on_step=None, on_line=None, st=None):
         "ok": ok and bool(se), "mode": "multi" if multi else "single", "applied_at": now, "reviewer": st.get("reviewer", ""),
         "holds_before": len(rows), "holds_closed": len(todo) - len(out), "holds_remaining": len(out), "edited_objects": len(edits),
         "edits_not_in_model": sorted(unknown), "steps": log,
-        "dexpi": "no DEXPI exporter found: DEXPI XML was NOT regenerated" if not se else NO_DEXPI if dexpi_failed else ("XSD valid" if valid else "check dexpi/export_report*.md: 'valid=True' not found"),
+        "dexpi": "no DEXPI exporter found: DEXPI XML was NOT regenerated" if not se else "%s. Exporter error: %s" % (NO_DEXPI, dexpi_failed) if dexpi_failed else ("XSD valid" if valid else "check dexpi/export_report*.md: 'valid=True' not found"),
         "baseline": os.path.relpath(base, job),
     }
     if not build:

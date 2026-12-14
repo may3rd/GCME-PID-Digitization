@@ -492,7 +492,7 @@ def main(src_jobs):
                     time.sleep(1)
                 check(bool(res) and res["ok"], f"write-back ok ({res and res.get('error', '')})")
                 dx = [res] if res and res.get("mode") != "packed" else list((res or {}).get("runs", {}).values())
-                check(bool(dx) and all(r["dexpi"] in ("XSD valid", WB.NO_DEXPI) for r in dx), "DEXPI XSD valid (or not exported in the original run either)")
+                check(bool(dx) and all(r["dexpi"] == "XSD valid" or r["dexpi"].startswith(WB.NO_DEXPI) for r in dx), "DEXPI XSD valid (or not exported in the original run either)")
                 n = len(J.rd(os.path.join(job, "deliver", "hold_list.csv")))
                 check(bool(res) and n == res["holds_remaining"] == len(D["holds"]) - 1, f"hold list has {n} rows (one closed)")
                 check(snap() != before, "deliverables changed")
