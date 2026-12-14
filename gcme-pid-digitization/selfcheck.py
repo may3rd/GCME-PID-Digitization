@@ -498,7 +498,7 @@ def main(src_jobs):
                 check(code == 200, "write-back started")
                 res = None
                 for _ in range(600):
-                    if A("job/" + name)[1]["busy"] is None and os.path.exists(os.path.join(job, "review", "writeback.json")):
+                    if (A("job/" + name)[1] or {}).get("busy", 0) is None and os.path.exists(os.path.join(job, "review", "writeback.json")):   # a re-pack briefly empties deliver/: 404
                         res = json.load(open(os.path.join(job, "review", "writeback.json"), encoding="utf-8")); break
                     time.sleep(1)
                 check(bool(res) and res["ok"], f"write-back ok ({res and res.get('error', '')})")
