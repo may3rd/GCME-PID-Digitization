@@ -175,6 +175,22 @@ def upload_done(uid, cancel=False):
     return [n for n, p in jobs().items() if p in added]
 
 
+def packed_runs(job):
+    """[(sheet, run folder)] of a multi-sheet job packed by pack_hitl.py (job.json "sheets" + "runs", no model/); [] otherwise."""
+    p = os.path.join(job, "job.json")
+    if os.path.exists(os.path.join(job, "model", "model.json")) or not os.path.exists(p):
+        return []
+    m = load(p)
+    runs, sheets = m.get("runs") or [], m.get("sheets") or []
+    return [(str(k), r) for k, r in zip(sheets, runs)] if runs and len(runs) == len(sheets) else []
+
+
+def writable(job):
+    """Write-back can run: a full job, or a packed job whose every source run is a full job."""
+    pr = packed_runs(job)
+    return os.path.exists(os.path.join(job, "model", "model.json")) or (bool(pr) and all(os.path.exists(os.path.join(r, "model", "model.json")) for _, r in pr))
+
+
 def source_dir(job):
     """Pre-review results: the baseline after a write-back, else the delivered results."""
     b = os.path.join(job, "review", "baseline", "deliver")
@@ -324,7 +340,7 @@ def _build(job, name, src):
     return {
         "job": {"name": name, "title": meta.get("title") or tb.get("title", ""), "revision": meta.get("revision") or tb.get("revision", ""),
                 "dwg": meta.get("gc_dwg_no") or tb.get("drawing_no") or model.get("job") or os.path.basename(job),
-                "writable": os.path.exists(J("model", "model.json")), "coord_scale": coord_scale},
+                "writable": writable(job), "coord_scale": coord_scale},
         "sheets": sheets, "lists": lists, "shapes": shapes, "holds": holds, "runs": runs, "kinds": kinds, "points": points,
         "ends": {l["line_id"]: [str(l.get("from") or ""), str(l.get("to") or "")] for l in model.get("lines", [])},
         "nz": {end(e, "source", "from"): end(e, "target", "to") for e in edges if e.get("kind") == "nozzle"},
@@ -367,10 +383,13 @@ def retire_baseline(job):
     the baseline describes old results. Rename it (inside review/ only, nothing is deleted); returns the new relative path or None."""
     rv = os.path.join(job, "review")
     base, mp = os.path.join(rv, "baseline"), os.path.join(job, "model", "model.json")
-    if not os.path.isdir(os.path.join(base, "deliver")) or not os.path.exists(mp):
+    if not os.path.isdir(os.path.join(base, "deliver")):
         return None
-    if '"hitl_review"' in open(mp, encoding="utf-8", errors="replace").read():
-        return None  # written back by this app
+    hitl = lambda p: os.path.exists(p) and '"hitl_review"' in open(p, encoding="utf-8", errors="replace").read()
+    if hitl(mp) or (not os.path.exists(mp) and not packed_runs(job)):
+        return None  # written back by this app, or a flat results folder
+    if any(hitl(os.path.join(r, "model", "model.json")) for _, r in packed_runs(job)):
+        return None  # packed job: its runs hold this app's write-back
     cur = deliver_dir(job)
     same = all(os.path.exists(os.path.join(cur, os.path.relpath(p, os.path.join(base, "deliver")))) and filecmp.cmp(p, os.path.join(cur, os.path.relpath(p, os.path.join(base, "deliver"))), shallow=False)
                for d, _, fs in os.walk(os.path.join(base, "deliver")) for p in (os.path.join(d, f) for f in fs))
@@ -432,7 +451,7 @@ def summary(name, job, state, last_at):
     return {"name": name, "path": job, "dwg": meta.get("gc_dwg_no") or tb.get("drawing_no") or name, "title": meta.get("title") or tb.get("title", ""),
             "revision": meta.get("revision") or tb.get("revision", ""), "holds": total,
             "closed": sum(x in ("accept", "infer") for x in d), "deferred": d.count("defer"), "rejected": d.count("reject"),
-            "sheets": sheets, "writable": os.path.exists(os.path.join(job, "model", "model.json")), "last_at": last_at,
+            "sheets": sheets, "writable": writable(job), "last_at": last_at,
             "recent": job in recent(), "assigned": assigned(state), "preview": os.path.relpath(pv[0], job).replace(os.sep, "/") if pv else None}
 
 
