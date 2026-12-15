@@ -104,7 +104,7 @@ def prep(src, job, dpi=600, tile=1500, overlap=300, window=None, sheet='A1'):
 
     def one(n):
         png = os.path.join(job, f'pages/s{n:02d}.png')
-        render = (lambda r, out: subprocess.run(['pdftoppm', '-r', str(r), '-png', '-singlefile', '-f', str(n), '-l', str(n), dst, out], check=True)) if pdf else \
+        render = (lambda r, out: subprocess.run(['pdftoppm', '-r', str(r), '-thinlinemode', 'solid', '-aaVector', 'no', '-png', '-singlefile', '-f', str(n), '-l', str(n), dst, out], check=True)) if pdf else \
             (lambda r, out: img.resize((round(img.width * r / native), round(img.height * r / native)), Image.LANCZOS).save(out + '.png'))
         render(dpi, png[:-4])
         if dpi != 600 or window:  # the review app always needs the 600 dpi sheet: plain 2500 px tiles, no overlap

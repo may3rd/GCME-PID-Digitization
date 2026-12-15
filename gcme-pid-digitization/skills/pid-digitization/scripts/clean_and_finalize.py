@@ -1123,6 +1123,12 @@ def apply_crossing_jump_r13_r20(run: Path, accepted: list[dict], conn: dict) -> 
             c2 = re.sub(r"-(?:NI|PP|HC|CC|ET|ST|PC)$", "", l2, flags=re.I)
             if l1 and l2 and c1 != c2:
                 continue
+            # A size change at a dummy tee is a line boundary (reducer / spec break): never carry a number across it.
+            # ponytail: size-only check, a spec break with no size change still merges; upgrade = wire 6a spec_breaks into R28
+            sz1, sz2 = (re.sub(r'["\s]', "", str(p.get("size") or "")) for p in (p1, p2))
+            if bool(l1) != bool(l2) and sz1 and sz2 and sz1 != sz2:
+                print(f"  6f no merge at {tid}: {p1.get('line_id')} {sz1} / {p2.get('line_id')} {sz2}, {l1 or l2} not carried")
+                continue
             is_dot, dark_cnt = has_filled_dot(tpx)
             if is_dot:
                 continue
@@ -1392,6 +1398,12 @@ def resolve_pipe_overlaps_and_qa(run: Path, cleaned: list[dict], kept_pipes: lis
             c2 = re.sub(r"-(?:NI|PP|HC|CC|ET|ST|PC)$", "", l2, flags=re.I)
             if l1 and l2 and c1 != c2:
                 continue
+            # A size change at a dummy tee is a line boundary (reducer / spec break): never carry a number across it.
+            # ponytail: size-only check, a spec break with no size change still merges; upgrade = wire 6a spec_breaks into R28
+            sz1, sz2 = (re.sub(r'["\s]', "", str(p.get("size") or "")) for p in (p1, p2))
+            if bool(l1) != bool(l2) and sz1 and sz2 and sz1 != sz2:
+                print(f"  6f no merge at {tid}: {p1.get('line_id')} {sz1} / {p2.get('line_id')} {sz2}, {l1 or l2} not carried")
+                continue
             # Orient so p1 ends at tid and p2 starts at tid
             pts1, pts2 = list(p1.get("path_px", [])), list(p2.get("path_px", []))
             if n1[0] == tid:
@@ -1643,6 +1655,8 @@ UTILITY_CODES = {"F", "CW", "CWS", "CWR", "MPS", "HPS", "LPS", "CD", "PWD", "WW"
 
 
 def _load_typesafe_key() -> str:
+    if os.environ.get("PID_MANUAL_DIR"):  # manual provider: the agent answers every model step, no external calls
+        return ""
     val = os.environ.get("TYPESAFE_API_KEY", "").strip()
     if val:
         return val

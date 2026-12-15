@@ -55,7 +55,7 @@ def render_600(run: Path, box: list[int], dpi: int, out: Path) -> float:
     pdf = run / "input/source.pdf"
     x, y, w, h = (round(v * s) for v in (box[0], box[1], box[2] - box[0], box[3] - box[1]))
     if pdf.is_file():
-        subprocess.run(["pdftoppm", "-r", "600", "-f", "1", "-l", "1", "-x", str(x), "-y", str(y), "-W", str(w), "-H", str(h),
+        subprocess.run(["pdftoppm", "-r", "600", "-thinlinemode", "solid", "-aaVector", "no", "-f", "1", "-l", "1", "-x", str(x), "-y", str(y), "-W", str(w), "-H", str(h),
                         "-png", "-singlefile", str(pdf), str(out.with_suffix(""))], check=True)
     else:
         Image.open(run / "pages/s01.png").crop(box).resize((w, h), Image.Resampling.LANCZOS).save(out)
