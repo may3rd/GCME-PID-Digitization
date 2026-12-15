@@ -18,52 +18,72 @@ What a decision does to the model:
   reviewer flags  added as new hold rows, object set to HOLD
 Reader outputs (symbols/, lines/) are not touched.
 """
-import csv, datetime, glob, json, os, shutil, subprocess, sys
+import csv, datetime, glob, hashlib, json, os, re, shutil, subprocess, sys
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from jobs import packed_runs  # noqa: E402
 SKILL = os.path.abspath(os.path.join(HERE, "..", "skills", "pid-digitization"))  # bundled skill
 DERIVED = {"id", "line_id", "nozzles", "bbox_px", "outline_px", "source_crop", "status", "hold_reason", "source", "target", "from_id", "to_id", "run", "path_native_px"}
 TREES = ("deliver", "model", "dexpi")
 
 
-def _files(job, sub):
+def _files(job, sub, png=False):
+    """Files of one tree; PNGs only with png=True (deliver/ overlays: build_pipes.py redraws them)."""
     for p in glob.glob(os.path.join(glob.escape(job), sub, "**", "*"), recursive=True):
         rel = os.path.relpath(p, job)
-        if os.path.isfile(p) and not p.lower().endswith(".png") and os.sep + "tools" + os.sep not in os.sep + rel and "__pycache__" not in rel:
+        if os.path.isfile(p) and (png or not p.lower().endswith(".png")) and os.sep + "tools" + os.sep not in os.sep + rel and "__pycache__" not in rel:
             yield rel
 
 
-def baseline(job):
-    """Freeze the pre-review results once (atomic: built in .tmp, then renamed)."""
-    base = os.path.join(job, "review", "baseline")
-    if os.path.isdir(base):
-        return base
-    tmp = base + ".tmp"
+def _copy(src, dst, subs, png=lambda sub: sub == "deliver", files=()):
+    """Copy the trees `subs` (and top-level `files`) of src into dst (a new folder, built in .tmp, then renamed)."""
+    tmp = dst + ".tmp"
     shutil.rmtree(tmp, ignore_errors=True)
-    for sub in TREES:
-        for rel in _files(job, sub):
+    os.makedirs(tmp)
+    for f in files:
+        if os.path.exists(os.path.join(src, f)):
+            shutil.copy2(os.path.join(src, f), os.path.join(tmp, f))
+    for sub in subs:
+        for rel in _files(src, sub, png(sub)):
             os.makedirs(os.path.dirname(os.path.join(tmp, rel)), exist_ok=True)
-            shutil.copy2(os.path.join(job, rel), os.path.join(tmp, rel))
-    os.rename(tmp, base)
+            shutil.copy2(os.path.join(src, rel), os.path.join(tmp, rel))
+    os.rename(tmp, dst)
+
+
+def _restore(job, src, subs):
+    """Put the trees `subs` of job back to their copy in src. Non-PNG files that src lacks are removed; a PNG is only
+    ever overwritten, never removed (an older baseline holds no PNGs, and the job's overlays must survive it)."""
+    n = 0
+    for sub in subs:
+        keep = set(_files(src, sub, True))
+        for rel in _files(job, sub):
+            if rel not in keep:
+                os.remove(os.path.join(job, rel))
+        for rel in keep:
+            os.makedirs(os.path.dirname(os.path.join(job, rel)), exist_ok=True)
+            shutil.copy2(os.path.join(src, rel), os.path.join(job, rel))
+            n += 1
+    return n
+
+
+def baseline(job):
+    """Freeze the pre-review results once (deliver/ with its PNG overlays, model/, dexpi/ without tools)."""
+    base = os.path.join(job, "review", "baseline")
+    if not os.path.isdir(base):
+        _copy(job, base, TREES)
     return base
 
 
 def rollback(job):
     job = os.path.abspath(job)
+    if packed_runs(job):
+        return rollback_packed(job)
     base = os.path.join(job, "review", "baseline")
     if not os.path.isdir(base):
         raise RuntimeError("Nothing to roll back: this job has not been written back yet.")
-    n = 0
-    for sub in TREES:
-        baseline_files = set(_files(base, sub))
-        for rel in _files(job, sub):
-            if rel not in baseline_files:
-                os.remove(os.path.join(job, rel))
-        for rel in baseline_files:
-            os.makedirs(os.path.dirname(os.path.join(job, rel)), exist_ok=True)
-            shutil.copy2(os.path.join(base, rel), os.path.join(job, rel))
-            n += 1
+    n = _restore(job, base, TREES)
     wb = os.path.join(job, "review", "writeback.json")
     if os.path.exists(wb):
         os.replace(wb, wb + ".rolledback")
@@ -256,6 +276,28 @@ def apply_geometry(m, st, scale=1):
     return out
 
 
+def settle_sizes(m, closed):
+    """Closed 'size A->B' line holds (accept / infer): the reviewer confirmed that stretch, so its edge gets
+    size_status OK, and so does its edge_sizes entry on the line. The size value itself is not touched
+    (an infer brings its value as an ordinary edit). Mutates m; returns the number of edges set OK."""
+    n = 0
+    for r in closed:
+        what = str(r.get("what") or "")
+        if r.get("category") != "line" or not what.startswith("size ") or "->" not in what:
+            continue
+        a, b = (x.strip() for x in what[5:].split("->", 1))
+        mine = [e for e in m.get("edges", []) if e.get("line_id") == r["ref"]]
+        line = next((l for l in m.get("lines", []) if l.get("line_id") == r["ref"]), {})
+        zs = line.get("edge_sizes") if isinstance(line.get("edge_sizes"), list) and len(line["edge_sizes"]) == len(mine) else None
+        for i, e in enumerate(mine):
+            if {e.get("source"), e.get("target")} == {a, b} and e.get("size_status") == "HOLD":
+                e["size_status"] = "OK"
+                n += 1
+                if zs and isinstance(zs[i], dict):
+                    zs[i]["status"] = "OK"
+    return n
+
+
 def _coord_scale(job):
     """The factor the review used to put model px on the 600 dpi sheet (jobs.py decides it once, from job.json and the geometry)."""
     try:
@@ -265,18 +307,66 @@ def _coord_scale(job):
         return 1
 
 
-def apply(job, on_step=None, on_line=None):
-    """on_step(index, title, status) and on_line(index, text) report progress (both optional)."""
+NO_DEXPI = "DEXPI export failed; the original run had no DEXPI XML either (none in the baseline), so deliverables were regenerated without it"
+
+
+def _pipeline_steps(job, base, py, steps):
+    """A run made by run_pipeline.py has no job-local exporter or build script: it was built by the skill's
+    dexpi/tools/pipes_export.py and scripts/build_pipes.py (run_pipeline.py step 7). Never clean_and_finalize.py:
+    it re-runs merge_pipes.py, which rebuilds model/model.json from symbols/ and lines/ and so drops the review."""
+    J = lambda *p: os.path.join(job, *p)
+    fr = json.load(open(J("model", "freeze.json"), encoding="utf-8"))
+    jb = json.load(open(J("job.json"), encoding="utf-8")) if os.path.exists(J("job.json")) else {}
+    xml = "dexpi/%s.xml" % ((jb.get("title_block") or {}).get("drawing_no") or jb.get("drawing_no") or fr["job"])   # the name both scripts use
+    se, build = os.path.join(SKILL, "dexpi", "tools", "pipes_export.py"), os.path.join(SKILL, "scripts", "build_pipes.py")
+
+    def xsd():
+        if not os.path.exists(J(xml)):
+            return "no DEXPI XML: nothing to validate"
+        r = subprocess.run(py + [os.path.join(SKILL, "dexpi", "tools", "validate.py"), os.path.join(SKILL, "dexpi", "schema", "DEXPI_XML_Schema.xsd"), J(xml)],
+                           cwd=job, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        with open(J("dexpi", "export_report.md"), "w", encoding="utf-8") as f:   # apply() and jobs.qa() read valid= here
+            f.write("# DEXPI XSD validation (HITL write-back)\n\n" + "".join("- `%s`\n" % l for l in r.stdout.splitlines()))
+        if r.returncode:
+            raise RuntimeError(r.stdout[-1500:] + r.stderr[-1500:])
+        return r.stdout
+
+    def refreeze():   # build_pipes.py refuses changed frozen files; the reviewed model is the new frozen one
+        paths = list(fr["md5"]) + ([xml] if os.path.exists(J(xml)) and xml not in fr["md5"] else [])
+        fr["md5"] = {p: hashlib.md5(open(J(p), "rb").read()).hexdigest() if os.path.exists(J(p)) else fr["md5"][p] for p in paths}
+        with open(J("model", "freeze.json"), "w", encoding="utf-8") as f:
+            f.write(json.dumps(fr, indent=2) + "\n")
+        return "model/freeze.json: %d md5s" % len(fr["md5"])
+
+    def connmodel():   # the name pack_hitl.py and the review app read (as clean_and_finalize.py does after build_pipes.py)
+        src = J("deliver", "%s_connectivity_model.json" % fr["job"])
+        if os.path.exists(src):
+            shutil.copy2(src, J("deliver", "connectivity_model.json"))
+            os.remove(src)
+        return "deliver/connectivity_model.json"
+
+    steps += [("DEXPI export (pipes_export.py)", py + [se, "--job", job], not os.path.exists(os.path.join(base, xml))),
+              ("DEXPI XSD validation", xsd), ("Re-freeze model/freeze.json", refreeze),
+              ("Deliverables (build_pipes.py)", py + [build]), ("deliver/connectivity_model.json", connmodel)]
+    return se, build, True
+
+
+def apply(job, on_step=None, on_line=None, st=None):
+    """on_step(index, title, status) and on_line(index, text) report progress (both optional).
+    st: the review state to apply (default: <job>/review/state.json); a packed job passes each run its share."""
     on_step = on_step or (lambda *a: None)
     on_line = on_line or (lambda *a: None)
     job = os.path.abspath(job)
     J = lambda *p: os.path.join(job, *p)
     name = os.path.basename(job)
+    if not os.path.exists(J("model", "model.json")) and packed_runs(job):
+        return apply_packed(job, on_step, on_line)
     if not os.path.exists(J("model", "model.json")):
         raise RuntimeError("model/model.json not found: this folder holds delivered results only. Write-back needs the full job folder (model/, dexpi/tools/).")
     base = baseline(job)
     B = lambda *p: os.path.join(base, *p)
-    st = json.load(open(J("review", "state.json"), encoding="utf-8"))
+    if st is None:
+        st = json.load(open(J("review", "state.json"), encoding="utf-8"))
     dec, edits = st.get("holds", {}), st.get("edits", {})
     m = json.load(open(B("model", "model.json"), encoding="utf-8"))
     exporters = [p for p in sorted(glob.glob(J("dexpi", "tools", "export_*.py"))) if "backup" not in os.path.basename(p)]
@@ -300,7 +390,7 @@ def apply(job, on_step=None, on_line=None):
         {"id": "G%03d" % i, "ref": ref, "reason": why, "category": "size after delete", "source": "HITL geometry"} for i, (ref, why) in enumerate(geo["holds"], 1)]}
     deleted = set(st.get("deleted") or {})
     # ---- hold rows
-    out, left, forced, touched = [], defaultdict(list), set(), set()
+    out, left, forced, touched, closed = [], defaultdict(list), set(), set(), []
     todo = [(f"H{i:03d}", r, False) for i, r in enumerate(rows, 1)]
     for h in st.get("newHolds", []):
         xy = h.get("xy") or ["", ""]
@@ -313,6 +403,7 @@ def apply(job, on_step=None, on_line=None):
         if d or new:
             touched.add(obj)
         if d and d["d"] in ("accept", "infer"):
+            closed.append(r)
             continue
         if d:  # reject / defer
             r["reason"] = "[HITL %s, %s %s%s] %s" % ({"reject": "REJECTED", "defer": "DEFERRED"}.get(d["d"], d["d"]), d.get("by") or "?", d["at"][:10],
@@ -373,6 +464,7 @@ def apply(job, on_step=None, on_line=None):
             if c not in DERIVED and c in e:
                 e[c] = v
         settle(e, e.get("id"))
+    sizes_ok = settle_sizes(m, closed)
     now = datetime.datetime.now().isoformat(timespec="seconds")
     m["hitl_review"] = {"applied_at": now, "reviewer": st.get("reviewer", ""), "holds_before": len(rows), "holds_after": len(out),
                         "decisions": dec, "edits": edits, "new_holds": st.get("newHolds", []),
@@ -407,7 +499,7 @@ def apply(job, on_step=None, on_line=None):
             w.writerows(er)
 
     # ---- regenerate DEXPI + deliverables with the job's own scripts
-    py, steps = [sys.executable, "-X", "utf8"], []
+    py, steps, pipeline = [sys.executable, "-X", "utf8"], [], False
     if multi:
         se = next((p for p in (J("dexpi", "tools", "sheet_export.py"), os.path.join(SKILL, "dexpi", "tools", "sheet_export.py")) if os.path.exists(p)), None)
         if se:
@@ -420,17 +512,30 @@ def apply(job, on_step=None, on_line=None):
             if os.path.exists(J("dexpi", "tools", "dexpi_graph.py")):
                 steps.append(("DEXPI graph + round-trip check", py + [J("dexpi", "tools", "dexpi_graph.py"), J("dexpi", name + ".xml"), J("dexpi", "graph"), "--compare", J("model", "model.json")]))
         build = J("model", "build.py") if os.path.exists(J("model", "build.py")) else None
-    if build:
+        if not se and not build and os.path.exists(J("model", "freeze.json")):   # a run_pipeline.py run: the skill's own scripts
+            se, build, pipeline = _pipeline_steps(job, base, py, steps)
+    if build and not pipeline:
         steps.append(("Deliverables (%s)" % os.path.relpath(build, job).replace(os.sep, "/"), py + [build]))
-    log, ok = [], True
-    for i, (title, cmd) in enumerate(steps):
+    log, ok, dexpi_failed = [], True, False
+    for i, (title, cmd, *soft) in enumerate(steps):
         if not ok:
             log.append({"step": title, "rc": None, "out": "skipped (earlier step failed)"})
             on_step(i, title, "skipped")
             continue
         on_step(i, title, "running")
-        rc, tail = _run(cmd, job, lambda line, i=i: on_line(i, line))
+        if callable(cmd):
+            try:
+                rc, tail = 0, cmd() or ""
+            except Exception as e:
+                rc, tail = 1, "%s: %s" % (type(e).__name__, e)
+            on_line(i, tail)
+        else:
+            rc, tail = _run(cmd, job, lambda line, i=i: on_line(i, line))
         log.append({"step": title, "rc": rc, "out": tail})
+        if rc and soft and soft[0]:   # the exporter failed on the original run too: deliverables still follow the review
+            dexpi_failed = (tail.strip().splitlines() or ["?"])[-1][:300]
+            on_step(i, title, "failed (as in the original run)")
+            continue
         ok = rc == 0
         on_step(i, title, "ok" if ok else "failed")
     reps = glob.glob(J("dexpi", "export_report*.md"))
@@ -438,8 +543,8 @@ def apply(job, on_step=None, on_line=None):
     res = {
         "ok": ok and bool(se), "mode": "multi" if multi else "single", "applied_at": now, "reviewer": st.get("reviewer", ""),
         "holds_before": len(rows), "holds_closed": len(todo) - len(out), "holds_remaining": len(out), "edited_objects": len(edits),
-        "edits_not_in_model": sorted(unknown), "steps": log,
-        "dexpi": "no DEXPI exporter found: DEXPI XML was NOT regenerated" if not se else ("XSD valid" if valid else "check dexpi/export_report*.md: 'valid=True' not found"),
+        "edits_not_in_model": sorted(unknown), "sizes_confirmed": sizes_ok, "steps": log,
+        "dexpi": "no DEXPI exporter found: DEXPI XML was NOT regenerated" if not se else "%s. Exporter error: %s" % (NO_DEXPI, dexpi_failed) if dexpi_failed else ("XSD valid" if valid else "check dexpi/export_report*.md: 'valid=True' not found"),
         "baseline": os.path.relpath(base, job),
     }
     if not build:
@@ -451,6 +556,211 @@ def apply(job, on_step=None, on_line=None):
             res["ok"], res["error"] = False, f"deliver/hold_list.csv has {n} rows, expected {len(out)}"
     json.dump(res, open(J("review", "writeback.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return res
+
+
+# ---------- packed multi-sheet jobs (pack_hitl.py): the review is written back to each source run, then re-packed
+PACK = os.path.join(SKILL, "scripts", "multisheet", "pack_hitl.py")
+PACKED_FILES = ("job.json", "links.json", "links.csv", "multisheet_viewer.html")   # what pack_hitl.py rewrites besides deliver/ and pages/
+SECTIONS = ("holds", "edits", "newHolds", "added", "deleted", "geom")
+
+
+def split_state(st, rows, sheets, run_sheet, links=()):
+    """Packed review state -> {sheet: the state of that sheet's source run}, ids without their "<sheet>." prefix. Pure.
+    rows: the packed hold list (each row has "sheet"; pack_hitl.py concatenates the runs' lists in sheet order), so packed
+    hold H<i> is the n-th row of its sheet = H<n> of the run. run_sheet: packed sheet -> the run's own sheet id.
+    Returns (states, problems); any problem means nothing may be written."""
+    sheets, bad = list(sheets), []
+    out = {k: {sec: ({} if sec not in ("newHolds",) else []) for sec in SECTIONS} for k in sheets}
+    for k in sheets:
+        out[k]["reviewer"] = st.get("reviewer", "")
+    of = lambda i: i.split(".", 1)[0] if isinstance(i, str) and i.split(".", 1)[0] in sheets else None   # exact: 21-0003 is not 21-0003A
+    added = st.get("added") or {}
+    flags = {h["id"]: h for h in st.get("newHolds") or []}
+    flag_sheet = lambda h: of(h.get("ref")) or (h.get("sheet") if h.get("sheet") in sheets else None)
+    home = lambda i: of(i) or ((added.get(i) or {}).get("sheet") if (added.get(i) or {}).get("sheet") in sheets else None)
+    linked = {x for pair in links for x in pair}
+
+    def local(v, k, where):   # strip this sheet's prefix everywhere; an id of another sheet means the change spans sheets
+        if isinstance(v, str):
+            o = of(v)
+            if o and o != k:
+                bad.append("%s joins sheets %s and %s: changes across sheets are not written back" % (where, k, o))
+            return v[len(k) + 1:] if o == k else v
+        if isinstance(v, list):
+            return [local(x, k, where) for x in v]
+        if isinstance(v, dict):
+            return {a: local(b, k, where) for a, b in v.items()}
+        return v
+
+    pos, n = {}, {}
+    for i, r in enumerate(rows, 1):
+        k = str(r.get("sheet"))
+        n[k] = n.get(k, 0) + 1
+        pos["H%03d" % i] = (k, "H%03d" % n[k])
+    for h, d in (st.get("holds") or {}).items():
+        if h in pos:
+            out[pos[h][0]]["holds"][pos[h][1]] = d
+        elif h in flags and flag_sheet(flags[h]):
+            out[flag_sheet(flags[h])]["holds"][h] = d
+        else:
+            bad.append("decision on %s: no such hold in the packed hold list" % h)
+    for h in flags.values():
+        k = flag_sheet(h)
+        if not k:
+            bad.append("flag %s: cannot tell its sheet" % h["id"])
+            continue
+        out[k]["newHolds"].append({**h, "ref": local(h.get("ref", ""), k, "flag " + h["id"]), "sheet": run_sheet[k]})
+    for i, a in added.items():
+        k = a.get("sheet")
+        if k not in sheets:
+            bad.append("added %s: unknown sheet %r" % (i, k))
+            continue
+        out[k]["added"][i] = {**local(a, k, "added " + i), "sheet": run_sheet[k]}
+    for sec in ("edits", "geom", "deleted"):
+        for i, v in (st.get(sec) or {}).items():
+            k = home(i)
+            if not k:
+                bad.append("%s %s: cannot tell its sheet" % (sec, i))
+            elif i in linked:
+                bad.append("%s %s: this off-page connector is linked to another sheet (job.json offpage_links) and stays read-only; reset the change" % (sec, i))
+            else:
+                out[k][sec][local(i, k, i)] = v if sec == "edits" else local(v, k, "%s %s" % (sec, i))
+    return out, bad
+
+
+def _rows(p):
+    return list(csv.DictReader(open(p, encoding="utf-8-sig"))) if os.path.exists(p) else []
+
+
+def apply_packed(job, on_step, on_line):
+    """All or nothing: every run that has review changes (or an earlier write-back) is snapshotted, written back with
+    the single-run apply(), and on any failure every run is put back from its snapshot. Then pack_hitl.py rebuilds
+    deliver/ and pages/ from the runs. Hold numbers stay those of review/baseline/deliver (copied before the first run)."""
+    J = lambda *p: os.path.join(job, *p)
+    runs, meta = packed_runs(job), json.load(open(J("job.json"), encoding="utf-8"))
+    for k, r in runs:
+        if not os.path.exists(os.path.join(r, "model", "model.json")):
+            raise RuntimeError("Sheet %s: %s has no model/model.json; write-back needs the full run folder." % (k, r))
+        if os.path.exists(os.path.join(r, "review", "events.jsonl")):
+            raise RuntimeError("Sheet %s: %s is being reviewed on its own (review/events.jsonl); write back one or the other." % (k, r))
+    base = J("review", "baseline")
+    rows = _rows(os.path.join(base if os.path.isdir(base) else job, "deliver", "hold_list.csv"))   # pre-review list: the hold numbers
+    st = json.load(open(J("review", "state.json"), encoding="utf-8"))
+    run_sheet = {k: str(json.load(open(os.path.join(r, "model", "model.json"), encoding="utf-8"))["sheets"][0]) for k, r in runs}
+    subs, bad = split_state(st, rows, [k for k, _ in runs], run_sheet, meta.get("offpage_links") or [])
+    ref = lambda r: r.get("ref") or r.get("id", "")
+    for k, r in runs:   # packed rows of sheet k must be the run's pre-review rows, in order
+        src = os.path.join(r, "review", "baseline", "deliver")
+        theirs = [ref(x) for x in _rows(os.path.join(src if os.path.isdir(src) else os.path.join(r, "deliver"), "hold_list.csv"))]
+        mine = [ref(x)[len(k) + 1:] if ref(x).startswith(k + ".") else ref(x) for x in rows if str(x.get("sheet")) == k]
+        if mine != theirs:
+            bad.append("Sheet %s: the packed hold list (%d rows) does not match %s (%d rows): the run changed after packing; re-pack (pack_hitl.py) and review again"
+                       % (k, len(mine), r, len(theirs)))
+    if bad:
+        raise RuntimeError("Write-back refused, nothing was written:\n- " + "\n- ".join(bad))
+    if not os.path.isdir(base):
+        _copy(job, base, ("deliver",), files=PACKED_FILES)
+
+    todo = [(k, r) for k, r in runs if any(subs[k][sec] for sec in SECTIONS) or os.path.isdir(os.path.join(r, "review", "baseline"))]
+    snap = J("review", "attempt")
+    shutil.rmtree(snap, ignore_errors=True)
+    os.makedirs(snap)
+    had = {}
+    for k, r in todo:   # the state before this attempt (an earlier write-back included), not the baseline
+        _copy(r, os.path.join(snap, k), TREES)
+        wb = os.path.join(r, "review", "writeback.json")
+        had[k] = (os.path.isdir(os.path.join(r, "review")), os.path.isdir(os.path.join(r, "review", "baseline")), os.path.exists(wb))
+        if had[k][2]:
+            shutil.copy2(wb, os.path.join(snap, k, "writeback.json"))
+
+    def undo(done):
+        for k, r in done:
+            _restore(r, os.path.join(snap, k), TREES)
+            wb = os.path.join(r, "review", "writeback.json")
+            if had[k][2]:
+                shutil.copy2(os.path.join(snap, k, "writeback.json"), wb)
+            elif os.path.exists(wb):
+                os.remove(wb)
+            if not had[k][1]:
+                shutil.rmtree(os.path.join(r, "review", "baseline"), ignore_errors=True)
+            if not had[k][0] and not os.listdir(os.path.join(r, "review")):
+                os.rmdir(os.path.join(r, "review"))
+
+    results, done, failed, steps = {}, [], None, []
+    for i, (k, r) in enumerate(todo):
+        title = "Sheet %s: write-back (%s)" % (k, os.path.basename(r))
+        on_step(i, title, "running")
+        done.append((k, r))
+        try:
+            res = apply(r, on_line=lambda j, s, i=i: on_line(i, s), st=subs[k])
+        except Exception as e:
+            res = {"ok": False, "error": "%s: %s" % (type(e).__name__, e), "steps": []}
+        results[k] = res
+        steps += [{**x, "step": "%s: %s" % (k, x["step"])} for x in res.get("steps", [])]
+        on_step(i, title, "ok" if res["ok"] else "failed")
+        if not res["ok"]:
+            failed = k
+            break
+    for i, (k, r) in enumerate(todo[len(done):], len(done)):
+        on_step(i, "Sheet %s: write-back (%s)" % (k, os.path.basename(r)), "skipped")
+    pk = len(todo)
+    if not failed:
+        on_step(pk, "Re-pack the sheets (pack_hitl.py)", "running")
+        rc, tail = _run([sys.executable, "-X", "utf8", PACK, job], job, lambda s: on_line(pk, s))
+        steps.append({"step": "re-pack (pack_hitl.py)", "rc": rc, "out": tail})
+        on_step(pk, "Re-pack the sheets (pack_hitl.py)", "ok" if rc == 0 else "failed")
+        failed = "re-pack" if rc else None
+    if failed:
+        undo(done)
+        if failed == "re-pack":   # pack_hitl.py may have stopped half way: rebuild deliver/ and pages/ from the restored runs
+            _run([sys.executable, "-X", "utf8", PACK, job], job, lambda s: on_line(pk, s))
+    shutil.rmtree(snap, ignore_errors=True)
+
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    left = sum(len(_rows(os.path.join(r, "deliver", "hold_list.csv"))) for _, r in runs)
+    dx = {k: v.get("dexpi", "") for k, v in results.items()}
+    res = {"ok": not failed, "mode": "packed", "applied_at": now, "reviewer": st.get("reviewer", ""),
+           "holds_before": len(rows), "holds_closed": sum(v.get("holds_closed", 0) for v in results.values()), "holds_remaining": left,
+           "edited_objects": len(st.get("edits") or {}), "edits_not_in_model": sorted("%s.%s" % (k, x) for k, v in results.items() for x in v.get("edits_not_in_model", [])),
+           "runs": {k: {x: v.get(x) for x in ("ok", "mode", "holds_before", "holds_closed", "holds_remaining", "dexpi", "error", "warning")} for k, v in results.items()},
+           "untouched": [k for k, _ in runs if k not in dict(todo)], "steps": steps, "baseline": os.path.relpath(base, job),
+           "dexpi": "XSD valid" if dx and all(v == "XSD valid" for v in dx.values()) else "; ".join("%s: %s" % kv for kv in dx.items()) or "no sheet written"}
+    if failed:
+        why = "the re-pack failed" if failed == "re-pack" else "sheet %s failed: %s" % (failed, results[failed].get("error") or next(
+            (x["step"] for x in reversed(results[failed].get("steps", [])) if x["rc"] not in (0, None)), "see its steps"))
+        res["error"] = "%s. Every sheet written in this attempt (%s) was put back as it was before." % (why, ", ".join(k for k, _ in done))
+        res["failed"] = failed
+    else:
+        n = len(_rows(J("deliver", "hold_list.csv")))
+        if n != left:
+            res["ok"], res["error"] = False, "re-packed deliver/hold_list.csv has %d rows, the runs have %d" % (n, left)
+    json.dump(res, open(J("review", "writeback.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return res
+
+
+def rollback_packed(job):
+    """Every run back to its baseline (its review/ folder, made by the packed write-back, goes), then the packed
+    deliver/ and top-level files back to review/baseline. pages/ is rebuilt by pack_hitl.py from run pages, which
+    write-back never changes."""
+    J = lambda *p: os.path.join(job, *p)
+    base = J("review", "baseline")
+    if not os.path.isdir(base):
+        raise RuntimeError("Nothing to roll back: this job has not been written back yet.")
+    out = {}
+    for k, r in packed_runs(job):
+        rv = os.path.join(r, "review")
+        if os.path.isdir(os.path.join(rv, "baseline")):
+            out[k] = rollback(r)["restored"]
+            if set(os.listdir(rv)) <= {"baseline", "writeback.json", "writeback.json.rolledback"}:
+                shutil.rmtree(rv)
+    n = _restore(job, base, ("deliver",))
+    for f in PACKED_FILES:
+        if os.path.exists(os.path.join(base, f)):
+            shutil.copy2(os.path.join(base, f), J(f))
+    wb = J("review", "writeback.json")
+    if os.path.exists(wb):
+        os.replace(wb, wb + ".rolledback")
+    return {"ok": True, "restored": n + sum(out.values()), "runs": out, "at": datetime.datetime.now().isoformat(timespec="seconds")}
 
 
 if __name__ == "__main__":

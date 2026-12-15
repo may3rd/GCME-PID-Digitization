@@ -291,6 +291,35 @@ def line_unit():
           "apply_geometry: added line gets a record and an edge, a deleted line takes its edges and off-page entry with it")
 
 
+def size_unit():
+    """settle_sizes: a closed 'size A->B' hold confirms that one edge (and its edge_sizes entry), nothing else."""
+    m = {"edges": [{"id": "E1", "line_id": "L1", "source": "A", "target": "B", "size": "", "size_status": "HOLD"},
+                   {"id": "E2", "line_id": "L1", "source": "B", "target": "C", "size": "", "size_status": "HOLD"}],
+         "lines": [{"line_id": "L1", "edge_sizes": [{"size": "", "status": "HOLD"}, {"size": "", "status": "HOLD"}]}]}
+    n = WB.settle_sizes(m, [{"category": "line", "ref": "L1", "what": "size B->A"}, {"category": "item", "ref": "L1", "what": "size B->C"}])
+    check(n == 1 and [e["size_status"] for e in m["edges"]] == ["OK", "HOLD"] and [z["status"] for z in m["lines"][0]["edge_sizes"]] == ["OK", "HOLD"]
+          and m["edges"][0]["size"] == "", "closed size hold sets that edge and its edge_sizes entry OK, size value untouched")
+
+
+def packed_unit():
+    """split_state: packed review state -> one state per source run (hold numbers, id prefixes, refusals)."""
+    rows = [{"sheet": "S1", "ref": "S1.a"}, {"sheet": "S1", "ref": "S1.b"}, {"sheet": "S1A", "ref": "S1A.a"}, {"sheet": "S2", "ref": "S2.c"}]
+    st = {"reviewer": "R", "holds": {"H002": {"d": "accept"}, "H003": {"d": "defer"}, "H004": {"d": "reject"}, "F1": {"d": "defer"}},
+          "edits": {"S1A.v": {"tag": "T-1"}, "A-u-1": {"tag": "NEW"}}, "newHolds": [{"id": "F1", "ref": "S2.c", "sheet": "S2", "reason": "r"}],
+          "added": {"A-u-1": {"kind": "valve", "sheet": "S1A", "bbox": [0, 0, 1, 1]}, "A-u-2": {"kind": "line", "sheet": "S1", "from": "S1.x", "to": "OPEN@1,2", "run": ["S1.y"]}},
+          "deleted": {"S2.q": {"into": "S2.r"}}, "geom": {"S1.L1": {"run": ["S1.p"], "from": "S1.x", "to": "S1.z"}}}
+    sub, bad = WB.split_state(st, rows, ["S1", "S1A", "S2"], {"S1": "01", "S1A": "01", "S2": "01"})
+    check(not bad and sub["S1"]["holds"] == {"H002": {"d": "accept"}} and sub["S1A"]["holds"] == {"H001": {"d": "defer"}}
+          and sub["S2"]["holds"] == {"H001": {"d": "reject"}, "F1": {"d": "defer"}}, "packed hold H<i> becomes the run's H<n>; flag decisions follow the flag")
+    check(sub["S1A"]["edits"] == {"v": {"tag": "T-1"}, "A-u-1": {"tag": "NEW"}} and not sub["S1"]["edits"], "S1 is not S1A: exact sheet prefix, added ids by their sheet")
+    check(sub["S1A"]["added"]["A-u-1"]["sheet"] == "01" and sub["S1"]["added"]["A-u-2"]["run"] == ["y"] and sub["S1"]["added"]["A-u-2"]["from"] == "x"
+          and sub["S2"]["newHolds"][0]["ref"] == "c" and sub["S2"]["deleted"] == {"q": {"into": "r"}} and sub["S1"]["geom"]["L1"] == {"run": ["p"], "from": "x", "to": "z"},
+          "prefixes stripped from refs, runs, ends and into; run sheet id set")
+    _, bad = WB.split_state({"geom": {"S1.L1": {"run": ["S2.p"]}}, "edits": {"S2.o": {"tag": "x"}}, "holds": {"H009": {"d": "accept"}}}, rows, ["S1", "S1A", "S2"],
+                            {"S1": "01", "S1A": "01", "S2": "01"}, [["S1.o", "S2.o"]])
+    check(len(bad) == 3 and "joins sheets" in bad[0] + bad[1] + bad[2] and "linked" in " ".join(bad) and "H009" in " ".join(bad), "cross-sheet runs, linked off-page edits and unknown holds refused")
+
+
 def _catch(f):
     try:
         f()
@@ -302,6 +331,8 @@ def main(src_jobs):
     parity(SYNTH, "synthetic fold parity")
     geometry_unit()
     line_unit()
+    packed_unit()
+    size_unit()
     node = shutil.which("node")
     if node:
         o = subprocess.run([node, os.path.join(HERE, "web", "js", "lib", "lineops.js"), "--selfcheck"], capture_output=True, text=True)
@@ -329,7 +360,16 @@ def main(src_jobs):
     root, data = os.path.join(tmp, "jobs"), os.path.join(tmp, "data")
     os.makedirs(root), os.makedirs(data)
     for j in src_jobs:
-        shutil.copytree(j, os.path.join(root, os.path.basename(j)), ignore=shutil.ignore_patterns("review", "__pycache__"))
+        dst = os.path.join(root, os.path.basename(j))
+        shutil.copytree(j, dst, ignore=shutil.ignore_patterns("review", "__pycache__"))
+        if J.packed_runs(dst):   # a packed job writes back into the runs job.json names: copy them too, never touch the real ones
+            meta = json.load(open(os.path.join(dst, "job.json"), encoding="utf-8"))
+            for i, r in enumerate(meta["runs"]):
+                meta["runs"][i] = os.path.join(tmp, "runs", "%s-%s" % (os.path.basename(j), os.path.basename(r)))
+                if os.path.isdir(r):
+                    shutil.copytree(r, meta["runs"][i], ignore=lambda d, names, r=r: [n for n in names if n in ("review", "__pycache__") or (
+                        os.path.samefile(d, r) and n in ("audit", "detect", "extract", "render", "input", "kg", "check", "tiles"))])   # what write-back and pack_hitl.py never read
+            json.dump(meta, open(os.path.join(dst, "job.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
     json.dump({"host": "127.0.0.1", "port": port, "jobs_roots": [root]}, open(os.path.join(data, "config.json"), "w"))
     json.dump(MOCK, open(os.path.join(tmp, "mock.json"), "w"))
@@ -448,23 +488,27 @@ def main(src_jobs):
                   and json.load(open(os.path.join(root, name, "review", "state.json"), encoding="utf-8"))["markups"] == [], "markup.delete leaves no markups in state.json")
             check(A(f"job/{name}/qa")[0] == 200 and A(f"job/{name}/diff")[0] == 200, "QA and diff respond")
 
+            if not j["writable"]:
+                print(f"  SKIP write-back: {name} not writable (no model/model.json, or a packed job whose runs are missing)")
             if j["writable"]:
                 job = os.path.join(root, name)
-                before = md5s(job)
+                snap = lambda: [md5s(job)] + [md5s(r) for _, r in J.packed_runs(job)]
+                before = snap()
                 code, r = Lc(f"job/{name}/apply", {})
                 check(code == 200, "write-back started")
                 res = None
                 for _ in range(600):
-                    if A("job/" + name)[1]["busy"] is None and os.path.exists(os.path.join(job, "review", "writeback.json")):
+                    if (A("job/" + name)[1] or {}).get("busy", 0) is None and os.path.exists(os.path.join(job, "review", "writeback.json")):   # a re-pack briefly empties deliver/: 404
                         res = json.load(open(os.path.join(job, "review", "writeback.json"), encoding="utf-8")); break
                     time.sleep(1)
                 check(bool(res) and res["ok"], f"write-back ok ({res and res.get('error', '')})")
-                check(bool(res) and res["dexpi"] == "XSD valid", "DEXPI XSD valid")
+                dx = [res] if res and res.get("mode") != "packed" else list((res or {}).get("runs", {}).values())
+                check(bool(dx) and all(r["dexpi"] == "XSD valid" or r["dexpi"].startswith(WB.NO_DEXPI) for r in dx), "DEXPI XSD valid (or not exported in the original run either)")
                 n = len(J.rd(os.path.join(job, "deliver", "hold_list.csv")))
                 check(bool(res) and n == res["holds_remaining"] == len(D["holds"]) - 1, f"hold list has {n} rows (one closed)")
-                check(md5s(job) != before, "deliverables changed")
+                check(snap() != before, "deliverables changed")
                 check(Lc(f"job/{name}/rollback", {})[0] == 200, "rollback")
-                check(md5s(job) == before, "rollback restores every file byte for byte")
+                check(snap() == before, "rollback restores every file byte for byte" + (" (packed job and every run)" if J.packed_runs(job) else ""))
             # digitization re-run: change the hold list (after write-back and rollback, on the temp copy only)
             job = os.path.join(root, name)
             rb = lambda: [e for e in (json.loads(l) for l in open(os.path.join(job, "review", "events.jsonl"), encoding="utf-8") if l.strip()) if e["type"] == "rebase"]

@@ -60,8 +60,9 @@ gcme-pid-digitization/
 A folder is a job when it, or its `deliver/` subfolder, contains `*connectivity_model.json`. Jobs come from the folders under each `jobs_roots` entry, plus folders an admin loads by path (kept in `recent.json`).
 
 - **Full job** (`model/model.json` present): reviewable and writable. There are two write-back modes:
-  - *single*: `model/holds.csv` + `dexpi/tools/export_*.py` + `model/build.py`. This mode is proven.
-  - *multi*: holds inside `model.json["holds"]`. It runs the plugin's `skills/dexpi/tools/sheet_export.py`, then `model/build.py` or `build.py` if one exists. This mode is **untested on a full multi-sheet job**.
+  - *single*: `model/holds.csv` + `dexpi/tools/export_*.py` + `model/build.py`. This mode is proven. A `run_pipeline.py` run has neither script (only `model/freeze.json`): write-back then runs the skill's `dexpi/tools/pipes_export.py`, `validate.py` (into `dexpi/export_report.md`), re-freezes `model/freeze.json`, runs `scripts/build_pipes.py` and renames its connectivity model to `deliver/connectivity_model.json`. Never `clean_and_finalize.py`: it re-runs `merge_pipes.py`, which rebuilds the model from `symbols/` and `lines/` and drops the review. When the exporter fails and the baseline has no DEXPI XML either, the write-back still succeeds and says so with the exporter's last error line (`NO_DEXPI`). The failure may be new: the review can break the model's own consistency (see Known limits).
+  - *multi*: holds inside `model.json["holds"]`. It runs the plugin's `skills/dexpi/tools/sheet_export.py`, then `model/build.py` or `build.py` if one exists. No current job has this shape; it is untested.
+- **Packed multi-sheet job** (`pack_hitl.py`: `job.json` `sheets` + `runs`, no `model/`): writable when every listed run is a full job (`jobs.writable`). See "Packed multi-sheet write-back".
 - **Flat delivered-results folder** (e.g. `0002_0003/`): review and export only.
 
 `job_data()` reads the pre-review results: `review/baseline/deliver/` after a write-back, else `deliver/`. Hold numbers (`H001…`, by `hold_list.csv` row) and decisions therefore stay stable. The table below says where each part of the payload comes from.
@@ -171,7 +172,7 @@ SSE adds `ai.phase`, `ai.line`, `ai.usage`, `ai.done`. The self-check runs the e
 
 ## Write-back and rollback (`server/apply.py`)
 
-1. **Baseline.** The first run copies `deliver/`, `model/` and `dexpi/` (no `tools/`, no PNGs) to `review/baseline/`. Every run then starts from that baseline.
+1. **Baseline.** The first run copies `deliver/` (with its PNG overlays), `model/` and `dexpi/` (no `tools/`) to `review/baseline/`. Every run then starts from that baseline.
 2. **Hold check.** The run refuses if the model's holds and `hold_list.csv` list different refs.
 3. **Model files.** It writes `model/model.json` (with a `hitl_review` audit block), `holds.csv` and `edges.csv`.
 4. **Job scripts.** It runs the job's scripts and streams their output to the app.
@@ -179,7 +180,14 @@ SSE adds `ai.phase`, `ai.line`, `ai.usage`, `ai.done`. The self-check runs the e
    - The XSD result is read from `dexpi/export_report*.md`.
    - `deliver/hold_list.csv` must have exactly the remaining hold count.
    - The result goes to `review/writeback.json` and to a `writeback` event.
-6. **Rollback.** Rollback copies the baseline back. It is byte-exact; the self-check verifies this with md5.
+6. **Rollback.** Rollback copies the baseline back. It is byte-exact; the self-check verifies this with md5. A PNG is only overwritten, never removed (older baselines hold no PNGs).
+
+**Packed multi-sheet write-back (`apply_packed`).** The review goes back to each source run, then the job is re-packed.
+- `split_state()` (pure, unit-checked) splits `state.json` by the `<sheet>.` id prefix (exact sheet, so `21-0003` is not `21-0003A`) and strips it everywhere (refs, runs, ends, `into`). Packed hold `H<i>` is the n-th row of its sheet = the run's `H<n>` (`pack_hitl.py` concatenates the runs' hold lists in sheet order). Added objects go by `data.sheet`, flags by their ref. Refused before anything is written: a change that joins two sheets, any edit / move / delete of an off-page connector in `job.json` `offpage_links` (read-only), an unknown hold, and a run whose pre-review hold list no longer matches the packed rows (the run changed after packing: re-pack and review again). A run with its own `review/events.jsonl` is refused too.
+- The packed `deliver/` and top files (`job.json`, `links.*`, `multisheet_viewer.html`) are copied to `review/baseline/` once, after those checks. The app keeps reading hold numbers from there, so no rebase fires after the re-pack.
+- All or nothing. Every run with changes (or an earlier write-back) is snapshotted to `review/attempt/`, then written with the single-run `apply(run, st=...)`. When one fails, or the re-pack fails, every run written in this attempt goes back to its snapshot (the state before this attempt, not the baseline). `pack_hitl.py` then rebuilds `deliver/` and `pages/`. Runs without changes are not touched.
+- Rollback rolls back every run and removes the `review/` folder the write-back made in it, then restores the packed `deliver/` and top files from `review/baseline/`.
+- `retire_baseline` treats a packed job as written back while any run model has a `hitl_review` block.
 
 **Geometry (`apply_geometry(m, st, scale)`, pure, unit-checked in `selfcheck.py`).** Runs after `state.json` is read and before the hold rows are built.
 - Event coordinates are divided by the job's `coord_scale` (2 for 300 dpi models) and rounded.
@@ -240,7 +248,10 @@ For UI changes, also run the server with `HITL_DATA` pointing at a scratch folde
 
 ## Known limits
 
-- Multi-sheet write-back (`sheet_export.py` route) has not been run on a full multi-sheet job.
+- Accepting a `size A->B` line hold removes its `holds.csv` row, but the edge keeps `size_status: HOLD`. `pipes_export.py` then stops at its size-HOLD assert (seen on 21-0003). What an accepted size's status should become is not decided.
+- The `model.json["holds"]` multi mode (`sheet_export.py`) has never run: no job produces that shape.
+- Packed write-back regenerates each run with `build_pipes.py` only. These stay as delivered and go stale: `connectivity_viewer.html`, the knowledge graph files, `manifest.json`, `qa_report.md` and `run_report.md`. The regenerated `hold_list.csv` has `build_pipes.py`'s columns, without `id` or `location_px_600dpi`, so the app places holds from `location` or the object.
+- `pipes_export.py` fails on every Q-MAX run (`spec_breaks` entries have no `item_id`, or an off-page row has no `destination`). Those runs had no DEXPI XML before review and get none after.
 - Hold decisions are keyed by `hold_list.csv` row number and re-mapped by fingerprint when the list changes (see `rebase`). A re-run that happened before the snapshot existed (log without `review/holds.json`) cannot be detected: start a new review (move `review/` away). Holds whose ref, category or wording changed are treated as gone + new.
 - Sessions live in memory: restarting the server signs everyone out.
 - On conflicting field edits within one key, the user chooses "keep theirs" or "use mine". There is no field-level merge.
