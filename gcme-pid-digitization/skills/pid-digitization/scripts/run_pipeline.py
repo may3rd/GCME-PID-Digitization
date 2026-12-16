@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end Codex-subscription P&ID digitization pipeline with 2-pass topology, raster ink-snapping, off-page clipping, auto-tee splicing, DEXPI 2.0.1, and KG."""
+"""End-to-end P&ID digitization pipeline (crop gate, symbols, trace, tile check, R23, hold re-read) with 2-pass topology, raster ink-snapping, off-page clipping, auto-tee splicing, DEXPI 2.0.1, and KG."""
 from __future__ import annotations
 
 import argparse
@@ -793,7 +793,7 @@ def crop_gate(run: Path, job_cfg: dict) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run full Codex-subscription P&ID digitization pipeline.")
+    parser = argparse.ArgumentParser(description="Run the full P&ID digitization pipeline.")
     parser.add_argument("source", type=Path)
     parser.add_argument("run_dir", type=Path)
     parser.add_argument("--drawing-no", type=str, default="")
@@ -801,8 +801,8 @@ def main() -> None:
     parser.add_argument("--provider", choices=("codex", "openrouter", "anthropic", "openai", "gemini", "ollama_cloud", "opencode-go", "manual"), default="openrouter", help="Vision backend (openrouter, codex, anthropic, openai, gemini, ollama_cloud, opencode-go)")
     parser.add_argument("--effort", choices=("low", "medium", "high"), default="high", help="Reasoning effort sent on reasoning calls")
     parser.add_argument("--symbol-reasoning", choices=("high", "default"), default="high", help="Reasoning effort for tile symbol detection")
-    parser.add_argument("--model", type=str, default="", help="Model for every step (default: RUN/model_config.json, env GARNET_MODEL, else the provider default)")
-    parser.add_argument("--step-model", action="append", default=[], metavar="STEP=MODEL", help="Model for one step: symbols, trace, recover (repeatable; beats --model)")
+    parser.add_argument("--model", type=str, default="", help="Model for every step (default: RUN/model_config.json, env GARNET_MODEL; none set = stop before any paid call)")
+    parser.add_argument("--step-model", action="append", default=[], metavar="STEP=MODEL", help="Model for one step: symbols, trace, recover, reread (repeatable; beats --model)")
     parser.add_argument("--detect-bbox", type=str, default="auto",
                         help="Area of the rendered sheet (--dpi px) to tile for symbol detection: x1,y1,x2,y2 (e.g. drawing only, without title "
                              "block / data block), 'auto' (OpenCV crop + window + title-block white-out, cv_crop.py; default) or 'none' (whole sheet)")
@@ -822,8 +822,8 @@ def main() -> None:
     metrics = []
 
     model_for = model_select.chooser(run, args.model, args.step_model)
-    print("[models] " + ", ".join(f"{k}={model_for(k) or '-'}" for k in ("symbols", "trace", "recover")), flush=True)
-    missing = [k for k in ("symbols", "trace", "recover") if not model_for(k)]
+    print("[models] " + ", ".join(f"{k}={model_for(k) or '-'}" for k in ("symbols", "trace", "recover", "reread")), flush=True)
+    missing = [k for k in ("symbols", "trace", "recover", "reread") if not model_for(k)]
     if missing and args.provider != "codex":  # fail before any paid call, not after Step 2
         raise SystemExit(f"No model for step(s) {missing}: pass --model or --step-model STEP=MODEL (no built-in default)")
 

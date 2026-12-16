@@ -3,7 +3,7 @@
 Order, first non-empty wins:  --step-model STEP=MODEL  >  RUN/model_config.json "steps"  >  --model  >
 RUN/model_config.json "default"  >  env GARNET_MODEL  >  "" (no model: the pipelines stop and ask).
 RUN/model_config.json: {"default": "", "steps": {"symbols": "claude-sonnet-5-5", ...}}  (a versioned run input).
-STEPS that call a model from a script: symbols, trace, recover. crop, metadata, reread are in-session reads: when
+STEPS that call a model from a script: symbols, trace, recover, reread (hold_reread.py). crop and metadata are in-session reads: when
 the caller is an agent, a step model other than its own means delegating that read to a sub-agent on that model."""
 import json
 import os
