@@ -838,7 +838,9 @@ def main() -> None:
         prep_cmd += ["--detect-bbox", args.detect_bbox]
     subprocess.check_call(prep_cmd)
     job_cfg = json.loads((run / "job.json").read_text())
-    job_cfg.update({"job": run.name, "drawing_no": args.drawing_no or args.source.stem, "revision": args.revision})
+    src_copy = run / "input" / args.source.name  # prep.py froze the source here; its hash is the run's source identity
+    job_cfg.update({"job": run.name, "drawing_no": args.drawing_no or args.source.stem, "revision": args.revision,
+                    "source": {"file": f"input/{args.source.name}", "sha256": hashlib.sha256(src_copy.read_bytes()).hexdigest()}})
     (run / "job.json").write_text(json.dumps(job_cfg, indent=2) + "\n")
     (run / "review").mkdir(exist_ok=True)
     metrics.append({"step": "1 prep.py", "calls": 0, "cost": 0.0, "elapsed_s": round(time.perf_counter() - t0, 2)})
@@ -885,6 +887,7 @@ def main() -> None:
     sym_cost = sum(r["usage"].get("cost", 0.0) or 0.0 for r in sym_res)
     held = [{"tile": r["tile"]["file"], "origin_px": r["tile"]["origin_px"], "size_px": r["tile"]["size_px"], "reason": r["hold"]}
             for r in sym_res if r.get("hold")]
+    (run / "audit/symbol_tiles_hold.json").unlink(missing_ok=True)  # a hold from an earlier attempt is not this run's
     if held:
         (run / "audit").mkdir(exist_ok=True)
         (run / "audit/symbol_tiles_hold.json").write_text(json.dumps(held, indent=2) + "\n")

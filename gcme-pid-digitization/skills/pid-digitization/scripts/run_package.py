@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Freeze a P&ID run and check its mechanical gates."""
+"""Freeze a P&ID run and check its mechanical gates.
+
+A run_pipeline.py run (pages/tiles.json) is checked by check_pipeline(); a prepare_tiles.py run (tiles/tile_manifest.json)
+by the original check."""
 import argparse
 import hashlib
 import json
@@ -39,7 +42,74 @@ def init(source, run):
     print(dst)
 
 
+def check_manifest(deliver, errors):
+    mf = read(deliver / "manifest.json", errors)
+    if isinstance(mf, dict):
+        files = mf.get("files", {})
+        if not isinstance(files, dict) or not files:
+            errors.append("manifest has no files")
+        else:
+            for rel, record in files.items():
+                target = (deliver / rel).resolve()
+                if not target.is_relative_to(deliver.resolve()) or not target.is_file():
+                    errors.append(f"manifest target missing/unsafe: {rel}")
+                elif sha(target) != (record.get("sha256") if isinstance(record, dict) else record):
+                    errors.append(f"manifest hash mismatch: {rel}")
+
+
+def check_pipeline(run):
+    """A run_pipeline.py run (pages/tiles.json, no tiles/tile_manifest.json): the same gates on that path's files."""
+    errors = []
+    job = read(run / "job.json", errors) or {}
+    src = job.get("source") or {}
+    if not src.get("file") or not (run / src["file"]).is_file():
+        errors.append("frozen source missing (job.json source.file)")
+    elif sha(run / src["file"]) != src.get("sha256"):
+        errors.append("source hash mismatch")
+    info = (job.get("text_layer") or {}).get("s01") or {}
+    crop = read(run / "crop_review.json", errors)
+    if crop is not None:
+        if crop.get("status") != "PASS":
+            errors.append("crop gate is not PASS")
+        elif crop.get("detect_window_px") != (info.get("detect_window") or [0, 0, *info.get("px", [0, 0])]):
+            errors.append("crop gate PASS is for another detection window")
+    metadata = read(run / "drawing_metadata.json", errors)
+    if metadata is not None and not metadata:
+        errors.append("metadata empty")
+    tiles = read(run / "pages/tiles.json", errors) or []
+    if not tiles:
+        errors.append("no tiles")
+    held = {Path(h.get("tile", "")).stem for h in (read(run / "audit/symbol_tiles_hold.json", []) or [])} \
+        if (run / "audit/symbol_tiles_hold.json").is_file() else set()
+    reviews = read(run / "audit/tile_reviews.json", errors)
+    review_rows = reviews if isinstance(reviews, list) else []
+    for t in tiles:
+        tid = Path(t.get("file", "")).stem
+        if tid in held:
+            errors.append(f"{tid}: symbol detection HOLD (no detections read; audit/symbol_tiles_hold.json)")
+        elif not (run / f"audit/raw_tiles/{tid}.json").is_file():
+            errors.append(f"{tid}: missing raw symbol detection")
+        for kind, name in (("symbol", f"{tid}_overlay.png"), ("line", f"{tid}_lines_overlay.png")):
+            if not (run / "audit/tiles" / name).is_file():
+                errors.append(f"{tid}: missing {kind} overlay")
+            if not any(r.get("tile_id") == tid and r.get("kind") == kind and r.get("status") == "PASS" for r in review_rows):
+                errors.append(f"{tid}: {kind} review not PASS")
+    if (run / "audit/pass2_hold.json").is_file():
+        errors.append("trace Pass 2 failed (audit/pass2_hold.json)")
+    if not (run / "model/freeze.json").is_file():
+        errors.append("missing model/freeze.json")
+    deliver = run / "deliver"
+    for name in ("connectivity_model.json", "hold_list.csv", "line_list.csv", "knowledge_graph.json",
+                 "connectivity_viewer.html", "knowledge_graph_viewer.html", "overlay_s01.png", "manifest.json"):
+        if not (deliver / name).is_file():
+            errors.append(f"missing deliver/{name}")
+    check_manifest(deliver, errors)
+    return errors
+
+
 def check(run):
+    if not (run / "tiles/tile_manifest.json").is_file() and (run / "pages/tiles.json").is_file():
+        return check_pipeline(run)
     errors = []
     source = run / "input/source.pdf"
     hash_file = run / "input/source.sha256"
@@ -158,18 +228,7 @@ def check(run):
                     reached |= more
                 if reached != ids:
                     errors.append(f"{row.get('id')}: sections not connected by accepted joins")
-    mf = read(deliver / "manifest.json", errors)
-    if isinstance(mf, dict):
-        files = mf.get("files", {})
-        if not isinstance(files, dict) or not files:
-            errors.append("manifest has no files")
-        else:
-            for rel, record in files.items():
-                target = (deliver / rel).resolve()
-                if not target.is_relative_to(deliver.resolve()) or not target.is_file():
-                    errors.append(f"manifest target missing/unsafe: {rel}")
-                elif sha(target) != (record.get("sha256") if isinstance(record, dict) else record):
-                    errors.append(f"manifest hash mismatch: {rel}")
+    check_manifest(deliver, errors)
     return errors
 
 
