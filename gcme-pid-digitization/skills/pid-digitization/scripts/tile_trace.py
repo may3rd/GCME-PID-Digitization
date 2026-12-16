@@ -183,7 +183,7 @@ def tile_trace_for_run(run: Path, provider: str, model: str = "") -> dict:
             loc = clip_to_tile(p.get("path_px") or [], ox, oy, w, h)
             if len(loc) >= 2:
                 pl.append({"id": p["line_id"], "line_number": p.get("line_no") or None, "path": loc})
-        if not pl and not inl:
+        if not inl:  # ponytail: a tile owning no inline item is not checked (21-0011: 2 such tiles came back empty); its missed stubs and size callouts go unchecked. Upgrade: keep tiles with ink_extract findings
             continue
         jobs.append({"idx": i, "origin": (ox, oy), "scale": 1.0, "path": run / t["file"], "pipes": pl,
                      "listed": {it["id"] for it in inl},

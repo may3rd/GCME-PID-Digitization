@@ -911,18 +911,23 @@ def main() -> None:
     boxes150 = [[it["bbox_px"][0] / sx, it["bbox_px"][1] / sy, it["bbox_px"][2] / sx, it["bbox_px"][3] / sy] for it in items if len(it.get("bbox_px") or []) == 4]
     problems = trace_check.check_trace(pparsed, s01_img, sx, sy, boxes150)
     print(f"[Step 6b] trace self-check: {len(problems)} problems sent to Pass 2", flush=True)
-    try:
-        p2_res = call_model(build_pass2_prompt(pw, ph, pparsed, problems), prev_path, high_reasoning=True, step="trace")
-        p2 = p2_res["parsed"] if isinstance(p2_res.get("parsed"), dict) else {}
-    except SystemExit:
-        raise
-    except Exception as e:  # pass 2 only adds what pass 1 missed: keep pass 1, record the gap
-        print(f"[Step 6b] Pass 2 HOLD after retries: {e!r}", flush=True)
-        (run / "audit").mkdir(exist_ok=True)
-        (run / "audit/pass2_hold.json").write_text(json.dumps({"reason": f"{type(e).__name__}: {e}"}, indent=2) + "\n")
-        p2_res, p2 = {"usage": {}, "elapsed_s": 0}, {}
+    (run / "audit/pass2_hold.json").unlink(missing_ok=True)  # a hold from an earlier attempt is not this run's
+    p2_res, p2 = {"usage": {}, "elapsed_s": 0}, {}
+    if not problems:  # ponytail: a clean self-check skips the paid audit (21-0011: 0 problems, Pass 2 added nothing); 6c and R23 still look for misses. Upgrade: run it when 6c / R23 find much
+        print("[Step 6b] Pass 2 skipped: self-check found no problems", flush=True)
+    else:
+        try:
+            p2_res = call_model(build_pass2_prompt(pw, ph, pparsed, problems), prev_path, high_reasoning=True, step="trace")
+            p2 = p2_res["parsed"] if isinstance(p2_res.get("parsed"), dict) else {}
+        except SystemExit:
+            raise
+        except Exception as e:  # pass 2 only adds what pass 1 missed: keep pass 1, record the gap
+            print(f"[Step 6b] Pass 2 HOLD after retries: {e!r}", flush=True)
+            (run / "audit").mkdir(exist_ok=True)
+            (run / "audit/pass2_hold.json").write_text(json.dumps({"reason": f"{type(e).__name__}: {e}"}, indent=2) + "\n")
+            p2_res, p2 = {"usage": {}, "elapsed_s": 0}, {}
     print(f"[Step 6b] Pass 2 done: +{len(p2.get('pipes', []))} pipes, +{len(p2.get('tees', []))} tees, +{len(p2.get('signals', []))} signals ({p2_res['elapsed_s']}s)", flush=True)
-    metrics.append({"step": f"6b {args.provider} High topology pass 2 (branches/tees/signals)", "calls": 1, "provider": args.provider, "cost": round(p2_res["usage"].get("cost", 0.0) or 0.0, 6), "elapsed_s": p2_res["elapsed_s"]})
+    metrics.append({"step": f"6b {args.provider} High topology pass 2 (branches/tees/signals)", "calls": int(bool(problems)), "provider": args.provider, "cost": round(p2_res["usage"].get("cost", 0.0) or 0.0, 6), "elapsed_s": p2_res["elapsed_s"]})
 
     # Merge Pass 2 into Pass 1: corrections replace the Pass 1 item with the same id, then additions
     for key, rkey, idf in (("pipes", "replace_pipes", lambda x: x.get("id")), ("tees", "replace_tees", lambda x: x.get("id")),
