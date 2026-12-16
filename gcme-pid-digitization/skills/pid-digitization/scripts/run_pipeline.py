@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
@@ -274,8 +275,14 @@ def call_vision_provider(provider: str, api_key: str, prompt: str, img_path: Pat
                          "(no built-in default; the user names the model or the calling agent suggests its own)")
     fn = {"openrouter": call_openrouter, "ollama_cloud": call_ollama_cloud, "opencode-go": call_opencode_go,
           "anthropic": call_anthropic, "openai": call_openai, "gemini": call_gemini}.get(provider)
-    if provider == "manual":
-        return call_manual(prompt.replace(CACHE_SPLIT, ""), img_path)
+    if provider == "manual":  # ledger row per answered prompt; key dedupes re-runs, prompt size + image px stand in for tokens
+        p = prompt.replace(CACHE_SPLIT, "")
+        res = call_manual(p, img_path)
+        with Image.open(img_path) as im:
+            px = im.width * im.height
+        _ledger(img_path, provider, model, 0, 0, 0, None, 0.0, 1,
+                key=hashlib.sha1((p + "\0" + img_path.name).encode("utf-8")).hexdigest()[:12], prompt_chars=len(p), img_px=px)
+        return res
     if provider != "anthropic":
         prompt = prompt.replace(CACHE_SPLIT, "")  # others cache by identical prefix automatically; the order already gives one
     for i in range(attempts):
@@ -297,7 +304,28 @@ def call_vision_provider(provider: str, api_key: str, prompt: str, img_path: Pat
     out_tok = int(u.get("completion_tokens") or u.get("output_tokens") or u.get("candidatesTokenCount") or 0)
     cached = int(u.get("cache_read_input_tokens") or (u.get("prompt_tokens_details") or {}).get("cached_tokens") or u.get("cachedContentTokenCount") or 0)
     print(f"[USAGE] in={in_tok} cached={cached} out={out_tok}", flush=True)
+    _ledger(img_path, provider, model, in_tok, cached, out_tok, u.get("cost"), res.get("elapsed_s"), i + 1)
     return res
+
+
+def _ledger(img_path: Path, provider, model, in_tok, cached, out_tok, cost, elapsed, attempts, **extra) -> None:
+    """One line per paid call in RUN/audit/llm_usage.jsonl (found by walking up to job.json); never breaks a call."""
+    try:
+        run = next((d for d in Path(img_path).resolve().parents if (d / "job.json").is_file()), None)
+        if run is None:
+            return
+        fr = sys._getframe(2)  # the caller of call_vision_provider: names the step (run_pipeline's call_model wrapper: its step arg)
+        step = f"{Path(fr.f_code.co_filename).stem}.{fr.f_code.co_name}"
+        if fr.f_code.co_name == "call_model":
+            step += f".{fr.f_locals.get('step')}"
+        row = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "step": step,
+               "img": Path(img_path).name, "provider": provider, "model": model, "in": in_tok, "cached": cached, "out": out_tok,
+               "cost": cost, "elapsed_s": elapsed, "attempts": attempts, **extra}
+        (run / "audit").mkdir(exist_ok=True)
+        with open(run / "audit/llm_usage.jsonl", "a") as f:
+            f.write(json.dumps(row) + "\n")
+    except Exception:
+        pass
 
 
 def call_codex(prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
@@ -431,6 +459,8 @@ def classify_symbol(t: str, tag: str = "") -> str:
         return "valve"
     if any(k in tl for k in ("pump", "motor", "vessel", "column", "drum", "exchanger", "heater", "equip", "tank", "compressor", "reboiler", "tower", "filter_vessel")):
         return "equipment"
+    if "inline_flow" in tl:  # an untagged inline meter body (coriolis, venturi) sits in the pipe like an orifice
+        return "special"
     if any(k in tl for k in ("instrument", "transmitter", "indicator", "controller", "alarm", "switch", "gauge", "sensor", "analyzer", "element", "bubble")):
         return "instrument"
     if any(k in tl for k in ("offpage", "off_page", "page_connector", "connector")):
@@ -525,7 +555,9 @@ def _iou(a: list[int], b: list[int]) -> float:
 
 def deduplicate_items(raw_items: list[dict], iou_thresh: float = 0.35, center_thresh: float = 18.0) -> list[dict]:
     """Deduplicate overlapping symbol detections across adjacent tiles via union-find. A box cut by its tile's edge
-    (`clipped`) also joins a same-category box from another tile that holds >= 80 % of it (a sliver of the full symbol)."""
+    (`clipped`) also joins a box from another tile that holds >= 50 % of it; an untagged clipped bubble sliver (`note` /
+    `instrument`) joins any non-equipment category
+    (a sliver of the full symbol); the group keeps the tagged, unclipped member's category and fields."""
     n = len(raw_items)
     parent = list(range(n))
 
@@ -541,13 +573,18 @@ def deduplicate_items(raw_items: list[dict], iou_thresh: float = 0.35, center_th
         for j in range(i + 1, n):
             if raw_items[i]["source_tile"] == raw_items[j]["source_tile"]:
                 continue
-            if ci != raw_items[j]["category"]:
+            clip = raw_items[i].get("clipped") or raw_items[j].get("clipped")
+            # an untagged clipped bubble sliver reads as `note` / `instrument` whatever bubble it is a piece of (a CV tag bubble
+            # reads `valve`); flow arrows and other marks keep their category, so a real arrow beside a valve is never absorbed
+            sl = [x for x in (raw_items[i], raw_items[j]) if x.get("clipped") and not x.get("tag") and x["category"] in ("note", "instrument")]
+            loose = bool(sl) and "equipment" not in (ci, raw_items[j]["category"])
+            if ci != raw_items[j]["category"] and not loose:
                 continue
             bj = raw_items[j]["bbox_px"]
             cxj, cyj = (bj[0] + bj[2]) * 0.5, (bj[1] + bj[3]) * 0.5
             inter = max(0, min(bi[2], bj[2]) - max(bi[0], bj[0])) * max(0, min(bi[3], bj[3]) - max(bi[1], bj[1]))
             small = min((bi[2] - bi[0]) * (bi[3] - bi[1]), (bj[2] - bj[0]) * (bj[3] - bj[1]))
-            sliver = (raw_items[i].get("clipped") or raw_items[j].get("clipped")) and small > 0 and inter >= 0.8 * small
+            sliver = clip and small > 0 and inter >= 0.5 * small  # a clipped box is a loose estimate: half inside is the same symbol
             if sliver or _iou(bi, bj) >= iou_thresh or math.hypot(cxi - cxj, cyi - cyj) <= center_thresh:
                 ra, rb = find(i), find(j)
                 if ra != rb:
@@ -563,7 +600,7 @@ def deduplicate_items(raw_items: list[dict], iou_thresh: float = 0.35, center_th
         b = [min(x[0] for x in boxes), min(x[1] for x in boxes), max(x[2] for x in boxes), max(x[3] for x in boxes)]
         tags = [g["tag"] for g in grp if g.get("tag")]
         best_tag = max(tags, key=len) if tags else ""
-        base = dict(grp[0])
+        base = dict(max(grp, key=lambda g: (bool(g.get("tag")), not g.get("clipped"))))
         base.pop("clipped", None)
         base["id"] = f"s01-I{k:03d}"
         base["tag"] = best_tag
@@ -1229,10 +1266,16 @@ def main() -> None:
             return c[0] if c else None
         return min(c, key=lambda it: math.hypot(pt[0] - (it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, pt[1] - (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5))
     sigs_out = []
+    trace_pipe_ids = {p.get("id") for p in pparsed.get("pipes", []) if p.get("id")}
+    dropped_taps = []
     for k, sg in enumerate(pparsed.get("signals", []), start=1):
         pts = [[int(round(pt[0] * sx)), int(round(pt[1] * sy))] for pt in sg.get("path_px", [])]
         f_it = tag_near(sg.get("from_tag"), pts[0] if pts else None)
         t_it = tag_near(sg.get("to_tag"), pts[-1] if pts else None)
+        if (f_it is None or t_it is None) and (sg.get("signal_type") == "impulse_tube" or {sg.get("from_tag"), sg.get("to_tag")} & trace_pipe_ids):
+            dropped_taps.append({**sg, "reason": "tube end names no item (a pipe or free text): ink_taps.py joins it from the drawn line; "
+                                 "the nearest-item snap tied PI taps to check valves on 21-0011"})
+            continue
         if f_it is None and len(pts) >= 2 and tag_items:
             cand = min(tag_items, key=lambda it: math.hypot(pts[0][0] - (it["bbox_px"][0] + it["bbox_px"][2]) * 0.5, pts[0][1] - (it["bbox_px"][1] + it["bbox_px"][3]) * 0.5))
             if math.hypot(pts[0][0] - (cand["bbox_px"][0] + cand["bbox_px"][2]) * 0.5, pts[0][1] - (cand["bbox_px"][1] + cand["bbox_px"][3]) * 0.5) <= 200.0 * K:
@@ -1247,6 +1290,8 @@ def main() -> None:
                 "from_item": f_it["id"], "to_item": t_it["id"],
                 "path_px": pts, "status": "OK", "hold_reason": "",
             })
+    (run / "audit").mkdir(exist_ok=True)
+    (run / "audit/trace_taps_dropped.json").write_text(json.dumps(dropped_taps, indent=1) + "\n")
 
     (run / "symbols/items.json").write_text(json.dumps(items, indent=2) + "\n")
     with (run / "symbols/items.csv").open("w", newline="") as f:
@@ -1275,6 +1320,10 @@ def main() -> None:
         tt_cmd += ["--model", model_for("trace")]
     subprocess.run(tt_cmd, check=False)
     metrics.append({"step": f"6c {args.provider} tile trace check ({len(tiles)} tiles, {render_dpi}dpi)", "provider": args.provider, "elapsed_s": round(time.perf_counter() - t_tt, 2)})
+
+    # Step 6c (cont.): deterministic ink taps first, so R23 only pays for instruments the drawn ink cannot join
+    (run / "audit/ink_taps.json").unlink(missing_ok=True)  # the two passes below append to a fresh log
+    subprocess.run(["python3", str(scripts / "ink_taps.py"), str(run)], check=False)
 
     # Step 6c (cont.): Rule R23 Pass 3 zoomed 300 DPI recovery for any floating valves or measurement instruments
     t_r23 = time.perf_counter()

@@ -51,8 +51,14 @@ def item_center(it: dict) -> list[float]:
     return [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5]
 
 
-def find_floating_targets(items: list[dict], conn: dict) -> list[dict]:
-    """Find valves, off-page connectors, and field measurement instruments with 0 process/equipment connections (Rule R23)."""
+def find_floating_targets(items: list[dict], conn: dict, dpi: int = 300) -> list[dict]:
+    """Find valves, off-page connectors, and field measurement instruments with 0 process/equipment connections (Rule R23).
+    Not floating, so no model call: a DCS / panel / PLC / computer bubble with no signal at all (a function drawn with
+    no line, e.g. a common alarm), a CV / PSV / RO tag bubble that the finalize fold puts onto its body, and an instrument joined by
+    drawn signals to one that is on the process (TT between a tapped TE and a TI)."""
+    import copy
+    from clean_and_finalize import fold_tag_bubbles  # deferred: clean_and_finalize imports this module's neighbours
+    folded = set(fold_tag_bubbles(copy.deepcopy(items), dpi))
     item_by_id = {it["id"]: it for it in items}
     pipe_ids = {nid for p in conn.get("pipes", []) for nid in p.get("nodes", [])}
     sig_neighbors: dict[str, set[str]] = {}
@@ -62,10 +68,22 @@ def find_floating_targets(items: list[dict], conn: dict) -> list[dict]:
             sig_neighbors.setdefault(u, set()).add(v)
             sig_neighbors.setdefault(v, set()).add(u)
 
+    # seeds: on a pipe or tapped (tee / equipment); a control signal to a valve actuator is not a process tap
+    grounded = {iid for iid, x in item_by_id.items() if x.get("category") == "instrument" and (iid in pipe_ids or any(
+        item_by_id.get(nb, {}).get("category") == "equipment" or str(nb).startswith("T") for nb in sig_neighbors.get(iid, ())))}
+    todo = list(grounded)
+    while todo:  # through instrument-to-instrument signals (TE tapped -> TT -> TI)
+        for nb in sig_neighbors.get(todo.pop(), ()):
+            if nb not in grounded and item_by_id.get(nb, {}).get("category") == "instrument":
+                grounded.add(nb)
+                todo.append(nb)
+
     floating = []
     for it in items:
         cat = it.get("category", "")
         iid = it["id"]
+        if iid in folded or (not sig_neighbors.get(iid) and (it.get("attributes") or {}).get("location") in ("dcs", "panel", "plc", "computer")):
+            continue
         if cat == "valve":
             if iid not in pipe_ids and iid not in sig_neighbors:
                 floating.append(it)
@@ -75,10 +93,7 @@ def find_floating_targets(items: list[dict], conn: dict) -> list[dict]:
         elif cat == "instrument":
             tag = (it.get("tag") or "").strip()
             nbrs = sig_neighbors.get(iid, set())
-            has_process = (iid in pipe_ids) or any(
-                (item_by_id.get(nb, {}).get("category") in ("equipment", "valve", "special")) or str(nb).startswith("T")
-                for nb in nbrs
-            )
+            has_process = iid in grounded or any(item_by_id.get(nb, {}).get("category") in ("valve", "special") for nb in nbrs)
             # a TI/PI/AI in a DCS square or on a panel is a display, not a gauge on the line
             if FIELD_MEAS_RE.match(tag) and (it.get("attributes") or {}).get("location") not in ("dcs", "panel", "plc", "computer"):
                 if not has_process:
@@ -442,7 +457,7 @@ def recover_floating_for_run(run: Path, provider: str = "openrouter", model: str
     sc = max(1.0, dpi / 600.0)        # crop at the render dpi (300 or 600), never upscale
     crop_dpi = round(dpi / sc)
 
-    floating = find_floating_targets(items, conn)
+    floating = find_floating_targets(items, conn, dpi)
     print(f"R23 check: {len(floating)} floating valves/instruments/off-page connectors found before Pass 3")
     if not floating:
         return {"floating_before": 0, "clusters": 0, "added_pipes": 0, "added_tubes": 0, "added_signals": 0, "cost": 0.0}

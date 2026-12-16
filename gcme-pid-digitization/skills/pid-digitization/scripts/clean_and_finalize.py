@@ -104,7 +104,7 @@ def clean_tag(tag: str) -> str:
     return t
 
 
-FE_TAG_RE = re.compile(r"^(?:FE|FO|FX?E)[-\s]?\d", re.I)
+FE_TAG_RE = re.compile(r"^(?:FE|FO|RO|FX?E)[-\s]?\d", re.I)
 
 
 def fold_tag_bubbles(items: list[dict], dpi: int = 300) -> dict[str, str]:

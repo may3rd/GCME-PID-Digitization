@@ -177,7 +177,10 @@ def ink_taps_for_run(run: Path) -> dict:
         log.append({"instrument": inst["id"], "tag": inst["tag"], "result": f"{target[0]} {start}", "via": chain})
     (run / "lines/connections.json").write_text(json.dumps(conn, indent=2) + "\n")
     (run / "audit").mkdir(exist_ok=True)
-    (run / "audit/ink_taps.json").write_text(json.dumps(log, indent=1) + "\n")
+    f = run / "audit/ink_taps.json"  # run twice (before R23, after the hold re-read): keep the first pass's joins
+    tried = {e["instrument"] for e in log}
+    old = [e for e in (json.loads(f.read_text()) if f.is_file() else []) if e.get("instrument") not in tried]
+    f.write_text(json.dumps(old + log, indent=1) + "\n")
     return {"tried": len(log), "connected": added}
 
 
