@@ -1,4 +1,4 @@
-# Symbol detection prompt · v3
+# Symbol detection prompt · v4
 
 Use this prompt unchanged for every symbol detection call (use **high reasoning** for dense/detailed tiles). Supply the verified source tile and replace only the input block, which stays **last** so everything above it is an identical, cacheable prefix on every tile (the script records tile origin and source hash itself; they are not sent). Save the rendered prompt, its SHA-256, raw model response, exact provider/model, and returned usage/cost (or unknown) with the tile record. Detection is a proposal; the exact-tile overlay review decides whether it can progress.
 
@@ -30,30 +30,18 @@ Inspect the entire tile systematically, including all four edges and overlap mar
 13. **Printed size of an inline item (`size_text`):** When a size is printed on, touching, or joined by a leader to a reducer, valve or control-valve body (reducer callout `8"x10"`, `6"X4"`; body size `4"`, `3/4"`), copy it exactly into that item's `size_text`. Still emit the text as its own `size_label` record (rule 5). Never copy a size that is only near the item, and never copy a line number's size.
 14. **Vertical can pumps (`centrifugal_pump`):** A vertical can (barrel) pump is drawn as a tall narrow capsule or rectangle standing upright (often dashed, the can sunk below grade), with a motor `M` box on top or beside it and the pump tag (`P-3502A`) printed next to it, never inside. Suction and discharge nozzles leave the top of the can sideways. Emit it as `centrifugal_pump` with the tag as `raw_text`, boxing the whole can from its top flange to its bottom, plus the motor as its own driver record. It is not a vessel, a strainer or an instrument, even with no impeller circle drawn.
 
-Return only valid JSON in the shape below. Coordinates are **tile-local pixels** in `[0..width, 0..height]` (do not add tile origin; `scripts/merge_tiles.py` shifts deterministically). Boxes are [left, top, right, bottom], with left < right and top < bottom. Use null for unreadable text. Do not invent tags, hidden parts, connections, flow, or engineering meaning. Mark clipped, overlapping or ambiguous marks HOLD and explain why. Include partially visible edge objects so adjacent tiles can be reconciled. If nothing is visible, return an empty detections array with a coverage note; never return an empty response after a parse failure.
+Return only valid JSON in the shape below. Coordinates are **tile-local pixels** in `[0..width, 0..height]` (do not add tile origin; the pipeline shifts them deterministically). Boxes are [left, top, right, bottom], with left < right and top < bottom. Leave a field out when it is empty: no `null`, `false` or `""` values (an absent `raw_text` means no readable text, an absent `status` means CANDIDATE). Do not invent tags, hidden parts, connections, flow, or engineering meaning. Mark clipped, overlapping or ambiguous marks HOLD and explain why. Include partially visible edge objects so adjacent tiles can be reconciled. If nothing is visible, return an empty detections array with a coverage note; never return an empty response after a parse failure.
 
 ## JSON output
 
-{
-  "prompt_version": "symbol-v3",
-  "detections": [
-    {
-      "local_id": "S001",
-      "class_candidate": "gate_valve",
-      "bbox_tile_px": [0, 0, 1, 1],
-      "raw_text": null,
-      "size_text": null,
-      "enclosure": null,
-      "status": "CANDIDATE",
-      "hold_reason": null,
-      "edge_clipped": false,
-      "visual_evidence": "short description of visible mark"
-    }
-  ],
-  "coverage_note": "Describe regions too dense, faint or obscured to inspect; empty string if none."
-}
+Minified JSON (no indentation), one object per detection. Only `class_candidate`, `bbox_tile_px` and `visual_evidence` are always present; add the others only when they have a value.
 
-Use sequential local IDs unique within this tile. Allowed status values: CANDIDATE, HOLD. CANDIDATE does not mean confirmed.
+{"prompt_version":"symbol-v4","detections":[
+{"class_candidate":"gate_valve","bbox_tile_px":[0,0,1,1],"visual_evidence":"plain bow-tie on 4\" line"},
+{"class_candidate":"gate_valve","bbox_tile_px":[0,0,1,1],"raw_text":"<printed tag>","size_text":"<printed size>","position_text":"LO","enclosure":"field","status":"HOLD","hold_reason":"<why>","edge_clipped":true,"visual_evidence":"..."}
+],"coverage_note":"Regions too dense, faint or obscured to inspect; omit if none."}
+
+Allowed status values: CANDIDATE (default, leave out), HOLD. CANDIDATE does not mean confirmed.
 
 ## Input block
 

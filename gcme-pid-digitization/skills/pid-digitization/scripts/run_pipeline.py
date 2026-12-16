@@ -553,6 +553,31 @@ def _iou(a: list[int], b: list[int]) -> float:
     return inter / (aa + ab - inter) if (aa + ab - inter) > 0 else 0.0
 
 
+def detection_item(d: dict, tile: dict) -> dict | None:
+    """One Step 2 tile detection -> a raw sheet item (sheet px). Absent fields count as empty (symbol prompt v4 leaves
+    them out), so a compact and a verbose answer give the same item. None when the box is missing or malformed."""
+    ox, oy = tile["origin_px"]
+    tname = Path(tile["file"]).name
+    in_tile = bool(d.get("bbox_tile_px"))  # frame of the box actually used, not mere key presence
+    b = d.get("bbox_tile_px") if in_tile else d.get("bbox_sheet_px")
+    if not b or len(b) != 4:
+        return None
+    bpx = [int(round(b[0] + ox)), int(round(b[1] + oy)), int(round(b[2] + ox)), int(round(b[3] + oy))] if in_tile else [int(round(v)) for v in b]
+    cls = d.get("class_candidate") or "other"
+    tag = (d.get("raw_text") or "").strip()
+    cat = classify_symbol(cls, tag)
+    return {
+        "id": "", "sheet": "01", "category": cat,
+        "tag": tag, "type": normalize_type(cat, cls, tag),
+        "attributes": {k: str(d[f]).strip() for k, f in (("size_as_drawn", "size_text"), ("location", "enclosure"), ("position_text", "position_text")) if d.get(f)}, "bbox_px": bpx,
+        "outline_px": [[bpx[0], bpx[1]], [bpx[2], bpx[1]], [bpx[2], bpx[3]], [bpx[0], bpx[3]]],
+        "ports": [], "status": "HOLD" if d.get("status") == "HOLD" else "OK",
+        "hold_reason": d.get("hold_reason") or "", "type_basis": "tile_local_v2",
+        "confidence": "high", "source_tile": tname,
+        "clipped": bool(d.get("edge_clipped")) or (in_tile and (min(b[0], b[1]) <= 2 or b[2] >= tile["size_px"][0] - 2 or b[3] >= tile["size_px"][1] - 2)),
+    }
+
+
 def deduplicate_items(raw_items: list[dict], iou_thresh: float = 0.35, center_thresh: float = 18.0) -> list[dict]:
     """Deduplicate overlapping symbol detections across adjacent tiles via union-find. A box cut by its tile's edge
     (`clipped`) also joins a box from another tile that holds >= 50 % of it; an untagged clipped bubble sliver (`note` /
@@ -896,27 +921,10 @@ def main() -> None:
 
     raw_items = []
     for r in sym_res:
-        ox, oy = r["tile"]["origin_px"]
-        tname = Path(r["tile"]["file"]).name
         for d in r["detections"]:
-            in_tile = bool(d.get("bbox_tile_px"))  # frame of the box actually used, not mere key presence
-            b = d.get("bbox_tile_px") if in_tile else d.get("bbox_sheet_px")
-            if not b or len(b) != 4:
-                continue
-            bpx = [int(round(b[0] + ox)), int(round(b[1] + oy)), int(round(b[2] + ox)), int(round(b[3] + oy))] if in_tile else [int(round(v)) for v in b]
-            cls = d.get("class_candidate") or "other"
-            tag = (d.get("raw_text") or "").strip()
-            cat = classify_symbol(cls, tag)
-            raw_items.append({
-                "id": "", "sheet": "01", "category": cat,
-                "tag": tag, "type": normalize_type(cat, cls, tag),
-                "attributes": {k: str(d[f]).strip() for k, f in (("size_as_drawn", "size_text"), ("location", "enclosure")) if d.get(f)}, "bbox_px": bpx,
-                "outline_px": [[bpx[0], bpx[1]], [bpx[2], bpx[1]], [bpx[2], bpx[3]], [bpx[0], bpx[3]]],
-                "ports": [], "status": "HOLD" if d.get("status") == "HOLD" else "OK",
-                "hold_reason": d.get("hold_reason") or "", "type_basis": "tile_local_v2",
-                "confidence": "high", "source_tile": tname,
-                "clipped": bool(d.get("edge_clipped")) or (in_tile and (min(b[0], b[1]) <= 2 or b[2] >= r["tile"]["size_px"][0] - 2 or b[3] >= r["tile"]["size_px"][1] - 2)),
-            })
+            it = detection_item(d, r["tile"])
+            if it:
+                raw_items.append(it)
 
     items = deduplicate_items(raw_items, center_thresh=18.0 * render_dpi / 300)  # 18 px was tuned at 300 dpi
     print(f"Symbol deduplication: {len(raw_items)} raw -> {len(items)} unique items", flush=True)
