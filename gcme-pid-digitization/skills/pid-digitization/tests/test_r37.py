@@ -37,4 +37,23 @@ B3 = pipe("B", '4"-PL-21-009002-B2A1-H', ["E", "T1"], [[100, 200], T], '4"', "fo
 C3 = pipe("C", '4"-PL-21-009003-B2A1-H', ["E2", "T1"], [[200, 100], T], '4"', "forward", "DRAWN")
 r = _r37_candidates([U3, B3, C3], {"T1"}, {"T1": T}, known)
 assert r[0][1][0] is None and not r[0][1][1] and "unnumbered arm is the common line" in r[0][1][2], r
+# 0011 T12: header 013005 (C, from east, flows in) runs straight on to the unnumbered P-2106A suction (U, west, flows out);
+# 011001 (B) leaves up to P-2106B. Flow names C; U's inferred size "8" (no inch mark) agrees with C's 8".
+U4 = pipe("U", "", ["T1", "PA"], [T, [0, 100]], "8", "forward", "INFERRED")
+B4 = pipe("B", '8"-PL-21-011001-B1A1-NI', ["T1", "PB"], [T, [100, 0]], '8"', "forward", "INFERRED")
+C4 = pipe("C", '8"-PL-21-013005-B1A1-NI', ["OPC", "T1"], [[200, 100], T], '8"', "forward", "DRAWN")
+r = _r37_candidates([U4, B4, C4], {"T1"}, {"T1": T}, known)
+assert r[0][1][1] and r[0][1][0] is C4, r
+# 0011 T01: unnumbered riser U arrives from the east and splits: 011003 (C) runs straight on west, 011004 (B) leaves down.
+# U is the common line by flow (it feeds both); on a split it takes the straight-through arm's number.
+U5 = pipe("U", "", ["T4", "T1"], [[200, 100], T], "6", "forward", "DRAWN")
+C5 = pipe("C", '6"-PL-21-011003-B1A1-NI', ["T1", "OPC"], [T, [0, 100]], '6"', "forward", "DRAWN")
+B5 = pipe("B", '1"-PL-21-011004-B1A1-NI', ["T1", "X"], [T, [100, 200]], '1"', "forward", "DRAWN")
+r = _r37_candidates([U5, C5, B5], {"T1"}, {"T1": T}, known)
+assert r[0][1][1] and r[0][1][0] is C5 and "straight" in r[0][1][2], r
+# the same tee as a merge (both numbered arms flow into U) stays HOLD: the 0009 rule
+U5["nodes"], U5["path_px"] = ["T1", "T4"], [T, [200, 100]]; C5["nodes"], B5["nodes"] = ["OPC", "T1"], ["X", "T1"]
+C5["path_px"], B5["path_px"] = [[0, 100], T], [[100, 200], T]
+r = _r37_candidates([U5, C5, B5], {"T1"}, {"T1": T}, known)
+assert r[0][1][0] is None and not r[0][1][1], r
 print("PASS test_r37")

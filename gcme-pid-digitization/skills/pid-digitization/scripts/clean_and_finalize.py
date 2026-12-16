@@ -354,6 +354,11 @@ def render_audit_overlays(run: Path, items: list[dict], conn: dict) -> list[str]
         if core not in color_by_core:
             color_by_core[core] = LINE_PALETTE[len(color_by_core) % len(LINE_PALETTE)]
 
+    seg_px = {it["id"]: _ctr(it["bbox_px"]) for it in items if len(it.get("bbox_px") or []) == 4}
+    seg_px.update({t["tee_id"]: tuple(t["px"]) for t in conn.get("tees", []) if t.get("px")})
+    seg_px.update({o["id"]: tuple(o["px"]) for o in conn.get("open_ends", []) if o.get("px")})
+    seg_px.update({it["id"]: tuple(it["attributes"]["r28_break"]["at_px"]) for it in items if (it.get("attributes") or {}).get("r28_break")})
+
     def draw_lines_on(dr: ImageDraw.ImageDraw, ox: int = 0, oy: int = 0, scale: float = 1.0, tw: int = 0, th: int = 0) -> None:
         def tx(pt):
             return [int(round((pt[0] - ox) * scale)), int(round((pt[1] - oy) * scale))]
@@ -372,9 +377,15 @@ def render_audit_overlays(run: Path, items: list[dict], conn: dict) -> list[str]
             col = color_by_core.get(core, (31, 111, 209))
             for a, bpt in zip(pts, pts[1:]):
                 dr.line([tuple(a), tuple(bpt)], fill=col, width=2)
-            mid = pts[len(pts) // 2]
-            if tw == 0 or (0 <= mid[0] <= tw and 0 <= mid[1] <= th):
-                dr.text((mid[0] + 4, mid[1] - 12), lno or p.get("line_id", ""), fill=col)
+            segs = p.get("segments") or []
+            marks = [(tx([(seg_px[g["from"]][0] + seg_px[g["to"]][0]) / 2, (seg_px[g["from"]][1] + seg_px[g["to"]][1]) / 2]), g["line_no"])
+                     for g in segs if g["from"] in seg_px and g["to"] in seg_px] if len(segs) > 1 else []
+            whole = segs[0]["line_no"] if len(segs) == 1 else lno  # one stretch that changed as a whole (CV bypass in B2A1)
+            for mid, txt in marks or [(pts[len(pts) // 2], whole or p.get("line_id", ""))]:  # one label per stretch
+                if str(p.get("line_no_basis") or "").startswith("R39"):  # R39 valve stub: no number, no label
+                    break
+                if tw == 0 or (0 <= mid[0] <= tw and 0 <= mid[1] <= th):
+                    dr.text((mid[0] + 4, mid[1] - 12), txt, fill=col)
 
         # ALL instrument connections (LG/LT/PI/PT/PDT/etc.) AND signals drawn as THIN SOLID lines (width=1)
         for sg in conn.get("signals", []):
@@ -867,6 +878,68 @@ def apply_break_classes(cleaned: list[dict], conn: dict) -> list[str]:
                     z.update({kind: cls, f"{kind}_status": "INFERRED",
                               f"{kind}_basis": f"R28/R40: no class of its own; both end tees {nodes[0]}, {nodes[-1]} carry {cls}"})
                 log.append(f"R28 {p['line_id']}: {kind} {cls} from both end tees {nodes[0]}, {nodes[-1]}")
+    return log
+
+
+_LN_RE = re.compile(r'(?P<size>\d+(?:\s*\d+/\d+|/\d+|[½¼¾])?|[½¼¾])(?P<q>["\'”]?)\s*[-–]\s*[A-Z][A-Z0-9.]{0,5}\s*[-–]\s*\d{2,4}'
+                    r'\s*[-–]\s*\d{4,6}[A-Z]?(?:\s*[-–]\s*(?P<spec>[A-Z0-9]{2,6}))?(?:\s*[-–]\s*(?P<ins>[A-Z0-9]{1,4}))?')
+
+
+def segment_line_no(line_no: str, size: str = "", spec: str = "", insulation: str = "") -> str:
+    """The line number as printed for one stretch: the line's own number with its size / class / insulation part
+    replaced by the stretch's value (R28/R34: a class, insulation or size break changes the printed number). Service,
+    unit and sequence are kept; a part the number does not carry, or an empty value, is left as is."""
+    m = _LN_RE.search(line_no or "")
+    if not m:
+        return line_no or ""
+    out = line_no
+    for g, v in sorted((("ins", insulation), ("spec", spec), ("size", size)), key=lambda gv: -m.start(gv[0])):
+        v = str(v or "").strip().rstrip("\"'”")
+        if v and m.group(g) is not None and v.upper() != m.group(g).upper():
+            out = out[:m.start(g)] + v + out[m.end(g):]
+    return out
+
+
+def apply_segment_line_numbers(conn: dict, equipment_ids: set | frozenset = frozenset()) -> list[str]:
+    """Per edge `line_no`: the number printed for that stretch after size, class and insulation breaks; per pipe
+    `segments`: runs of edges sharing one number (from/to node, edge range). A part that comes from an INFERRED or
+    R28 value makes the stretch's number INFERRED; a size HOLD leaves the printed size. A size change on the stretch
+    between an equipment nozzle and its reducer (pump suction/discharge spool) keeps the line's number."""
+    log = []
+    for p in conn.get("pipes", []):
+        nodes, es, base = p.get("nodes") or [], p.get("edge_sizes") or [], str(p.get("line_no") or "")
+        if not base or len(es) != len(nodes) - 1:
+            p["segments"] = []
+            continue
+        segs, nozzle = [], set()
+        for k0, step in ((0, 1), (len(es) - 1, -1)):  # nozzle spool: edges off an equipment end until the size is the line's own
+            if nodes[0 if step > 0 else -1] not in equipment_ids:
+                continue
+            k, walk = k0, set()
+            while 0 <= k < len(es) and segment_line_no(base, es[k].get("size") or "") != base:
+                walk.add(k); k += step
+            if 0 <= k < len(es):  # the line's own size comes back on this pipe: a reducer spool at the nozzle
+                nozzle |= walk
+        for k, z in enumerate(es):
+            size = z.get("size") if z.get("status") in ("OK", "INFERRED") and k not in nozzle else ""
+            parts = {"size": (size, z.get("status")), "class": (z.get("spec"), z.get("spec_status")),
+                     "insulation": (z.get("insulation"), z.get("insulation_status"))}
+            moved = {f: (v, st) for f, (v, st) in parts.items()
+                     if v and segment_line_no(base, **{{"class": "spec"}.get(f, f): v}) != base}
+            ln = segment_line_no(base, size, z.get("spec", ""), z.get("insulation", ""))
+            z["line_no"] = ln
+            if moved:
+                z["line_no_status"] = "INFERRED" if any(st == "INFERRED" for _, st in moved.values()) else "OK"
+                z["line_no_basis"] = f"{base} with this stretch's " + ", ".join(f"{f} {v}" for f, (v, _) in moved.items())
+            else:
+                z["line_no_status"] = p.get("line_no_status", "")
+            if segs and segs[-1]["line_no"] == ln:
+                segs[-1].update(to=nodes[k + 1], last_edge=k)
+            else:
+                segs.append({"line_no": ln, "status": z["line_no_status"], "from": nodes[k], "to": nodes[k + 1], "first_edge": k, "last_edge": k})
+        p["segments"] = segs
+        if len(segs) > 1:
+            log.append(f"{p['line_id']}: " + " | ".join(f"{g['line_no']} ({g['from']}->{g['to']})" for g in segs))
     return log
 
 
@@ -1665,9 +1738,14 @@ def assign_line_numbers_and_flow(cleaned: list[dict], kept_pipes: list[dict], co
     if unplaced:
         print(f"Step 6d: {len(unplaced)} line labels not placed by leader (pipe numbers from the trace stand): " + "; ".join(unplaced[:8]), flush=True)
 
-    # Classify genuinely short unnumbered drain/vent/blankoff stubs cleanly (matches Gold L20..L24)
+    # Classify genuinely short unnumbered drain/vent/blankoff stubs cleanly (matches Gold L20..L24). A line from equipment
+    # or carrying a check valve, reducer, CV or instrument is process piping, not a stub, however short (0011 P-2106A
+    # discharge, 220 px): R37 numbers it.
+    _cat = {it["id"]: (it.get("category"), str(it.get("type") or "").lower()) for it in cleaned}
+    _process = lambda n: _cat.get(n, ("", ""))[0] in ("equipment", "instrument") or any(
+        k in _cat.get(n, ("", ""))[1] for k in ("check", "reducer", "control"))
     for p in kept_pipes:
-        if p.get("line_no"):
+        if p.get("line_no") or any(_process(n) for n in p.get("nodes") or []):
             continue
         plen = _poly_len(p.get("path_px", []))
         sz = (p.get("size") or "").strip()
@@ -1816,6 +1894,12 @@ def _size_key(s: str) -> str:
     return re.sub(r'["”\'\s]', "", str(s)).lower()
 
 
+def _no_number_hold(p: dict) -> bool:
+    """The pipe's only HOLD is its missing line number (trace: "Unlabeled pipe run"; reader: "... line number ...")."""
+    r = str(p.get("hold_reason") or "").lower()
+    return p.get("status") == "HOLD" and ("line number" in r or r.strip() == "unlabeled pipe run")
+
+
 def _r37_candidates(allp: list[dict], tees: set, tee_px: dict, known) -> list[tuple]:
     """R37 (see apply_deduction_rules). Returns [(U pipe, (C pipe | None, accepted, basis))]."""
     unnum = lambda p: not str(p.get("line_no") or "").strip() and p.get("line_no_status") == "HOLD" and not (
@@ -1837,7 +1921,8 @@ def _r37_candidates(allp: list[dict], tees: set, tee_px: dict, known) -> list[tu
         if len(A) != 3 or any(a is None for _, a in A) or len({id(p) for p, _ in A}) != 3:
             continue
         U = [x for x in A if unnum(x[0])]
-        N = [x for x in A if not unnum(x[0]) and str(x[0].get("line_no") or "").strip() and x[0].get("line_no_status") == "OK"]
+        N = [x for x in A if not unnum(x[0]) and str(x[0].get("line_no") or "").strip() and x[0].get("line_no_status") in ("OK", "INFERRED")
+             and not str(x[0].get("line_no")).startswith("BY-PASS")]
         if len(U) != 1 or len(N) != 2 or N[0][0]["line_no"] == N[1][0]["line_no"]:
             continue
         u = U[0]
@@ -1847,6 +1932,19 @@ def _r37_candidates(allp: list[dict], tees: set, tee_px: dict, known) -> list[tu
         # flow: the one known arm whose direction opposes all other known arms (needs >= 2 known arms)
         kd = [(x, x[1][1]) for x in A if x[1][1]]
         fl = [x for x, d in kd if len(kd) >= 2 and all(d2 != d for y, d2 in kd if y is not x)]
+        straight = [x for x in N if x[1][0][0] * u[1][0][0] + x[1][0][1] * u[1][0][1] < -0.9]
+        if len(fl) == 1 and fl[0] is u and u[1][1] == "in" and len(straight) == 1:
+            # split: U feeds the tee and runs straight on into one numbered arm; the other leaves at right angles. The
+            # straight-through arm is U's own continuation (R18), so U takes its number (0011 T01: riser -> 011003 header).
+            c = straight[0][0]
+            m_ = SIZE_TXT.match(str(c["line_no"])); csz = m_.group(0).strip().rstrip('"') if m_ else ""
+            last = str(u[0]["edge_sizes"][0 if u[0]["nodes"][0] == t else -1].get("size") or "").strip().rstrip("\"'”") if u[0].get("edge_sizes") else ""
+            b = next(x[0] for x in N if x[0] is not c)
+            basis = (f"R37: unnumbered common line at tee {t} splits into {c['line_no']} ({c.get('line_id')}, straight on) and "
+                     f"{b['line_no']} ({b.get('line_id')}, at right angles); it continues straight into {c.get('line_id')} and takes its number")
+            ok = not (csz and last and last != csz)
+            out.append((u[0], (c, ok, basis + (f"; size at the tee {last or '?'} agrees" if ok else f"; HOLD: size at the tee {last} differs from {csz}"))))
+            continue
         if len(fl) == 1 and fl[0] is u:  # both numbered arms flow into (or out of) U: U itself is the common line, unnumbered
             out.append((u[0], (None, False, f"R37 at {t}: flow shows the unnumbered arm is the common line (both numbered arms flow "
                                             f"{'in' if u[1][1] == 'out' else 'out'} at the tee) and no number is printed on it; "
@@ -1869,7 +1967,7 @@ def _r37_candidates(allp: list[dict], tees: set, tee_px: dict, known) -> list[tu
         b = next(x[0] for x in N if x[0] is not c)
         basis = (f"R37: unnumbered arm at tee {t} joins common line {c['line_no']} ({c.get('line_id')}) with {b['line_no']} ({b.get('line_id')}); "
                  f"common line by {by}")
-        if csz and last and last != csz:
+        if csz and last and str(last).strip().rstrip("\"'”") != csz.rstrip("\"'”"):  # 8 and 8" are one size
             out.append((u[0], (c, False, basis + f"; HOLD: size at the tee {last} differs from {csz}")))
         else:
             out.append((u[0], (c, True, basis + (f"; size at the tee {last} agrees" if last else "; size at the tee not known"))))
@@ -1892,7 +1990,8 @@ def _valve_only(p: dict, by_id: dict, tees: set) -> bool:
         if c == "spec_break" or (c in ("valve", "special") and t in MANUAL_ONLY):
             continue
         return False
-    return True
+    # a bypass has a valve on it: a bare tee-to-tee pipe is a line, not a bypass (0011 riser, 0014 steam header)
+    return any(by_id.get(n, {}).get("category") == "valve" for n in ns[1:-1])
 
 
 def _r38_candidates(allp: list[dict], tees: set, by_id: dict, known) -> list[tuple]:
@@ -1950,9 +2049,25 @@ def apply_deduction_rules(run: Path | None, cleaned: list[dict], conn: dict) -> 
         while root[i] != i:
             root[i] = root[root[i]]; i = root[i]
         return i
-    passable = lambda n: deg[n] == 2 and len(at[n]) == 2 and cat(n) in ("valve", "special", "instrument") and not is_red(n)
+    is_psv = lambda n: re.search(r"safety|relief|psv|prv", str(by_id.get(n, {}).get("type") or ""), re.I)  # inlet and outlet sizes differ
+    passable = lambda n: deg[n] == 2 and len(at[n]) == 2 and cat(n) in ("valve", "special", "instrument") and not is_red(n) and not is_psv(n)
+    # a tee whose only other arm is an instrument tap (no pipe) or a minor branch (dead-end valve stub, sample line) does
+    # not bound a run: the line and its size run on through it (R41; 0014 steam header through the FE / TE tap tees)
+    arms_at = collections.defaultdict(list)
+    for q in allp:
+        for n in {q["nodes"][0], q["nodes"][-1]} & tees:
+            arms_at[n].append(q)
+    def minor_arm(q, t):
+        far = q["nodes"][-1] if q["nodes"][0] == t else q["nodes"][0]
+        f = by_id.get(far, {})
+        return (f.get("category") == "valve" and deg[far] == 1) or "sample" in (str(f.get("tag") or "") + " " + str(f.get("type") or "")).lower()
+    def tee_through(n):
+        if n not in tees or len(at[n]) != 2:
+            return False
+        mine = {id(E[i][0]) for i in at[n]}
+        return all(minor_arm(q, n) for q in arms_at[n] if id(q) not in mine)
     for n, ii in at.items():
-        if passable(n):
+        if passable(n) or tee_through(n):
             root[find(ii[0])] = find(ii[1])
     runs = collections.defaultdict(list)
     for i in range(len(E)):
@@ -2183,11 +2298,25 @@ def apply_deduction_rules(run: Path | None, cleaned: list[dict], conn: dict) -> 
     #      (U and the other numbered arm B leave the tee in opposite directions, C at right angles). U takes C's number
     #      (INFERRED, basis R37) when every available test names the same C and U's known sizes agree with C's printed
     #      size; otherwise HOLD with line_no_candidate.
-    for p, why37 in _r37_candidates(allp, tees, tee_px, known):
+    r37_rows = []
+    for _pass in range(3):  # a line numbered here can be the numbered arm at its other tee (0011: riser T01, then T04)
+        rows = _r37_candidates(allp, tees, tee_px, known)
+        newly = [(p, w) for p, w in rows if w[1]]
+        for p, (c, ok, basis) in newly:
+            p.update(line_no=c["line_no"], line_no_status="INFERRED", line_no_basis=basis)
+        done = {id(p) for p, _ in newly}
+        r37_rows = [x for x in r37_rows if id(x[0]) not in done] + rows
+        if not newly:
+            break
+    seen = set()
+    for p, why37 in reversed(r37_rows):  # last verdict per line
+        if id(p) in seen:
+            continue
+        seen.add(id(p))
         c, ok, basis = why37
         if ok:
             p.update(line_no=c["line_no"], line_no_status="INFERRED", line_no_basis=basis)
-            if p.get("status") == "HOLD" and "line number" in str(p.get("hold_reason") or "").lower():
+            if _no_number_hold(p):
                 p.update(status="OK", hold_reason="")  # the only HOLD was the missing number; the R37 row asks for confirmation
             log.append({"rule": "R37", "line": p.get("line_id"), "line_no": c["line_no"], "basis": basis})
         else:
@@ -2200,13 +2329,13 @@ def apply_deduction_rules(run: Path | None, cleaned: list[dict], conn: dict) -> 
     for p in allp:
         if not p.get("stub") and _valve_only(p, by_id, tees) and p.get("line_no_status") == "HOLD":
             p.update(line_no_status="UNNUMBERED", line_no_basis="R38: valve-only bypass (no equipment, CV, PSV or filter): no line number required")
-            if p.get("status") == "HOLD" and "line number" in str(p.get("hold_reason") or "").lower():
+            if _no_number_hold(p):
                 p.update(status="OK", hold_reason="")
             log.append({"rule": "R38", "line": p.get("line_id"), "line_no_status": "UNNUMBERED", "basis": p["line_no_basis"]})
     for p, (n, ok, basis) in _r38_candidates(allp, tees, by_id, known):
         if ok:
             p.update(line_no=n["line_no"], line_no_status="INFERRED", line_no_basis=basis)
-            if p.get("status") == "HOLD" and "line number" in str(p.get("hold_reason") or "").lower():
+            if _no_number_hold(p):
                 p.update(status="OK", hold_reason="")
             log.append({"rule": "R38", "line": p.get("line_id"), "line_no": n["line_no"], "basis": basis})
         else:
@@ -2237,6 +2366,37 @@ def apply_deduction_rules(run: Path | None, cleaned: list[dict], conn: dict) -> 
             if p.get("status") == "HOLD" and re.search(r"line number|flow|stub", str(p.get("hold_reason") or ""), re.I):
                 p.update(status="OK", hold_reason="")
             log.append({"rule": "R39", "line": p.get("line_id"), "valve": end, "kind": kind})
+            break
+    # ---- R41: minor-branch continuity. A valve stub (R39) or a sample line (to a sample cooler / sample point, R27) is
+    #      not a line of its own: at a tee whose third arm is such a minor branch, the line runs on through. Of the two
+    #      other arms, an unnumbered one takes the numbered one's number (INFERRED, basis R41); repeated along the line
+    #      (0014: 16"-S3-21-014001 runs up past the 1"P vent tee and the steam-sample tee to E-2108; the size per stretch
+    #      comes from the segment rule). Both numbered, or both unnumbered: unchanged.
+    minor = lambda p: bool(p.get("dead_end")) or str(p.get("line_no_basis") or "").startswith("R27") or (
+        not str(p.get("line_no") or "").strip() and any("sample" in (str(by_id.get(n, {}).get("tag") or "") + " " + str(by_id.get(n, {}).get("type") or "")).lower()
+                                                     for n in (p["nodes"][0], p["nodes"][-1])))
+    numbered = lambda p: str(p.get("line_no") or "").strip() and not str(p["line_no"]).startswith("BY-PASS") and p.get("line_no_status") in ("OK", "INFERRED")
+    for _pass in range(len(tees)):
+        changed = False
+        for t in sorted(tees):
+            arms = [q for q in allp if t in (q["nodes"][0], q["nodes"][-1]) and q["nodes"][0] != q["nodes"][-1]]
+            mins = [q for q in arms if minor(q)]
+            main = [q for q in arms if not minor(q)]
+            if len(arms) != 3 or len(mins) != 1 or len(main) != 2:
+                continue
+            n_ = [q for q in main if numbered(q)]
+            u_ = [q for q in main if not str(q.get("line_no") or "").strip() and q.get("line_no_status") == "HOLD"]
+            if len(n_) != 1 or len(u_) != 1:
+                continue
+            c, u = n_[0], u_[0]
+            basis = (f"R41: at tee {t} the third arm {mins[0].get('line_id')} is a minor branch "
+                     f"({mins[0].get('dead_end') or 'sample line'}); the line runs on from {c.get('line_id')} {c['line_no']}")
+            u.update(line_no=c["line_no"], line_no_status="INFERRED", line_no_basis=basis)
+            if _no_number_hold(u):
+                u.update(status="OK", hold_reason="")
+            log.append({"rule": "R41", "line": u.get("line_id"), "line_no": c["line_no"], "basis": basis})
+            changed = True
+        if not changed:
             break
     # ---- R40: a bypass (R25 parallel bypass, R38 valve-only bypass) has no number of its own: it is labelled with the
     #      main line's number prefixed "BY-PASS ". Both end tees on one numbered line -> that number (OK). Ends on two
@@ -2290,7 +2450,7 @@ def apply_deduction_rules(run: Path | None, cleaned: list[dict], conn: dict) -> 
             m = up[0]; st = "INFERRED"
             basis = f"R40: bypass from {a} to {z} joins {', '.join(cands)}; takes the inlet-side number {m} (bypass size {bsz} = inline valve size, R25)"
         p.update(line_no=BYP + m, line_no_status=st, line_no_basis=basis)
-        if p.get("status") == "HOLD" and "line number" in str(p.get("hold_reason") or "").lower():
+        if _no_number_hold(p):
             p.update(status="OK", hold_reason="")  # the only HOLD was the missing number
         log.append({"rule": "R40", "line": p.get("line_id"), "line_no": p["line_no"], "status": st, "basis": basis})
     # ---- R40 flow: a bypass around equipment / a valve / a PSV flows from the inlet side to the outlet side of what it
@@ -2315,7 +2475,7 @@ def apply_deduction_rules(run: Path | None, cleaned: list[dict], conn: dict) -> 
         (run / "audit").mkdir(parents=True, exist_ok=True)
         (run / "audit/deduction_rules.json").write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n")
     cnt = collections.Counter(e["rule"] + (" HOLD" if "action" in e else "") for e in log)
-    print(f"R34-R40 deduction: {dict(cnt)} (audit/deduction_rules.json)", flush=True)
+    print(f"R34-R41 deduction: {dict(cnt)} (audit/deduction_rules.json)", flush=True)
     return log
 
 
@@ -2949,6 +3109,7 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
         for it in cleaned:
             w.writerow([it["id"], it["sheet"], it["category"], it["tag"], it["type"], it["status"]])
     r28_log = apply_break_classes(cleaned, conn)  # last: earlier passes rebuild edge_sizes
+    r28_log += apply_segment_line_numbers(conn, {it["id"] for it in cleaned if it.get("category") == "equipment"})
     (run / "audit").mkdir(parents=True, exist_ok=True)
     (run / "audit/break_classes.json").write_text(json.dumps(r28_log, indent=2, ensure_ascii=False) + "\n")
     (run / "lines/connections.json").write_text(json.dumps(conn, indent=2) + "\n")

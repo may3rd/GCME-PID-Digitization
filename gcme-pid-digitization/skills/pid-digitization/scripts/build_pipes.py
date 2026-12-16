@@ -16,7 +16,13 @@ on_line = collections.defaultdict(list)
 for L in m['lines']:
     for x in L['nodes']: on_line[x].append(L)
 def lines_of(i): return '; '.join(L['line_id'] for L in on_line[i])
-def lnos_of(i): return '; '.join(sorted({L['line_no'] or 'HOLD' for L in on_line[i]}))
+LN_BASIS = {L['line_id']: L.get('line_no_basis') or '' for L in m['lines']}
+SEG_LN = collections.defaultdict(set)  # an item takes the number printed on its own stretch (class/size/insulation breaks)
+for e in m['edges']:
+    if e['kind'] == 'process':
+        stub = str(LN_BASIS.get(e['line_id'], '')).startswith('R39')  # valve stub: no number by rule, not a HOLD
+        for x in (e['source'], e['target']): SEG_LN[x].add(e['line_no'] or ('N/A (R39 valve stub)' if stub else 'HOLD'))
+def lnos_of(i): return '; '.join(sorted(SEG_LN.get(i) or {L['line_no'] or 'HOLD' for L in on_line[i]}))
 def sz(a): return a.get('size_as_drawn') or a.get('size', '')
 def lbl(x): n = N.get(x); return f"{x} {n['tag'] or n['type']}" if n else x
 J = lambda v: json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else (v if v is not None else '')
@@ -54,6 +60,7 @@ S['valve_list'] = [dict(base(n), size_as_drawn=sz(n['attributes']), fail_action=
 S['special_items_list'] = [dict(base(n), category=n['kind'], size_as_drawn=sz(n['attributes']), line_id=lines_of(n['id']), line_no=lnos_of(n['id']), attributes=J(n['attributes']))
     for n in m['nodes'] if n['kind'] in ('special', 'reducer', 'spec_break')]
 S['line_list'] = [dict(line_id=L['line_id'], sheet=SHEET, line_no=L['line_no'] or '', line_no_status=L['line_no_status'], line_no_basis=L.get('line_no_basis', ''),
+    line_no_segments=' | '.join(f"{g['line_no']} ({lbl(g['from'])} -> {lbl(g['to'])})" for g in L.get('segments') or []) if any(g['line_no'] != L['line_no'] for g in L.get('segments') or []) else '',
     size=L.get('size', ''), stretch_sizes=' | '.join(z['size'] or ('N/A' if z['status'] == 'N/A' else 'HOLD') for z in L['edge_sizes']), fluid=L.get('fluid', ''), spec=L.get('spec', ''),
     insulation=L.get('insulation', ''), thickness_class=L.get('thickness_class', ''), service=L.get('service', ''), **{'from': lbl(L['from'])}, to=lbl(L['to']),
     inline_items_in_order=' > '.join(lbl(x) for x in L['run']), flow=L.get('flow', ''), flow_status=L.get('flow_status', ''), direction_basis=L.get('direction_basis', ''),
@@ -123,6 +130,12 @@ def overlay(out, numbers):
         c = (255, 0, 0) if (L['line_no_status'] == 'HOLD' if numbers else L.get('status') == 'HOLD') else ((0, 0, 255) if main else (0, 150, 255))
         d.line(p, fill=c, width=12 if main else 6, joint='curve')
         if numbers:
+            segs = L.get('segments') or []
+            if segs and (len(segs) > 1 or segs[0]['line_no'] != L['line_no']):  # one label per stretch, at its middle: the number changes at a class/size/insulation break
+                for g in segs:
+                    a_, b_ = N[g['from']]['xy_px'], N[g['to']]['xy_px']
+                    d.text(((a_[0] + b_[0]) // 2 + 10, (a_[1] + b_[1]) // 2 + 10), f"{L['line_id'][4:]} {g['line_no']}", fill=c, font=font)
+                continue
             x, y = p[len(p) // 2]; d.text((x + 10, y + 10), f"{L['line_id'][4:]} {L['line_no'] or ('UNNUMBERED' if L.get('line_no_status') == 'UNNUMBERED' or L.get('bypass') or L.get('stub') else 'LINE No. HOLD')}", fill=c, font=font)
     if not numbers:
         for s in m['edges']:

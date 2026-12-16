@@ -275,12 +275,17 @@ def call_gemini(api_key: str, prompt: str, img_path: Path, high_reasoning: bool 
     return {"parsed": _extract_json_block(txt), "usage": data.get("usageMetadata", {}), "elapsed_s": dt}
 
 
+def manual_key(prompt: str, img_path: Path) -> str:
+    """Answer key: the prompt and the image's bytes, so a re-rendered image (new crop, new sheet) never reuses an old answer."""
+    return hashlib.sha1(prompt.encode("utf-8") + b"\0" + hashlib.sha1(img_path.read_bytes()).digest()).hexdigest()[:12]
+
+
 def call_manual(prompt: str, img_path: Path) -> dict:
     """provider 'manual': the calling agent answers. Reply = $PID_MANUAL_DIR/<key>.json; when absent the prompt is written
     to <key>.prompt.md (with the image path) and FileNotFoundError raised, so the step goes HOLD; answer, then re-run."""
     d = Path(os.environ.get("PID_MANUAL_DIR") or img_path.parent / "manual")
     d.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha1((prompt + "\0" + img_path.name).encode("utf-8")).hexdigest()[:12]
+    key = manual_key(prompt, img_path)
     ans = d / f"{key}.json"
     if not ans.is_file():
         (d / f"{key}.prompt.md").write_text(f"IMAGE: {img_path.resolve()}\n\n{prompt}\n")
@@ -303,7 +308,7 @@ def call_vision_provider(provider: str, api_key: str, prompt: str, img_path: Pat
         with Image.open(img_path) as im:
             px = im.width * im.height
         _ledger(img_path, provider, model, 0, 0, 0, None, 0.0, 1,
-                key=hashlib.sha1((p + "\0" + img_path.name).encode("utf-8")).hexdigest()[:12], prompt_chars=len(p), img_px=px)
+                key=manual_key(p, img_path), prompt_chars=len(p), img_px=px)
         return res
     if provider not in ("anthropic", "fableai"):
         prompt = prompt.replace(CACHE_SPLIT, "")  # others cache by identical prefix automatically; the order already gives one
@@ -1216,7 +1221,10 @@ def main() -> None:
                 if i == j or on_body(ep) & (on_body(other["pts"][0]) | on_body(other["pts"][-1])):
                     continue
                 d, s_pos, qpt = pt_poly_proj(ep[0], ep[1], other["pts"])
-                if d <= 60.0 * K and (best_hit is None or d < best_hit[0]):
+                # the gap end -> other pipe must be drawn: a valve stub ending 30 px short of a parallel riser is a dead
+                # end (R39), not a branch (0014: BFW-riser ¾" stub valve beside the blowdown riser)
+                if d <= 60.0 * K and (best_hit is None or d < best_hit[0]) and (
+                        d < 20 or verify_polyline_ink([list(ep), list(qpt)], s01_img, min_ratio=0.6)[0]):
                     best_hit = (d, j, s_pos, qpt)
             if best_hit:
                 _, j_idx, s_pos, qpt = best_hit

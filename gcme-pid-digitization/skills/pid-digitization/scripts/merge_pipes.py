@@ -57,8 +57,8 @@ for p in c['pipes']:
     for k, (a, b) in enumerate(zip(seq, seq[1:])):
         s, t = (b, a) if rev else (a, b)
         edges.append(dict(id=f"{p['line_id']}-E{k+1:02d}", sheet=SHEET, kind='process', source=s, target=t,
-                          source_port=ports.get(s, ''), target_port=ports.get(t, ''), line_id=p['line_id'], line_no=p['line_no'],
-                          line_no_status=p['line_no_status'], size=es[k]['size'], size_status=es[k]['status'], size_basis=es[k]['basis'], spec=es[k].get('spec') or p.get('spec', ''), spec_basis=es[k].get('spec_basis', ''), insulation=es[k].get('insulation') or p.get('insulation', ''), thickness_class=p.get('thickness_class', ''),
+                          source_port=ports.get(s, ''), target_port=ports.get(t, ''), line_id=p['line_id'], line_no=es[k].get('line_no') or p['line_no'],
+                          line_no_status=es[k].get('line_no_status') or p['line_no_status'], line_no_basis=es[k].get('line_no_basis', ''), size=es[k]['size'], size_status=es[k]['status'], size_basis=es[k]['basis'], spec=es[k].get('spec') or p.get('spec', ''), spec_basis=es[k].get('spec_basis', ''), insulation=es[k].get('insulation') or p.get('insulation', ''), thickness_class=p.get('thickness_class', ''),
                           flow='directed' if p.get('flow') in ('forward', 'reverse') else ('bidirectional' if p.get('flow') == 'bidirectional' else 'HOLD'), flow_status=p.get('flow_status', 'HOLD'),
                           direction_basis=p.get('direction_basis', ''), status=p.get('status', 'OK'), hold_reason=p.get('hold_reason', '')))
     L = {k: v for k, v in p.items() if k not in ('nodes', 'path_px', 'ports')}
@@ -123,7 +123,7 @@ def _d(q, a, b):
     (x, y), (x1, y1), (x2, y2) = q, a, b; L2 = (x2 - x1) ** 2 + (y2 - y1) ** 2
     t = 0 if not L2 else max(0, min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / L2))
     return ((x - x1 - t * (x2 - x1)) ** 2 + (y - y1 - t * (y2 - y1)) ** 2) ** 0.5
-FIELD = {'pipe_size': 'size', 'pipe_flow': 'flow', 'pipe_identity': 'line_no'}
+FIELD = {'pipe_size': 'size', 'pipe_flow': 'flow', 'pipe_identity': 'line_no', 'Unlabeled pipe run': 'line_no'}  # last: run_pipeline's no-number hold
 superseded, appended = [], 0
 BLANKET = {'parsed_from_line_no', 'parsed_from_600dpi_line_no', 'size pending review'}  # a whole-line fill does not settle a reader's size doubt
 for h in c['holds']:

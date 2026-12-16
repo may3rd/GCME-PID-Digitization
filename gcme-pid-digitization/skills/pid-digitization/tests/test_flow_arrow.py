@@ -212,7 +212,8 @@ it2 = [{"id": "PU", "category": "equipment", "bbox_px": [90, 90, 110, 110]},
 pl = {"line_id": "L8", "line_no": '3"-PYL-21-003010-B2A1-NI', "line_no_status": "OK", "nodes": ["PU", "RD", "TA", "GV", "TB"], "path_px": [[100, 100], [900, 100]],
       "edge_sizes": [H_() for _ in range(4)], "flow": "forward", "flow_status": "DRAWN"}
 C.apply_deduction_rules(None, it2, {"tees": [{"tee_id": "TA", "px": [300, 100]}, {"tee_id": "TB", "px": [900, 100]}], "pipes": [pl]})
-assert [z["size"] for z in pl["edge_sizes"]] == ["", "", '3"', '3"'], pl["edge_sizes"]  # RD->TA is its own run (reducer..tee): no source, so R34 cannot orient
+# TA has no other pipe (an instrument-tap tee): the run passes it, so the 3" reaches the reducer and R34 sizes the pump side
+assert [z["size"] for z in pl["edge_sizes"]] == ['1½"', '3"', '3"', '3"'], pl["edge_sizes"]
 for t in ('¾"-PYL-21-003028-B2A1-NI', '6"-S1.5-66-060107-MS11-H', '4"-SC40-21-005003-MS13-H', '1½"-F-21-003014-B2A1-NI', '12"-PG-21-010015-B1A1-PP'):
     assert C._ln_key(t) == t, (t, C._ln_key(t))
 # Tier 2 size callout: a bare printed 1½" whose leader ends on one pipe sizes that run; an AxB callout is not a pipe size
