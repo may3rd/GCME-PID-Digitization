@@ -56,4 +56,14 @@ assert c[0] == {"type": "text", "text": "STATIC", "cache_control": {"type": "eph
 assert "cache_control" not in str(rtp._anthropic_content("one-off", "b64"))
 tmpl = (Path(rtp.__file__).parents[1] / "references/symbol-detection-prompt.md").read_text()
 assert "{{" not in tmpl.split(rtp.CACHE_SPLIT)[0]                        # nothing per-tile before the cache split
+import io, json, os, tempfile  # fableai: settings from ~/.fableaiapi (file beats env), Bearer auth, own base URL
+home = tempfile.mkdtemp()
+Path(home, ".fableaiapi").write_text('ANTHROPIC_BASE_URL="https://gw.example/"\nexport ANTHROPIC_AUTH_TOKEN=tok\n')
+os.environ.update(HOME=home, ANTHROPIC_BASE_URL="https://other.example")
+assert rtp.fableai_setting("ANTHROPIC_BASE_URL") == "https://gw.example/" and rtp.fableai_setting("ANTHROPIC_AUTH_TOKEN") == "tok"
+sent = []
+rtp.urllib.request.urlopen = lambda req, timeout: sent.append(req) or io.BytesIO(json.dumps({"content": [{"type": "text", "text": "{}"}]}).encode())
+rtp.call_fableai("", "p", img, model="m")
+assert sent[0].full_url == "https://gw.example/v1/messages" and sent[0].get_header("Authorization") == "Bearer tok"
+assert not sent[0].get_header("X-api-key")
 print("model calls OK")

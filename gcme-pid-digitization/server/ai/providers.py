@@ -11,6 +11,7 @@ PROVIDERS = [
     {"id": "openrouter",  "label": "OpenRouter API (pid-digitization)",    "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "openai/gpt-6.1-terra"},
     {"id": "codex",       "label": "Codex CLI (pid-digitization)",         "mode": "pipeline", "needs_key": False, "ready": True,  "default_model": "", "cli": "codex"},
     {"id": "anthropic",   "label": "Anthropic API (pid-digitization)",     "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "claude-opus-5-5"},
+    {"id": "fableai",     "label": "FableAI gateway, Anthropic API (~/.fableaiapi)", "mode": "pipeline", "needs_key": False, "ready": True, "default_model": "claude-opus-5-5"},
     {"id": "openai",      "label": "OpenAI API (pid-digitization)",        "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "gpt-5.4"},
     {"id": "gemini",      "label": "Google Gemini API (pid-digitization)", "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "gemini-2.5-pro"},
     {"id": "ollama_cloud", "label": "Ollama Cloud API (pid-digitization)", "mode": "pipeline", "needs_key": True,  "ready": True,  "default_model": "gemma4:31b"},
@@ -75,8 +76,27 @@ def _http(url, headers, body=None, timeout=600):
             raise ProviderError(f"Could not reach provider: {e}") from None
 
 
-# ---------- Anthropic ----------
+# ---------- Anthropic (and the fableai gateway: same Messages API, Bearer token, own base URL) ----------
+def _fableai(name):
+    """ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN from ~/.fableaiapi (KEY="value" lines); the file wins over the
+    environment, which may hold another ANTHROPIC_BASE_URL (Claude Code's own)."""
+    f = os.path.expanduser("~/.fableaiapi")
+    for line in open(f, encoding="utf-8").read().splitlines() if os.path.isfile(f) else []:
+        k, _, v = line.strip().removeprefix("export ").partition("=")
+        if k.strip() == name and v.strip():
+            return v.strip().strip("'\"")
+    if not os.environ.get(name, "").strip():
+        raise ProviderError(f"{name} not found in ~/.fableaiapi or environment")
+    return os.environ[name].strip()
+
+
+def _anth_base(cfg):
+    return _fableai("ANTHROPIC_BASE_URL").rstrip("/") + "/v1/" if cfg.get("provider") == "fableai" else ANTHROPIC
+
+
 def _anth_headers(cfg):
+    if cfg.get("provider") == "fableai":
+        return {"Authorization": "Bearer " + _fableai("ANTHROPIC_AUTH_TOKEN"), "anthropic-version": "2023-06-01"}
     return {"x-api-key": cfg["key"], "anthropic-version": "2023-06-01"}
 
 
@@ -95,7 +115,7 @@ def _anthropic_chat(cfg, system, messages, tools, max_tokens):
             "messages": messages, **_anth_thinking(cfg)}
     if tools:
         body["tools"] = tools
-    r = _http(ANTHROPIC + "messages", _anth_headers(cfg), body)
+    r = _http(_anth_base(cfg) + "messages", _anth_headers(cfg), body)
     u = r.get("usage") or {}
     return {"content": r.get("content") or [], "stop": r.get("stop_reason") or "end_turn",
             "usage": {"in": u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0),
@@ -103,7 +123,7 @@ def _anthropic_chat(cfg, system, messages, tools, max_tokens):
 
 
 def _anthropic_models(cfg):
-    return [m["id"] for m in _http(ANTHROPIC + "models?limit=100", _anth_headers(cfg)).get("data", [])]
+    return [m["id"] for m in _http(_anth_base(cfg) + "models?limit=100", _anth_headers(cfg)).get("data", [])]
 
 
 # ---------- OpenRouter / Ollama Cloud (OpenAI Chat Completions wire) ----------
@@ -235,7 +255,7 @@ def _mock_chat(cfg, system, messages, tools, max_tokens):
 
 def chat(cfg, system, messages, tools, max_tokens=16000):
     p = cfg.get("provider")
-    if p == "anthropic":
+    if p in ("anthropic", "fableai"):
         return _anthropic_chat(cfg, system, messages, tools, max_tokens)
     if p == "openrouter":
         return _or_chat(cfg, system, messages, tools, max_tokens)
@@ -267,7 +287,7 @@ def test_connection(cfg):
 
 def models(cfg):
     p = cfg.get("provider")
-    if p == "anthropic":
+    if p in ("anthropic", "fableai"):
         return _anthropic_models(cfg)
     if p == "openrouter":
         return _or_models(cfg)

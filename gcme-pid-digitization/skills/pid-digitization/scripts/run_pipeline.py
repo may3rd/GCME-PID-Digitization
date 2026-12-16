@@ -88,6 +88,20 @@ def load_provider_key(provider: str) -> str:
     raise RuntimeError(f"{env_var} not found in environment or ~/.env")
 
 
+def fableai_setting(name: str) -> str:
+    """fableai: ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN from ~/.fableaiapi (KEY="value" lines). The file wins over the
+    environment, which may hold another ANTHROPIC_BASE_URL (Claude Code's own); the environment is the fallback."""
+    f = Path.home() / ".fableaiapi"
+    for line in f.read_text(encoding="utf-8").splitlines() if f.is_file() else []:
+        k, _, v = line.strip().removeprefix("export ").partition("=")
+        if k.strip() == name and v.strip():
+            return v.strip().strip("'\"")
+    val = os.environ.get(name, "").strip()
+    if not val:
+        raise RuntimeError(f"{name} not found in ~/.fableaiapi or environment")
+    return val
+
+
 def load_openrouter_key() -> str:
     return load_provider_key("openrouter")
 
@@ -183,7 +197,8 @@ def _anthropic_content(prompt: str, b64: str) -> list:
     return [{"type": "text", "text": static, "cache_control": {"type": "ephemeral"}}, img, {"type": "text", "text": dynamic}]
 
 
-def call_anthropic(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
+def call_anthropic(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "",
+                   base: str = "https://api.anthropic.com", bearer: bool = False) -> dict:
     b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
     payload = {
         "model": model,
@@ -199,9 +214,10 @@ def call_anthropic(api_key: str, prompt: str, img_path: Path, high_reasoning: bo
     else:
         payload["temperature"] = 0
     req = urllib.request.Request(
-        "https://api.anthropic.com/v1/messages",
+        base.rstrip("/") + "/v1/messages",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"x-api-key": api_key, "anthropic-version": "2023-06-01", "Content-Type": "application/json"},
+        headers={**({"Authorization": f"Bearer {api_key}"} if bearer else {"x-api-key": api_key}),
+                 "anthropic-version": "2023-06-01", "Content-Type": "application/json"},
     )
     t0 = time.perf_counter()
     with urllib.request.urlopen(req, timeout=300) as resp:
@@ -209,6 +225,12 @@ def call_anthropic(api_key: str, prompt: str, img_path: Path, high_reasoning: bo
     dt = round(time.perf_counter() - t0, 2)
     txt = "\n".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text").strip()
     return {"parsed": _extract_json_block(txt), "usage": data.get("usage", {}), "elapsed_s": dt}
+
+
+def call_fableai(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
+    """Anthropic Messages API through the fableai gateway; api_key is unused (the token comes from ~/.fableaiapi)."""
+    return call_anthropic(fableai_setting("ANTHROPIC_AUTH_TOKEN"), prompt, img_path, high_reasoning, model,
+                          base=fableai_setting("ANTHROPIC_BASE_URL"), bearer=True)
 
 
 def call_openai(api_key: str, prompt: str, img_path: Path, high_reasoning: bool = False, model: str = "") -> dict:
@@ -274,7 +296,7 @@ def call_vision_provider(provider: str, api_key: str, prompt: str, img_path: Pat
         raise SystemExit(f"No model chosen for provider {provider}: pass --model / --step-model or set RUN/model_config.json "
                          "(no built-in default; the user names the model or the calling agent suggests its own)")
     fn = {"openrouter": call_openrouter, "ollama_cloud": call_ollama_cloud, "opencode-go": call_opencode_go,
-          "anthropic": call_anthropic, "openai": call_openai, "gemini": call_gemini}.get(provider)
+          "anthropic": call_anthropic, "fableai": call_fableai, "openai": call_openai, "gemini": call_gemini}.get(provider)
     if provider == "manual":  # ledger row per answered prompt; key dedupes re-runs, prompt size + image px stand in for tokens
         p = prompt.replace(CACHE_SPLIT, "")
         res = call_manual(p, img_path)
@@ -283,7 +305,7 @@ def call_vision_provider(provider: str, api_key: str, prompt: str, img_path: Pat
         _ledger(img_path, provider, model, 0, 0, 0, None, 0.0, 1,
                 key=hashlib.sha1((p + "\0" + img_path.name).encode("utf-8")).hexdigest()[:12], prompt_chars=len(p), img_px=px)
         return res
-    if provider != "anthropic":
+    if provider not in ("anthropic", "fableai"):
         prompt = prompt.replace(CACHE_SPLIT, "")  # others cache by identical prefix automatically; the order already gives one
     for i in range(attempts):
         try:
@@ -823,7 +845,7 @@ def main() -> None:
     parser.add_argument("run_dir", type=Path)
     parser.add_argument("--drawing-no", type=str, default="")
     parser.add_argument("--revision", type=str, default="Z1")
-    parser.add_argument("--provider", choices=("codex", "openrouter", "anthropic", "openai", "gemini", "ollama_cloud", "opencode-go", "manual"), default="openrouter", help="Vision backend (openrouter, codex, anthropic, openai, gemini, ollama_cloud, opencode-go)")
+    parser.add_argument("--provider", choices=("codex", "openrouter", "anthropic", "fableai", "openai", "gemini", "ollama_cloud", "opencode-go", "manual"), default="openrouter", help="Vision backend (openrouter, codex, anthropic, fableai, openai, gemini, ollama_cloud, opencode-go)")
     parser.add_argument("--effort", choices=("low", "medium", "high"), default="high", help="Reasoning effort sent on reasoning calls")
     parser.add_argument("--symbol-reasoning", choices=("high", "default"), default="high", help="Reasoning effort for tile symbol detection")
     parser.add_argument("--model", type=str, default="", help="Model for every step (default: RUN/model_config.json, env GARNET_MODEL; none set = stop before any paid call)")

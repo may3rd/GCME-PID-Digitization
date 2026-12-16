@@ -260,7 +260,7 @@ if __name__ == "__main__":
         raise SystemExit
     ap = argparse.ArgumentParser(description="Step 6c tile trace check at 300 DPI.")
     ap.add_argument("run_dir", type=Path)
-    ap.add_argument("--provider", choices=("openrouter", "codex", "anthropic", "openai", "gemini", "ollama_cloud", "opencode-go", "manual"), default="openrouter")
+    ap.add_argument("--provider", choices=("openrouter", "codex", "anthropic", "fableai", "openai", "gemini", "ollama_cloud", "opencode-go", "manual"), default="openrouter")
     ap.add_argument("--model", type=str, default="")
     a = ap.parse_args()
     tile_trace_for_run(a.run_dir.resolve(), a.provider, a.model)
