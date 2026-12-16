@@ -754,6 +754,44 @@ Return ONLY valid JSON:
 {{"pipes": [], "tees": [], "signals": [], "device_metadata": []{', "replace_pipes": [], "replace_tees": [], "replace_signals": []' if problems else ''}}}"""
 
 
+def crop_gate(run: Path, job_cfg: dict) -> None:
+    """Step 1 hard gate: no paid call until a person has checked the detection window against the sheet.
+    Writes RUN/crop_review.json (PENDING) and render/crop_review_overlay.png (window red, white-out blue, ink runs
+    left outside the window magenta) and stops. Rerun once its status is PASS. A PASS for another window (prep
+    changed, or --detect-bbox given) is stale: the review starts again."""
+    from cv_crop import long_runs_outside
+    info = job_cfg["text_layer"]["s01"]
+    W, H = info["px"]
+    win = info.get("detect_window") or [0, 0, W, H]
+    f = run / "crop_review.json"
+    cr = json.loads(f.read_text()) if f.is_file() else {}
+    if cr.get("status") == "PASS" and cr.get("detect_window_px") == win:
+        return
+    sheet = Image.open(run / "pages/s01.png").convert("RGB")
+    cx1, cy1, cx2, cy2 = info.get("crop") or [0, 0, W, H]  # the drawing area (inside the frame): border and grid are not drawing
+    outside = [[a + cx1, b + cy1, c + cx1, d + cy1] for a, b, c, d in
+               long_runs_outside(sheet.crop((cx1, cy1, cx2, cy2)), [win[0] - cx1, win[1] - cy1, win[2] - cx1, win[3] - cy1])]
+    from PIL import ImageDraw
+    dr = ImageDraw.Draw(sheet)
+    dr.rectangle(win, outline=(255, 0, 0), width=8)
+    for m in info.get("whiteout_px") or []:
+        dr.rectangle(m, outline=(0, 0, 255), width=6)
+    for b in outside:
+        dr.rectangle([b[0] - 6, b[1] - 6, b[2] + 6, b[3] + 6], outline=(255, 0, 255), width=4)
+    (run / "render").mkdir(exist_ok=True)
+    sheet.resize((W // 2, H // 2)).save(run / "render/crop_review_overlay.png")
+    f.write_text(json.dumps({
+        "status": "PENDING", "method": "prep.py --detect-bbox", "dpi": job_cfg.get("dpi"),
+        "overlay_path": "render/crop_review_overlay.png", "crop_bbox_px": info.get("crop"), "detect_window_px": win,
+        "whiteout_px": info.get("whiteout_px") or [], "detect_outside_long_runs": outside,
+        "previous": {k: cr[k] for k in ("status", "detect_window_px") if k in cr} or None,
+        "note": "Check the overlay against the sheet: the red window must hold all drawing content and leave out the frame, "
+                "title block and data blocks; every magenta ink run outside it must be data block / table border. Then set "
+                "status to PASS (or rerun with --detect-bbox x1,y1,x2,y2) and rerun."}, indent=2) + "\n")
+    raise SystemExit(f"[crop gate] {f} is PENDING: review render/crop_review_overlay.png "
+                     f"({len(outside)} long ink runs outside the window), set status PASS, rerun. No model call was made.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run full Codex-subscription P&ID digitization pipeline.")
     parser.add_argument("source", type=Path)
@@ -804,6 +842,7 @@ def main() -> None:
     (run / "job.json").write_text(json.dumps(job_cfg, indent=2) + "\n")
     (run / "review").mkdir(exist_ok=True)
     metrics.append({"step": "1 prep.py", "calls": 0, "cost": 0.0, "elapsed_s": round(time.perf_counter() - t0, 2)})
+    crop_gate(run, job_cfg)  # hard stop before the first paid call
 
     # Step 2: tile-local symbols + cross-tile deduplication
     tiles = json.loads((run / "pages/tiles.json").read_text())

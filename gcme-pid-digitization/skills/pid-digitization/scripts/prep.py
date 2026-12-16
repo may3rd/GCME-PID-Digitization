@@ -51,10 +51,11 @@ def text_lines(pdf, page, dpi):
 
 def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None):
     im = Image.open(png)
-    read, mask = im, []
+    read, mask, crop = im, [], None
     if window == 'auto':  # OpenCV crop + detection window; title block / data blocks whited out (cv_crop.py)
         from cv_crop import propose, white_out
         cv = propose(im, dpi)
+        crop = [int(v) for v in cv['crop']]
         cx, cy = cv['crop'][:2]
         d = cv['detect']
         window = [cx + d[0], cy + d[1], cx + d[2], cy + d[3]]
@@ -81,7 +82,7 @@ def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None):
                       and box[1] <= (l['bbox_px'][1] + l['bbox_px'][3]) / 2 < box[3]]
             tiles.append(dict(file=f, sheet=n, origin_px=[x, y], size_px=[box[2] - x, box[3] - y], text=inside))
     json.dump(lines, open(os.path.join(job, f'pages/s{n:02d}_text.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-    return tiles, dict(lines=len(lines), aligned=round(hit / len(lines), 3) if lines else 0, px=list(im.size), detect_window=list(window) if window else None, whiteout_px=mask)
+    return tiles, dict(lines=len(lines), aligned=round(hit / len(lines), 3) if lines else 0, px=list(im.size), crop=crop, detect_window=list(window) if window else None, whiteout_px=mask)
 
 
 SHEET_MM = {'A0': 1189, 'A1': 841, 'A2': 594, 'A3': 420, 'A4': 297}  # long side

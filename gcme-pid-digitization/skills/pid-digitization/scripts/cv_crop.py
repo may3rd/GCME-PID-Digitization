@@ -76,6 +76,23 @@ def white_out(img: Image.Image, boxes: list) -> Image.Image:
     return out
 
 
+
+def long_runs_outside(img: Image.Image, window: list[int], min_len: int = 150) -> list[list[int]]:
+    """Straight H/V ink runs >= min_len px (pipes, connector boxes) lying wholly outside the detection window, as
+    [x1, y1, x2, y2] crop px. Equipment data blocks and notes are text, so a non-empty result means the window may
+    have cut drawing content (or a boxed table border): the crop review must check every one."""
+    ink = np.asarray(img.convert("L")) < 160
+    x1, y1, x2, y2 = window
+    out = []
+    for horiz, a in ((True, ink), (False, ink.T)):
+        for i, line in enumerate(a):
+            d = np.diff(np.r_[0, line.astype(np.int8), 0]); st, en = np.where(d == 1)[0], np.where(d == -1)[0]
+            for s0, e0 in zip(st, en):
+                if e0 - s0 < min_len: continue
+                b = [int(s0), i, int(e0), i] if horiz else [i, int(s0), i, int(e0)]
+                if b[2] <= x1 or b[0] >= x2 or b[3] <= y1 or b[1] >= y2: out.append(b)
+    return out
+
 if __name__ == "__main__":  # synthetic sheet at 300 DPI: frame, notes panel, drawing, text data block, corner title block
     from PIL import ImageDraw
     W, H = 4800, 3400
