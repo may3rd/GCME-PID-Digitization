@@ -810,14 +810,14 @@ def crop_gate(run: Path, job_cfg: dict) -> None:
     """Step 1 hard gate: no paid call until a person has checked the detection window against the sheet.
     Writes RUN/crop_review.json (PENDING) and render/crop_review_overlay.png (window red, white-out blue, ink runs
     left outside the window magenta) and stops. Rerun once its status is PASS. A PASS for another window (prep
-    changed, or --detect-bbox given) is stale: the review starts again."""
+    changed, or --detect-bbox / --whiteout given) is stale: the review starts again."""
     from cv_crop import long_runs_outside
     info = job_cfg["text_layer"]["s01"]
     W, H = info["px"]
     win = info.get("detect_window") or [0, 0, W, H]
     f = run / "crop_review.json"
     cr = json.loads(f.read_text()) if f.is_file() else {}
-    if cr.get("status") == "PASS" and cr.get("detect_window_px") == win:
+    if cr.get("status") == "PASS" and cr.get("detect_window_px") == win and cr.get("whiteout_px", []) == (info.get("whiteout_px") or []):
         return
     sheet = Image.open(run / "pages/s01.png").convert("RGB")
     cx1, cy1, cx2, cy2 = info.get("crop") or [0, 0, W, H]  # the drawing area (inside the frame): border and grid are not drawing
@@ -858,6 +858,9 @@ def main() -> None:
     parser.add_argument("--detect-bbox", type=str, default="auto",
                         help="Area of the rendered sheet (--dpi px) to tile for symbol detection: x1,y1,x2,y2 (e.g. drawing only, without title "
                              "block / data block), 'auto' (OpenCV crop + window + title-block white-out, cv_crop.py; default) or 'none' (whole sheet)")
+    parser.add_argument("--whiteout", action="append", default=[], metavar="X1,Y1,X2,Y2",
+                        help="Box of the rendered sheet (--dpi px) painted white on the detection tiles, e.g. a revision table inside "
+                             "the window that cv_crop did not mask (repeatable; added to the auto white-out)")
     parser.add_argument("--dpi", type=int, choices=(300, 600), default=300, help="Render dpi of the detection tiles, tile check and R23 crops")
     parser.add_argument("--sheet", choices=("A0", "A1", "A2", "A3", "A4"), default="A1", help="Paper size of an image input (png/jpg/webp/tif): sets its dpi, which is then resampled to --dpi; ignored for PDF")
     parser.add_argument("--min-overlap", type=int, default=0, help="Minimum tile overlap px (default 225 at 300 dpi, 450 at 600: > largest symbol)")
@@ -888,6 +891,8 @@ def main() -> None:
     prep_cmd += ["--dpi", str(args.dpi), "--overlap", str(args.min_overlap or round(225 * args.dpi / 300)), "--sheet", args.sheet]
     if args.detect_bbox != "none":
         prep_cmd += ["--detect-bbox", args.detect_bbox]
+    for b in args.whiteout:
+        prep_cmd += ["--whiteout", b]
     subprocess.check_call(prep_cmd)
     job_cfg = json.loads((run / "job.json").read_text())
     src_copy = run / "input" / args.source.name  # prep.py froze the source here; its hash is the run's source identity

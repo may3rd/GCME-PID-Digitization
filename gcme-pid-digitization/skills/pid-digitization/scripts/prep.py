@@ -49,7 +49,7 @@ def text_lines(pdf, page, dpi):
     return out
 
 
-def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None):
+def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None, whiteout=()):
     im = Image.open(png)
     read, mask, crop = im, [], None
     if window == 'auto':  # OpenCV crop + detection window; title block / data blocks whited out (cv_crop.py)
@@ -60,6 +60,10 @@ def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None):
         d = cv['detect']
         window = [cx + d[0], cy + d[1], cx + d[2], cy + d[3]]
         mask = [[cx + m[0], cy + m[1], cx + m[2], cy + m[3]] for m in cv['mask']]
+        read = white_out(im, mask)
+    if whiteout:  # boxes given by the person (--whiteout): data blocks / revision tables cv_crop did not find
+        from cv_crop import white_out
+        mask = mask + [list(b) for b in whiteout]
         read = white_out(im, mask)
     wx1, wy1, wx2, wy2 = window or (0, 0, im.width, im.height)
     dark = im.convert('L').point(lambda p: 255 if p < 224 else 0)  # ink = anything not paper: small text anti-aliases to ~140-190 grey at 300 dpi
@@ -88,7 +92,7 @@ def do_sheet(n, png, lines, job, tile, overlap, dpi=600, window=None):
 SHEET_MM = {'A0': 1189, 'A1': 841, 'A2': 594, 'A3': 420, 'A4': 297}  # long side
 
 
-def prep(src, job, dpi=600, tile=1500, overlap=300, window=None, sheet='A1'):
+def prep(src, job, dpi=600, tile=1500, overlap=300, window=None, sheet='A1', whiteout=()):
     """window = detection area [x1,y1,x2,y2] in render px, or 'auto' (inside the drawing border); only it is tiled for
     reading, origins stay in sheet px. At 600 dpi with a window the reading tiles go to pages/tiles600/."""
     for d in ('input', 'pages/tiles', 'symbols', 'lines', 'model', 'dexpi', 'check', 'deliver'):
@@ -117,7 +121,7 @@ def prep(src, job, dpi=600, tile=1500, overlap=300, window=None, sheet='A1'):
                     im.crop((x, y, min(x + 2500, im.width), min(y + 2500, im.height))).save(os.path.join(job, f'pages/tiles/{n:02d}_r{r}c{c}_{x}_{y}.png'))
             im.close()
             if dpi != 600: os.remove(big + '.png')
-        return do_sheet(n, png, text_lines(dst, n, dpi) if pdf else [], job, tile, overlap, dpi, window)
+        return do_sheet(n, png, text_lines(dst, n, dpi) if pdf else [], job, tile, overlap, dpi, window, whiteout)
 
     with ThreadPoolExecutor(os.cpu_count()) as ex: res = list(ex.map(one, range(1, npages + 1)))
     tiles = [t for ts, _ in res for t in ts]
@@ -153,6 +157,9 @@ def selfcheck():
         tiles = json.load(open(os.path.join(d, 'job/pages/tiles.json')))
         assert 0 < len(tiles) < 5 * 7, len(tiles)  # blank tiles dropped
         assert {l['t'] for t in tiles for l in t['text']} == {'6"-P-25001-A1A'}, tiles  # exact string (repeats in overlapping tiles)
+        jx = prep(src, os.path.join(d, 'jobx'), dpi=150, tile=400, overlap=100, whiteout=[[150, 250, 700, 340]])
+        assert jx['text_layer']['s01']['whiteout_px'] == [[150, 250, 700, 340]], jx  # the string and line whited out: nothing left to read
+        assert not json.load(open(os.path.join(d, 'jobx/pages/tiles.json')))
         jw = prep(src, os.path.join(d, 'jobw'), dpi=150, tile=400, overlap=100, window=[150, 100, 700, 600])
         tw = json.load(open(os.path.join(d, 'jobw/pages/tiles.json')))
         assert tw and all(150 <= t['origin_px'][0] and t['origin_px'][0] + t['size_px'][0] <= 700 and 100 <= t['origin_px'][1]
@@ -187,8 +194,9 @@ if __name__ == '__main__':
     ap.add_argument('--dpi', type=int, default=600); ap.add_argument('--tile', type=int, default=1500); ap.add_argument('--overlap', type=int, default=300)
     ap.add_argument('--sheet', default='A1', choices=sorted(SHEET_MM), help='paper size of an image input (sets its dpi); ignored for PDF')
     ap.add_argument('--detect-bbox', default=None, help="x1,y1,x2,y2 in render px, or 'auto' (inside the drawing border): only this area is tiled for reading")
+    ap.add_argument('--whiteout', action='append', default=[], metavar='X1,Y1,X2,Y2', help='render px box painted white on the reading tiles (repeatable)')
     A = ap.parse_args()
     win = A.detect_bbox if A.detect_bbox in (None, 'auto') else [int(v) for v in A.detect_bbox.split(',')]
-    j = prep(A.src, A.job, A.dpi, A.tile, A.overlap, win, A.sheet)
+    j = prep(A.src, A.job, A.dpi, A.tile, A.overlap, win, A.sheet, [[int(v) for v in b.split(',')] for b in A.whiteout])
     print(json.dumps({k: j[k] for k in ('sheets', 'dpi', 'tiling', 'text_layer')}))
     sys.exit(0 if j['tiling']['tiles'] else 1)
