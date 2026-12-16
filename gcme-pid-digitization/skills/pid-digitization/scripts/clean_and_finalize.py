@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import collections
 import concurrent.futures
+import copy
 import csv
 import hashlib
 import json
@@ -770,6 +771,105 @@ def _insert_inline(p: dict, nid: str, pt: tuple[float, float], node_px: dict) ->
     return True
 
 
+def _break_item_for(rec: dict, pts: list, cleaned: list[dict], dpi: int) -> dict | None:
+    """The break mark a trace record describes: same class tokens, else the nearest break mark, within 400 px @300 dpi
+    of its first leader end. None when no break mark is near (the record stays unplaced)."""
+    at = next((q for q in pts if q), None)
+    if not at:
+        return None
+    toks = lambda t: sorted(re.findall(r"[A-Za-z0-9#]+", str(t or "").upper()))
+    cands = [it for it in cleaned if is_line_break(it) and it.get("bbox_px")]
+    d = lambda it: math.hypot(_ctr(it["bbox_px"])[0] - at[0], _ctr(it["bbox_px"])[1] - at[1])
+    same = [it for it in cands if toks(it.get("tag")) == toks(rec.get("text"))]
+    best = min(same or cands, key=d, default=None)
+    return best if best and d(best) <= 400 * dpi / 300 else None
+
+
+def _break_kind_sides(it: dict, pipes: list[dict]) -> tuple[str, dict, str]:
+    """R28 break -> (field it changes: spec / insulation / rating / '', {side: class}, where the sides came from).
+    Sides from the traced `classes_by_side` (above/below/left/right); without it, from the mark's text order (top/left
+    first; stacked text = horizontal leader). Field from the trace's `kind`, else the line-number part its classes match
+    on this sheet; `#` ratings change no line field."""
+    rb = (it.get("attributes") or {}).get("r28_break") or {}
+    toks = re.findall(r"[A-Za-z0-9#]+", str(it.get("tag") or ""))
+    sides = {str(k).lower(): v for k, v in (rb.get("classes_by_side") or {}).items() if v}
+    src = "classes_by_side"
+    if not sides and len(toks) == 2:
+        b = it["bbox_px"]
+        sides = dict(zip(("above", "below") if b[3] - b[1] >= b[2] - b[0] else ("left", "right"), toks))
+        src = "text order of the mark"
+    kind = str(rb.get("kind") or "").lower()
+    if not kind:
+        specs = {str(q.get("spec") or "").upper() for q in pipes} - {""}
+        ins = {str(q.get("insulation") or "").upper() for q in pipes} - {""}
+        vals = {str(v).upper() for v in sides.values()}
+        kind = "spec" if vals & specs else "insulation" if vals & ins else "rating" if vals and all("#" in v for v in vals) else ""
+    return kind, sides, src
+
+
+def apply_break_classes(cleaned: list[dict], conn: dict) -> list[str]:
+    """R28 class carry, run after every pass that rebuilds edge_sizes: on each line, the class printed on each side of a
+    placed break applies along that side up to the next break of the same field or the line's end; the valve beside
+    the break takes its own side's class. Written per edge into edge_sizes (spec / insulation, *_status, *_basis):
+    OK when it equals the line number's class, else INFERRED (merge_pipes adds a confirm row)."""
+    pipes = conn.get("pipes", [])
+    by_id = {it["id"]: it for it in cleaned}
+    node_px = {it["id"]: _ctr(it["bbox_px"]) for it in cleaned if it.get("bbox_px") and len(it["bbox_px"]) == 4}
+    node_px.update({t["tee_id"]: tuple(t["px"]) for t in conn.get("tees", []) if t.get("px")})
+    node_px.update({o["id"]: tuple(o["px"]) for o in conn.get("open_ends", []) if o.get("px")})
+    brk = {i: _break_kind_sides(it, pipes) for i, it in by_id.items() if (it.get("attributes") or {}).get("r28_break")}
+    for i in brk:
+        node_px[i] = tuple(by_id[i]["attributes"]["r28_break"]["at_px"])
+    log = []
+    for p in pipes:
+        nodes, es = p.get("nodes") or [], p.get("edge_sizes") or []
+        for k, n in enumerate(nodes):
+            if n not in brk:
+                continue
+            kind, sides, src = brk[n]
+            it, at = by_id[n], node_px[n]
+            if kind not in ("spec", "insulation") or len(sides) != 2 or len(es) != len(nodes) - 1:
+                log.append(f"R28 {n}: class not carried on {p['line_id']} ({kind or 'field unknown'}, sides {sides or 'unknown'})")
+                continue
+            for step, nb in ((-1, k - 1), (1, k + 1)):
+                q = node_px.get(nodes[nb]) if 0 <= nb < len(nodes) else None
+                if not q:
+                    continue
+                side = ("above" if q[1] < at[1] else "below") if "above" in sides else ("left" if q[0] < at[0] else "right")
+                cls = sides.get(side)
+                if not cls:
+                    continue
+                j = k
+                while 0 <= j + step < len(nodes):
+                    e = j - 1 if step < 0 else j
+                    own = str(p.get(kind) or "").upper() == str(cls).upper()
+                    es[e].update({kind: cls, f"{kind}_status": "OK" if own else "INFERRED",
+                                  f"{kind}_basis": f"R28 break {n} '{it.get('tag') or ''}' at {list(at)}: {cls} printed on this side ({src})"})
+                    j += step
+                    if nodes[j] in brk and brk[nodes[j]][0] == kind:
+                        break
+                log.append(f"R28 {n}: {kind} {cls} carried {'before' if step < 0 else 'after'} it on {p['line_id']}")
+    # a line with no class of its own between two tees (a bypass, R40) takes the class both tees carry on the other lines
+    for kind in ("spec", "insulation"):
+        at_node = collections.defaultdict(set)
+        for q in pipes:
+            for e, z in enumerate(q.get("edge_sizes") or []):
+                if z.get(kind) and e + 1 < len(q.get("nodes") or []):
+                    at_node[q["nodes"][e]].add((q["line_id"], z[kind])); at_node[q["nodes"][e + 1]].add((q["line_id"], z[kind]))
+        for p in pipes:
+            nodes, es = p.get("nodes") or [], p.get("edge_sizes") or []
+            if p.get(kind) or len(nodes) < 2 or len(es) != len(nodes) - 1 or any(z.get(kind) for z in es):
+                continue
+            ends = [{c for lid, c in at_node.get(nodes[i], ()) if lid != p["line_id"]} for i in (0, -1)]
+            if len(ends[0]) == 1 and ends[0] == ends[1]:
+                cls = next(iter(ends[0]))
+                for z in es:
+                    z.update({kind: cls, f"{kind}_status": "INFERRED",
+                              f"{kind}_basis": f"R28/R40: no class of its own; both end tees {nodes[0]}, {nodes[-1]} carry {cls}"})
+                log.append(f"R28 {p['line_id']}: {kind} {cls} from both end tees {nodes[0]}, {nodes[-1]}")
+    return log
+
+
 def apply_line_symbol_rules(run: Path, cleaned: list[dict], pipes: list[dict], conn: dict, signals: list[dict]) -> list[str]:
     """R28 breaks inline, R31 blind position, R32 CV between reducers, R33 stacked analyzers, R30 line-jump tunnels. Returns an audit log."""
     log = []
@@ -783,7 +883,22 @@ def apply_line_symbol_rules(run: Path, cleaned: list[dict], pipes: list[dict], c
     #      from the callout box position. At a junction, `line_no` names the line the break ends.
     by_id = {it["id"]: it for it in cleaned}
     core = lambda t: re.sub(r"\s+", "", str(t or ""))
-    for rec in list(conn.get("spec_breaks", [])) + list(conn.get("inline_marks", [])):
+    dpi = (conn.get("conventions") or {}).get("dpi") or 600
+    recs, uses = [], collections.Counter()
+    for rec in conn.get("spec_breaks", []):  # one placement per leader end, in one record or several; extra ends get a copy
+        pts = rec.get("at_px") or [None]
+        pts = [pts] if len(pts) == 2 and all(isinstance(v, (int, float)) for v in pts) else pts
+        it = by_id.get(rec.get("id")) or _break_item_for(rec, pts, cleaned, dpi)
+        for at in pts:
+            nid = None
+            if it:
+                uses[it["id"]] += 1
+                nid = it["id"] if uses[it["id"]] == 1 else f"{it['id']}-{uses[it['id']]}"
+                if nid not in by_id:
+                    dup = {**copy.deepcopy(it), "id": nid}
+                    cleaned.append(dup); by_id[nid] = dup
+            recs.append({**rec, "id": nid, "at_px": at})
+    for rec in recs + list(conn.get("inline_marks", [])):
         it = by_id.get(rec.get("id"))
         if not it or it["id"] in on_pipe:
             continue
@@ -817,10 +932,19 @@ def apply_line_symbol_rules(run: Path, cleaned: list[dict], pipes: list[dict], c
             ok = _insert_inline(p, it["id"], tuple(at), node_px)
         if ok:
             on_pipe.add(it["id"])
+            node_px[it["id"]] = tuple(at)  # the break sits where its leader meets the line, not at its callout text
             log.append(f"R28 {it['id']} {it['type']} inline on {p['line_id']} {p.get('line_no') or ''} at {at}")
+            if rec in recs:  # class carry runs last (apply_break_classes): later passes rebuild edge_sizes
+                it.setdefault("attributes", {})["r28_break"] = {"at_px": [int(at[0]), int(at[1])], "kind": rec.get("kind") or "",
+                                                                "classes_by_side": rec.get("classes_by_side") or {}}
         else:
             it["status"], it["hold_reason"] = "HOLD", f"R28: break point {at} not between nodes of {p['line_id']}"
             log.append(f"R28 {it['id']}: not placed on {p['line_id']}, HOLD")
+
+    for it in cleaned:  # a break mark on no line says nothing about where the class changes
+        if is_line_break(it) and it["id"] not in on_pipe and it.get("status") != "HOLD":
+            it["status"], it["hold_reason"] = "HOLD", "R28: break mark not placed on any line (no traced leader end)"
+            log.append(f"R28 {it['id']}: not placed on any line, HOLD")
 
     # R31: spectacle blind normal position from which circle is nearer the line
     s01 = run / "pages" / "s01.png" if run else None
@@ -2824,6 +2948,9 @@ def clean_items_and_bind_nozzles(run: Path, scripts: Path) -> None:
         w.writerow(["id", "sheet", "category", "tag", "type", "status"])
         for it in cleaned:
             w.writerow([it["id"], it["sheet"], it["category"], it["tag"], it["type"], it["status"]])
+    r28_log = apply_break_classes(cleaned, conn)  # last: earlier passes rebuild edge_sizes
+    (run / "audit").mkdir(parents=True, exist_ok=True)
+    (run / "audit/break_classes.json").write_text(json.dumps(r28_log, indent=2, ensure_ascii=False) + "\n")
     (run / "lines/connections.json").write_text(json.dumps(conn, indent=2) + "\n")
     with (run / "lines/lines.csv").open("w", newline="") as f:
         w = csv.writer(f)

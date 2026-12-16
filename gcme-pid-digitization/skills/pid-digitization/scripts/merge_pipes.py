@@ -58,7 +58,7 @@ for p in c['pipes']:
         s, t = (b, a) if rev else (a, b)
         edges.append(dict(id=f"{p['line_id']}-E{k+1:02d}", sheet=SHEET, kind='process', source=s, target=t,
                           source_port=ports.get(s, ''), target_port=ports.get(t, ''), line_id=p['line_id'], line_no=p['line_no'],
-                          line_no_status=p['line_no_status'], size=es[k]['size'], size_status=es[k]['status'], size_basis=es[k]['basis'], spec=p.get('spec', ''), thickness_class=p.get('thickness_class', ''),
+                          line_no_status=p['line_no_status'], size=es[k]['size'], size_status=es[k]['status'], size_basis=es[k]['basis'], spec=es[k].get('spec') or p.get('spec', ''), spec_basis=es[k].get('spec_basis', ''), insulation=es[k].get('insulation') or p.get('insulation', ''), thickness_class=p.get('thickness_class', ''),
                           flow='directed' if p.get('flow') in ('forward', 'reverse') else ('bidirectional' if p.get('flow') == 'bidirectional' else 'HOLD'), flow_status=p.get('flow_status', 'HOLD'),
                           direction_basis=p.get('direction_basis', ''), status=p.get('status', 'OK'), hold_reason=p.get('hold_reason', '')))
     L = {k: v for k, v in p.items() if k not in ('nodes', 'path_px', 'ports')}
@@ -110,6 +110,9 @@ for L in lines:
     if L.get('flow_status') == 'HOLD': hold('line', L['line_id'], 'flow', px, L['direction_basis'] if str(L.get('direction_basis', '')).startswith('pump discharge check') else 'no flow arrow drawn and no pump/check/PSV basis', 'lines')
     inf = [f"{L['nodes'][k]}->{L['nodes'][k+1]} {z['size']}" for k, z in enumerate(L['edge_sizes']) if z['status'] == 'INFERRED']
     if inf: hold('inferred', L['line_id'], 'size (confirm)', px, 'INFERRED, confirm: ' + '; '.join(inf) + ' | ' + L['edge_sizes'][next(k for k, z in enumerate(L['edge_sizes']) if z['status'] == 'INFERRED')]['basis'], 'lines')
+    for fld in ('spec', 'insulation'):
+        infc = [f"{L['nodes'][k]}->{L['nodes'][k+1]} {z[fld]}" for k, z in enumerate(L['edge_sizes']) if z.get(f'{fld}_status') == 'INFERRED']
+        if infc: hold('inferred', L['line_id'], f'{fld} (confirm)', px, 'INFERRED, confirm: ' + '; '.join(infc) + ' | ' + next(z[f'{fld}_basis'] for z in L['edge_sizes'] if z.get(f'{fld}_status') == 'INFERRED'), 'lines')
     if L.get('flow_status') == 'INFERRED': hold('inferred', L['line_id'], 'flow (confirm)', px, 'INFERRED, confirm: ' + str(L.get('direction_basis', '')), 'lines')
     if L.get('line_no_status') == 'INFERRED': hold('inferred', L['line_id'], 'line_no (confirm)', px, 'INFERRED, confirm: ' + str(L.get('line_no_basis', '')), 'lines')
 for s in c['signals']:

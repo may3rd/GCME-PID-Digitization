@@ -1355,9 +1355,16 @@ def main() -> None:
         for it in items:
             w.writerow([it["id"], it["sheet"], it["category"], it["tag"], it["type"], it["status"]])
 
+    spec_breaks_out = []  # R28: placed on the lines by clean_and_finalize (item id resolved there from text / position)
+    for k, sb in enumerate(list(pparsed.get("spec_breaks", [])) + list(p2.get("spec_breaks", [])), start=1):
+        pts = sb.get("at_px") or []
+        pts = [pts] if len(pts) == 2 and all(isinstance(v, (int, float)) for v in pts) else pts
+        spec_breaks_out.append({"trace_id": sb.get("id") or f"SB{k:02d}", "text": sb.get("text") or "", "kind": sb.get("kind") or "",
+                                "line_no": sb.get("line_no") or "", "classes_by_side": sb.get("classes_by_side") or {},
+                                "at_px": [[int(round(q[0] * sx)), int(round(q[1] * sy))] for q in pts if isinstance(q, (list, tuple)) and len(q) == 2]})
     conn = {
         "sheet": "01", "job": run.name, "pipes": pipes_out, "tees": tees_out,
-        "open_ends": open_ends, "signals": sigs_out, "spec_breaks": [],
+        "open_ends": open_ends, "signals": sigs_out, "spec_breaks": spec_breaks_out,
         "off_page_connectors": opcs_out, "leaders_not_pipes": [], "holds": holds_out,
         "conventions": {"dpi": render_dpi, "uncropped": True},
     }
